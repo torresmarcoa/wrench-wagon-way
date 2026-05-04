@@ -24,10 +24,16 @@ export default function AdminDashboard() {
 
   async function load() {
     const [{ data: prov }, { data: reqs }] = await Promise.all([
-      supabase.from("providers").select("*, profiles!providers_user_id_fkey(full_name, phone)"),
+      supabase.from("providers").select("*"),
       supabase.from("service_requests").select("*").order("created_at", { ascending: false }).limit(50),
     ]);
-    setProviders(prov ?? []);
+    const provs = prov ?? [];
+    if (provs.length) {
+      const ids = provs.map(p => p.user_id);
+      const { data: profs } = await supabase.from("profiles").select("id, full_name, phone").in("id", ids);
+      provs.forEach((p: any) => { p.profiles = profs?.find(x => x.id === p.user_id); });
+    }
+    setProviders(provs);
     setRequests(reqs ?? []);
     const r = reqs ?? [];
     setStats({

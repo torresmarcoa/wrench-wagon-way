@@ -27,11 +27,14 @@ export default function RequestDetail() {
   }, [id]);
 
   async function load() {
-    const { data } = await supabase.from("service_requests").select("*").eq("id", id).maybeSingle();
+    const { data } = await supabase.from("service_requests").select("*").eq("id", id!).maybeSingle();
     setReq(data);
     if (data?.provider_id) {
-      const { data: p } = await supabase.from("providers").select("*, profiles!providers_user_id_fkey(full_name, phone)").eq("id", data.provider_id).maybeSingle();
-      setProvider(p);
+      const { data: p } = await supabase.from("providers").select("*").eq("id", data.provider_id).maybeSingle();
+      if (p) {
+        const { data: prof } = await supabase.from("profiles").select("full_name, phone").eq("id", p.user_id).maybeSingle();
+        setProvider({ ...p, profiles: prof });
+      }
     }
   }
 
