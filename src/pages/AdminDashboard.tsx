@@ -38,7 +38,7 @@ export default function AdminDashboard() {
     });
   }
 
-  async function setProviderStatus(id: string, status: string) {
+  async function setProviderStatus(id: string, status: "approved" | "pending" | "rejected" | "suspended") {
     await supabase.from("providers").update({ status }).eq("id", id);
     toast.success(`Proveedor ${status}`);
   }
