@@ -1,0 +1,155 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { AppHeader } from "@/components/AppHeader";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { SERVICES, ServiceType, quote } from "@/lib/services";
+import { toast } from "sonner";
+import { Loader2, MapPin } from "lucide-react";
+
+export default function NewRequest() {
+  const { user } = useAuth();
+  const nav = useNavigate();
+  const [params] = useSearchParams();
+  const initial = (params.get("type") as ServiceType) || "librador";
+  const [serviceType, setServiceType] = useState<ServiceType>(initial);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [address, setAddress] = useState("");
+  const [destination, setDestination] = useState("");
+  const [distanceKm, setDistanceKm] = useState(5);
+  const [notes, setNotes] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"card" | "mutualidad">("card");
+  const [certificates, setCertificates] = useState<any[]>([]);
+  const [certificateId, setCertificateId] = useState<string>("");
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition(
+      (p) => setCoords({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => setCoords({ lat: 19.4326, lng: -99.1332 }),
+      { enableHighAccuracy: true }
+    );
+
+    if (user) {
+      supabase.from("certificates").select("*, mutualidades(name)").eq("user_id", user.id).eq("status", "active")
+        .then(({ data }) => setCertificates(data ?? []));
+    }
+  }, [user]);
+
+  const price = quote(serviceType, distanceKm);
+  const isCovered = paymentMethod === "mutualidad" && certificateId;
+
+  async function submit() {
+    if (!coords) return toast.error("Esperando ubicación...");
+    if (paymentMethod === "mutualidad" && !certificateId) return toast.error("Selecciona tu cobertura");
+    setSubmitting(true);
+    try {
+      const { data, error } = await supabase.from("service_requests").insert({
+        client_id: user!.id,
+        service_type: serviceType,
+        origin_lat: coords.lat,
+        origin_lng: coords.lng,
+        origin_address: address || `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`,
+        destination_address: destination || null,
+        estimated_distance_km: distanceKm,
+        quoted_price: isCovered ? 0 : price,
+        payment_method: paymentMethod,
+        certificate_id: certificateId || null,
+        notes: notes || null,
+        status: "pending",
+      }).select().single();
+      if (error) throw error;
+      toast.success("Emergencia enviada. Buscando proveedor...");
+      nav(`/request/${data.id}`);
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <AppHeader />
+      <main className="container max-w-2xl py-6 space-y-4">
+        <h1 className="text-2xl font-bold">Nueva solicitud de emergencia</h1>
+
+        <Card className="p-4 space-y-4">
+          <div>
+            <Label>Tipo de servicio</Label>
+            <Select value={serviceType} onValueChange={(v) => setServiceType(v as ServiceType)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {SERVICES.map((s) => <SelectItem key={s.type} value={s.type}>{s.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label className="flex items-center gap-2"><MapPin className="h-4 w-4 text-emergency" />Tu ubicación</Label>
+            <Input
+              placeholder={coords ? `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : "Obteniendo GPS..."}
+              value={address} onChange={(e) => setAddress(e.target.value)}
+            />
+          </div>
+
+          {(serviceType === "grua" || serviceType === "taller") && (
+            <>
+              <div>
+                <Label>Destino del traslado</Label>
+                <Input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="Ej. Taller Hermanos López" />
+              </div>
+              <div>
+                <Label>Distancia estimada (km): {distanceKm}</Label>
+                <input type="range" min={1} max={100} value={distanceKm} onChange={(e) => setDistanceKm(+e.target.value)} className="w-full" />
+              </div>
+            </>
+          )}
+
+          <div>
+            <Label>Notas (opcional)</Label>
+            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} placeholder="Describe tu situación..." />
+          </div>
+        </Card>
+
+        <Card className="p-4 space-y-4">
+          <h3 className="font-semibold">Pago</h3>
+          <RadioGroup value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as any)}>
+            <div className="flex items-center gap-2"><RadioGroupItem value="card" id="card" /><Label htmlFor="card">Tarjeta (prepago)</Label></div>
+            {certificates.length > 0 && (
+              <div className="flex items-center gap-2"><RadioGroupItem value="mutualidad" id="mut" /><Label htmlFor="mut">Cobertura mutualidad</Label></div>
+            )}
+          </RadioGroup>
+
+          {paymentMethod === "mutualidad" && (
+            <Select value={certificateId} onValueChange={setCertificateId}>
+              <SelectTrigger><SelectValue placeholder="Elige tu cobertura activa" /></SelectTrigger>
+              <SelectContent>
+                {certificates.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>{c.mutualidades.name} — {c.certificate_number}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          <div className="flex items-baseline justify-between border-t pt-3">
+            <span className="text-sm text-muted-foreground">Cotización</span>
+            <span className="text-2xl font-bold">{isCovered ? "Cubierto" : `$${price} MXN`}</span>
+          </div>
+        </Card>
+
+        <Button size="lg" className="w-full bg-gradient-emergency hover:opacity-90 text-emergency-foreground" onClick={submit} disabled={submitting || !coords}>
+          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Confirmar y despachar
+        </Button>
+      </main>
+    </div>
+  );
+}

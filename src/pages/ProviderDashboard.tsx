@@ -1,0 +1,167 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { AppHeader } from "@/components/AppHeader";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
+import { toast } from "sonner";
+import { MapPin, Clock } from "lucide-react";
+
+export default function ProviderDashboard() {
+  const { user } = useAuth();
+  const nav = useNavigate();
+  const [provider, setProvider] = useState<any>(null);
+  const [requests, setRequests] = useState<any[]>([]);
+  const [biz, setBiz] = useState({ business_name: "", type: "librador", base_fee: "350", per_km_fee: "0" });
+
+  useEffect(() => {
+    if (!user) return;
+    load();
+    const ch = supabase.channel("provider-requests")
+      .on("postgres_changes", { event: "*", schema: "public", table: "service_requests" }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [user]);
+
+  async function load() {
+    const { data: p } = await supabase.from("providers").select("*").eq("user_id", user!.id).maybeSingle();
+    setProvider(p);
+    if (p) {
+      const { data: r } = await supabase.from("service_requests").select("*")
+        .or(`status.eq.pending,provider_id.eq.${p.id}`)
+        .not("status", "in", "(completed,cancelled)")
+        .order("created_at", { ascending: false });
+      setRequests(r ?? []);
+    }
+  }
+
+  async function register() {
+    const { error } = await supabase.from("providers").insert({
+      user_id: user!.id,
+      business_name: biz.business_name,
+      type: biz.type as any,
+      base_fee: parseFloat(biz.base_fee),
+      per_km_fee: parseFloat(biz.per_km_fee),
+      status: "pending",
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Registro enviado. Espera aprobación del admin.");
+    load();
+  }
+
+  async function toggleOnline(v: boolean) {
+    await supabase.from("providers").update({ is_online: v }).eq("id", provider.id);
+    setProvider({ ...provider, is_online: v });
+  }
+
+  async function accept(reqId: string) {
+    const { error } = await supabase.from("service_requests").update({
+      provider_id: provider.id, status: "accepted", accepted_at: new Date().toISOString(),
+    }).eq("id", reqId).eq("status", "pending");
+    if (error) return toast.error(error.message);
+    toast.success("Solicitud aceptada");
+  }
+
+  async function updateStatus(reqId: string, status: string) {
+    const patch: any = { status };
+    if (status === "completed") patch.completed_at = new Date().toISOString();
+    await supabase.from("service_requests").update(patch).eq("id", reqId);
+  }
+
+  if (!provider) {
+    return (
+      <div className="min-h-screen bg-background">
+        <AppHeader />
+        <main className="container max-w-md py-6">
+          <Card className="p-6 space-y-4">
+            <h2 className="text-xl font-bold">Registra tu negocio</h2>
+            <div><Label>Nombre del negocio</Label><Input value={biz.business_name} onChange={(e) => setBiz({ ...biz, business_name: e.target.value })} /></div>
+            <div><Label>Tipo de servicio</Label>
+              <Select value={biz.type} onValueChange={(v) => setBiz({ ...biz, type: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{SERVICES.map(s => <SelectItem key={s.type} value={s.type}>{s.label}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div><Label>Banderazo ($)</Label><Input type="number" value={biz.base_fee} onChange={(e) => setBiz({ ...biz, base_fee: e.target.value })} /></div>
+              <div><Label>Por km ($)</Label><Input type="number" value={biz.per_km_fee} onChange={(e) => setBiz({ ...biz, per_km_fee: e.target.value })} /></div>
+            </div>
+            <Button className="w-full" onClick={register} disabled={!biz.business_name}>Enviar registro</Button>
+          </Card>
+        </main>
+      </div>
+    );
+  }
+
+  if (provider.status !== "approved") {
+    return (
+      <div className="min-h-screen bg-background">
+        <AppHeader />
+        <main className="container max-w-md py-12 text-center">
+          <Card className="p-8">
+            <Clock className="h-12 w-12 mx-auto text-warning mb-4" />
+            <h2 className="text-xl font-bold mb-2">Cuenta {provider.status === "pending" ? "en revisión" : provider.status}</h2>
+            <p className="text-muted-foreground">El equipo Liora está validando tu información.</p>
+          </Card>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <AppHeader />
+      <main className="container max-w-2xl py-6 space-y-4">
+        <Card className="p-4 flex items-center justify-between">
+          <div>
+            <p className="font-semibold">{provider.business_name}</p>
+            <p className="text-xs text-muted-foreground">⭐ {provider.rating} • {provider.total_jobs} servicios</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Label htmlFor="online" className="text-sm">{provider.is_online ? "En línea" : "Offline"}</Label>
+            <Switch id="online" checked={provider.is_online} onCheckedChange={toggleOnline} />
+          </div>
+        </Card>
+
+        <h3 className="font-semibold pt-2">Solicitudes</h3>
+        {requests.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No hay solicitudes en este momento.</p>}
+        {requests.map((r) => {
+          const isMine = r.provider_id === provider.id;
+          return (
+            <Card key={r.id} className="p-4 space-y-3">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-bold capitalize">{r.service_type}</p>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="h-3 w-3" />{r.origin_address}</p>
+                </div>
+                <span className="text-xs px-2 py-1 rounded-full bg-accent">{REQUEST_STATUS_LABEL[r.status]}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span>${r.quoted_price ?? 0} MXN</span>
+                <span className="text-muted-foreground">{r.estimated_distance_km ?? 0} km</span>
+              </div>
+              {!isMine && r.status === "pending" && (
+                <Button className="w-full" onClick={() => accept(r.id)}>Aceptar</Button>
+              )}
+              {isMine && (
+                <div className="grid grid-cols-2 gap-2">
+                  {r.status === "accepted" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "enroute")}>En camino</Button>}
+                  {r.status === "enroute" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "arrived")}>Llegué</Button>}
+                  {r.status === "arrived" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "in_progress")}>Iniciar</Button>}
+                  {r.status === "in_progress" && <Button size="sm" onClick={() => updateStatus(r.id, "completed")}>Completar</Button>}
+                  <Button size="sm" variant="ghost" onClick={() => nav(`/request/${r.id}`)}>Detalle</Button>
+                </div>
+              )}
+            </Card>
+          );
+        })}
+      </main>
+    </div>
+  );
+}
