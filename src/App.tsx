@@ -10,6 +10,7 @@ import NewRequest from "./pages/NewRequest";
 import RequestDetail from "./pages/RequestDetail";
 import NotFound from "./pages/NotFound";
 import { PWAInstallPrompt } from "./components/PWAInstallPrompt";
+import { OfflineBanner } from "./components/OfflineBanner";
 
 const queryClient = new QueryClient();
 
@@ -18,6 +19,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
+      <OfflineBanner />
       <PWAInstallPrompt />
       <BrowserRouter>
         <AuthProvider>
