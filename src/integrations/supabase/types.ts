@@ -14,16 +14,339 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      certificates: {
+        Row: {
+          certificate_number: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          mutualidad_id: string
+          status: Database["public"]["Enums"]["cert_status"]
+          user_id: string
+        }
+        Insert: {
+          certificate_number: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          mutualidad_id: string
+          status?: Database["public"]["Enums"]["cert_status"]
+          user_id: string
+        }
+        Update: {
+          certificate_number?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          mutualidad_id?: string
+          status?: Database["public"]["Enums"]["cert_status"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "certificates_mutualidad_id_fkey"
+            columns: ["mutualidad_id"]
+            isOneToOne: false
+            referencedRelation: "mutualidades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mutualidades: {
+        Row: {
+          active: boolean
+          billing_cycle: string
+          contact_email: string | null
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          active?: boolean
+          billing_cycle?: string
+          contact_email?: string | null
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          active?: boolean
+          billing_cycle?: string
+          contact_email?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          full_name: string | null
+          id: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          full_name?: string | null
+          id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      providers: {
+        Row: {
+          base_fee: number | null
+          business_name: string
+          created_at: string
+          current_lat: number | null
+          current_lng: number | null
+          id: string
+          ine_url: string | null
+          is_online: boolean
+          license_url: string | null
+          per_km_fee: number | null
+          rating: number | null
+          status: Database["public"]["Enums"]["provider_status"]
+          total_jobs: number
+          type: Database["public"]["Enums"]["provider_type"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          base_fee?: number | null
+          business_name: string
+          created_at?: string
+          current_lat?: number | null
+          current_lng?: number | null
+          id?: string
+          ine_url?: string | null
+          is_online?: boolean
+          license_url?: string | null
+          per_km_fee?: number | null
+          rating?: number | null
+          status?: Database["public"]["Enums"]["provider_status"]
+          total_jobs?: number
+          type: Database["public"]["Enums"]["provider_type"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          base_fee?: number | null
+          business_name?: string
+          created_at?: string
+          current_lat?: number | null
+          current_lng?: number | null
+          id?: string
+          ine_url?: string | null
+          is_online?: boolean
+          license_url?: string | null
+          per_km_fee?: number | null
+          rating?: number | null
+          status?: Database["public"]["Enums"]["provider_status"]
+          total_jobs?: number
+          type?: Database["public"]["Enums"]["provider_type"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ratings: {
+        Row: {
+          client_id: string
+          comment: string | null
+          created_at: string
+          id: string
+          provider_id: string
+          request_id: string
+          stars: number
+        }
+        Insert: {
+          client_id: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          provider_id: string
+          request_id: string
+          stars: number
+        }
+        Update: {
+          client_id?: string
+          comment?: string | null
+          created_at?: string
+          id?: string
+          provider_id?: string
+          request_id?: string
+          stars?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ratings_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ratings_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      service_requests: {
+        Row: {
+          accepted_at: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          certificate_id: string | null
+          client_id: string
+          completed_at: string | null
+          created_at: string
+          destination_address: string | null
+          destination_lat: number | null
+          destination_lng: number | null
+          estimated_distance_km: number | null
+          final_price: number | null
+          id: string
+          notes: string | null
+          origin_address: string | null
+          origin_lat: number
+          origin_lng: number
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          provider_id: string | null
+          quoted_price: number | null
+          service_type: Database["public"]["Enums"]["provider_type"]
+          status: Database["public"]["Enums"]["request_status"]
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          certificate_id?: string | null
+          client_id: string
+          completed_at?: string | null
+          created_at?: string
+          destination_address?: string | null
+          destination_lat?: number | null
+          destination_lng?: number | null
+          estimated_distance_km?: number | null
+          final_price?: number | null
+          id?: string
+          notes?: string | null
+          origin_address?: string | null
+          origin_lat: number
+          origin_lng: number
+          payment_method?: Database["public"]["Enums"]["payment_method"]
+          provider_id?: string | null
+          quoted_price?: number | null
+          service_type: Database["public"]["Enums"]["provider_type"]
+          status?: Database["public"]["Enums"]["request_status"]
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          certificate_id?: string | null
+          client_id?: string
+          completed_at?: string | null
+          created_at?: string
+          destination_address?: string | null
+          destination_lat?: number | null
+          destination_lng?: number | null
+          estimated_distance_km?: number | null
+          final_price?: number | null
+          id?: string
+          notes?: string | null
+          origin_address?: string | null
+          origin_lat?: number
+          origin_lng?: number
+          payment_method?: Database["public"]["Enums"]["payment_method"]
+          provider_id?: string | null
+          quoted_price?: number | null
+          service_type?: Database["public"]["Enums"]["provider_type"]
+          status?: Database["public"]["Enums"]["request_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_requests_certificate_id_fkey"
+            columns: ["certificate_id"]
+            isOneToOne: false
+            referencedRelation: "certificates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_requests_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "cliente" | "proveedor" | "admin"
+      cert_status: "active" | "suspended" | "cancelled"
+      payment_method: "card" | "mutualidad"
+      provider_status: "pending" | "approved" | "suspended" | "rejected"
+      provider_type: "librador" | "grua" | "ambulancia" | "mecanico" | "taller"
+      request_status:
+        | "pending"
+        | "matched"
+        | "accepted"
+        | "enroute"
+        | "arrived"
+        | "in_progress"
+        | "completed"
+        | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +473,22 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["cliente", "proveedor", "admin"],
+      cert_status: ["active", "suspended", "cancelled"],
+      payment_method: ["card", "mutualidad"],
+      provider_status: ["pending", "approved", "suspended", "rejected"],
+      provider_type: ["librador", "grua", "ambulancia", "mecanico", "taller"],
+      request_status: [
+        "pending",
+        "matched",
+        "accepted",
+        "enroute",
+        "arrived",
+        "in_progress",
+        "completed",
+        "cancelled",
+      ],
+    },
   },
 } as const
