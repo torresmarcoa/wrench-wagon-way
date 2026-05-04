@@ -1,15 +1,15 @@
-import { ShieldCheck } from "lucide-react";
+import logoLibra from "@/assets/logo-libra.jpg";
 
 export function Logo({ size = 32, withText = true }: { size?: number; withText?: boolean }) {
   return (
     <div className="flex items-center gap-2">
-      <div
-        className="flex items-center justify-center rounded-xl bg-gradient-primary text-primary-foreground shadow-card"
+      <img
+        src={logoLibra}
+        alt="LIBRA"
         style={{ width: size, height: size }}
-      >
-        <ShieldCheck size={size * 0.6} strokeWidth={2.5} />
-      </div>
-      {withText && <span className="font-bold text-xl tracking-tight">LIORA</span>}
+        className="object-contain"
+      />
+      {withText && <span className="font-bold text-xl tracking-tight">LIBRA</span>}
     </div>
   );
 }
