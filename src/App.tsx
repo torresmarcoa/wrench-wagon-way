@@ -9,6 +9,7 @@ import Auth from "./pages/Auth";
 import NewRequest from "./pages/NewRequest";
 import RequestDetail from "./pages/RequestDetail";
 import NotFound from "./pages/NotFound";
+import { PWAInstallPrompt } from "./components/PWAInstallPrompt";
 
 const queryClient = new QueryClient();
 
@@ -17,6 +18,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
+      <PWAInstallPrompt />
       <BrowserRouter>
         <AuthProvider>
           <Routes>
