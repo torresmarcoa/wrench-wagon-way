@@ -12,6 +12,11 @@ import Profile from "./pages/Profile";
 import PersonalInfo from "./pages/PersonalInfo";
 import Vehicles from "./pages/Vehicles";
 import History from "./pages/History";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
+import Coverage from "./pages/Coverage";
+import Loyalty from "./pages/Loyalty";
+import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 import { PWAInstallPrompt } from "./components/PWAInstallPrompt";
 import { OfflineBanner } from "./components/OfflineBanner";
@@ -36,6 +41,11 @@ const App = () => (
             <Route path="/perfil/info" element={<PersonalInfo />} />
             <Route path="/vehiculos" element={<Vehicles />} />
             <Route path="/historial" element={<History />} />
+            <Route path="/cobertura" element={<Coverage />} />
+            <Route path="/lealtad" element={<Loyalty />} />
+            <Route path="/perfil/config" element={<Settings />} />
+            <Route path="/privacidad" element={<Privacy />} />
+            <Route path="/terminos" element={<Terms />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>

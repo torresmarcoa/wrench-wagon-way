@@ -5,17 +5,18 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, User, HelpCircle, Settings, Shield, CreditCard, Clock, LogOut, Car, Bell, Star } from "lucide-react";
+import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star } from "lucide-react";
 
 const items = [
   { to: "/perfil/info", label: "Información Personal", icon: User },
   { to: "/vehiculos", label: "Mis Vehículos", icon: Car },
   { to: "/historial", label: "Historial", icon: Clock },
-  { to: "/notificaciones", label: "Notificaciones", icon: Bell },
-  { to: "/pagos", label: "Métodos de Pago", icon: CreditCard },
-  { to: "/perfil/seguridad", label: "Seguridad", icon: Shield },
-  { to: "/ayuda", label: "Ayuda y Soporte", icon: HelpCircle },
+  { to: "/cobertura", label: "Cobertura de Servicios", icon: MapPin },
+  { to: "/lealtad", label: "Programa de Lealtad", icon: Award },
   { to: "/perfil/config", label: "Configuración", icon: Settings },
+  { to: "/privacidad", label: "Política de Privacidad", icon: Shield },
+  { to: "/terminos", label: "Términos y Condiciones", icon: FileText },
+  { to: "/ayuda", label: "Ayuda y Soporte", icon: HelpCircle },
 ];
 
 export default function Profile() {
