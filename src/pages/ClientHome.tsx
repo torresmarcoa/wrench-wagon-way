@@ -7,7 +7,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
-import { AlertTriangle, MapPin, Clock, ShieldCheck, ChevronRight } from "lucide-react";
+import { AlertTriangle, MapPin, Clock, ShieldCheck, ChevronRight, Truck, Ambulance, Wrench, Hammer, Car, Award, FileText, HelpCircle, User, Fuel, Battery, Key } from "lucide-react";
 
 export default function ClientHome() {
   const { user } = useAuth();
