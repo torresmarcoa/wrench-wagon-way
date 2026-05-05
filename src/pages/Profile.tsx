@@ -4,9 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, User, HelpCircle, Settings, Shield, CreditCard, Clock, LogOut, Car, Bell } from "lucide-react";
+import { ChevronRight, User, HelpCircle, Settings, Shield, CreditCard, Clock, LogOut, Car, Bell, Star } from "lucide-react";
 
 const items = [
   { to: "/perfil/info", label: "Información Personal", icon: User },
@@ -36,42 +35,53 @@ export default function Profile() {
   }, [user]);
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-32">
       <AppHeader />
-      <main className="container max-w-2xl py-6 space-y-4">
-        <Card className="p-5 shadow-card bg-gradient-primary text-primary-foreground">
-          <div className="flex items-center gap-4">
-            <div className="h-14 w-14 rounded-full bg-primary-foreground/20 grid place-items-center font-bold text-lg">{initials}</div>
-            <div className="flex-1 min-w-0">
-              <p className="font-bold text-lg truncate">{profile?.full_name ?? "Usuario"}</p>
-              <p className="text-sm opacity-90 truncate">{user?.email}</p>
-            </div>
+      <main className="container max-w-2xl py-6 space-y-5">
+        {/* Profile hero */}
+        <div className="flex items-center gap-4">
+          <div className="h-16 w-16 rounded-full bg-gradient-primary text-primary-foreground grid place-items-center font-bold text-xl shadow-glow">
+            {initials}
           </div>
-          <div className="grid grid-cols-2 gap-3 mt-5">
-            <div className="bg-primary-foreground/15 rounded-xl p-3 text-center">
-              <p className="text-2xl font-bold">{stats.completed}</p>
-              <p className="text-[11px] opacity-90">Servicios completados</p>
-            </div>
-            <div className="bg-primary-foreground/15 rounded-xl p-3 text-center">
-              <p className="text-2xl font-bold">{stats.rating || "—"}</p>
-              <p className="text-[11px] opacity-90">Calificación promedio</p>
-            </div>
+          <div className="flex-1 min-w-0">
+            <h1 className="font-bold text-xl truncate">{profile?.full_name ?? "Usuario"}</h1>
+            <p className="text-sm text-muted-foreground truncate">{user?.email}</p>
           </div>
-        </Card>
+          <Button variant="ghost" size="sm" className="rounded-full" asChild>
+            <Link to="/perfil/info">Editar</Link>
+          </Button>
+        </div>
 
-        <Card className="divide-y overflow-hidden">
+        {/* Stats */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="bg-card rounded-2xl p-4 border border-border/40 shadow-card">
+            <Clock className="h-4 w-4 text-primary mb-2" />
+            <p className="text-2xl font-bold">{stats.completed}</p>
+            <p className="text-[11px] text-muted-foreground">Servicios completados</p>
+          </div>
+          <div className="bg-card rounded-2xl p-4 border border-border/40 shadow-card">
+            <Star className="h-4 w-4 text-warning mb-2 fill-warning" />
+            <p className="text-2xl font-bold">{stats.rating || "—"}</p>
+            <p className="text-[11px] text-muted-foreground">Calificación promedio</p>
+          </div>
+        </div>
+
+        {/* Menu */}
+        <div className="bg-card rounded-2xl border border-border/40 shadow-card overflow-hidden divide-y divide-border/40">
           {items.map((it) => (
-            <Link key={it.to} to={it.to} className="flex items-center gap-3 p-4 hover:bg-accent transition-smooth">
-              <it.icon className="h-5 w-5 text-primary" />
+            <Link key={it.to} to={it.to} className="flex items-center gap-3 px-4 py-3.5 hover:bg-accent/50 transition-smooth">
+              <div className="h-9 w-9 rounded-xl bg-primary-soft grid place-items-center">
+                <it.icon className="h-4 w-4 text-primary" />
+              </div>
               <span className="flex-1 font-medium text-sm">{it.label}</span>
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </Link>
           ))}
-        </Card>
+        </div>
 
         <Button
-          variant="outline"
-          className="w-full text-destructive border-destructive/30 hover:bg-destructive/5"
+          variant="ghost"
+          className="w-full text-destructive hover:bg-destructive/5 hover:text-destructive rounded-2xl h-12"
           onClick={async () => { await signOut(); nav("/auth"); }}
         >
           <LogOut className="h-4 w-4" /> Cerrar Sesión

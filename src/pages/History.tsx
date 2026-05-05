@@ -4,7 +4,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
-import { Card } from "@/components/ui/card";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
 import { Clock } from "lucide-react";
 
@@ -29,66 +28,73 @@ export default function History() {
     })();
   }, [user]);
 
-  function statusClass(s: string) {
-    if (s === "completed") return "bg-success/15 text-success border-success/30";
-    if (s === "cancelled") return "bg-destructive/15 text-destructive border-destructive/30";
-    return "bg-warning/15 text-warning-foreground border-warning/30";
+  function statusBadge(s: string) {
+    if (s === "completed") return "bg-success-soft text-success";
+    if (s === "cancelled") return "bg-destructive/10 text-destructive";
+    return "bg-warning-soft text-warning";
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-32">
       <AppHeader />
-      <main className="container max-w-2xl py-6 space-y-4">
-        <h1 className="text-2xl font-bold">Historial</h1>
-        <p className="text-sm text-muted-foreground -mt-3">Tus servicios anteriores</p>
+      <main className="container max-w-2xl py-6 space-y-5">
+        <div>
+          <h1 className="text-2xl font-bold">Historial</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Tus servicios anteriores</p>
+        </div>
 
-        <Card className="p-4 shadow-card">
-          <div className="grid grid-cols-3 gap-2 text-center">
+        {/* Stats card */}
+        <div className="bg-gradient-primary text-primary-foreground rounded-3xl p-6 shadow-glow relative overflow-hidden">
+          <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
+          <p className="text-xs uppercase tracking-wider opacity-80 font-semibold">Total gastado</p>
+          <p className="text-4xl font-bold mt-1">${stats.total.toLocaleString()} <span className="text-base font-normal opacity-70">MXN</span></p>
+          <div className="grid grid-cols-2 gap-4 mt-5 pt-5 border-t border-white/15">
             <div>
-              <p className="text-2xl font-bold text-primary">{stats.count}</p>
-              <p className="text-[11px] text-muted-foreground">Servicios</p>
-            </div>
-            <div className="border-x">
-              <p className="text-2xl font-bold">${stats.total.toLocaleString()}</p>
-              <p className="text-[11px] text-muted-foreground">Total gastado</p>
+              <p className="text-2xl font-bold">{stats.count}</p>
+              <p className="text-[11px] opacity-80">Servicios</p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-warning">{stats.rating || "—"}</p>
-              <p className="text-[11px] text-muted-foreground">Calificación</p>
+              <p className="text-2xl font-bold">{stats.rating || "—"}</p>
+              <p className="text-[11px] opacity-80">Calificación</p>
             </div>
           </div>
-        </Card>
+        </div>
 
         {list.length === 0 ? (
-          <Card className="p-8 text-center text-muted-foreground">
-            <Clock className="h-12 w-12 mx-auto mb-2 opacity-50" />
-            <p>Aún no tienes servicios</p>
-          </Card>
+          <div className="bg-card rounded-2xl p-10 text-center text-muted-foreground border border-dashed">
+            <Clock className="h-10 w-10 mx-auto mb-3 opacity-40" />
+            <p className="text-sm">Aún no tienes servicios</p>
+          </div>
         ) : (
-          list.map((r) => {
-            const svc = SERVICES.find((s) => s.type === r.service_type);
-            const Icon = svc?.icon ?? Clock;
-            return (
-              <Card key={r.id} className="p-4 shadow-card cursor-pointer hover:shadow-elevated transition-smooth"
-                onClick={() => nav(`/request/${r.id}`)}>
-                <div className="flex items-center gap-3">
-                  <div className="h-11 w-11 rounded-full bg-accent grid place-items-center">
+          <div className="space-y-2">
+            {list.map((r) => {
+              const svc = SERVICES.find((s) => s.type === r.service_type);
+              const Icon = svc?.icon ?? Clock;
+              return (
+                <button
+                  key={r.id}
+                  onClick={() => nav(`/request/${r.id}`)}
+                  className="w-full text-left bg-card rounded-2xl p-4 border border-border/40 shadow-card hover:shadow-elevated transition-smooth flex items-center gap-3"
+                >
+                  <div className="h-11 w-11 rounded-2xl bg-primary-soft grid place-items-center shrink-0">
                     <Icon className="h-5 w-5 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold capitalize">{svc?.label ?? r.service_type}</p>
-                    <p className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })}</p>
+                    <p className="font-semibold text-sm">{svc?.label ?? r.service_type}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {new Date(r.created_at).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}
+                    </p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right shrink-0">
                     <p className="font-bold">${Number(r.final_price ?? r.quoted_price ?? 0).toLocaleString()}</p>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${statusClass(r.status)}`}>
+                    <span className={`inline-block text-[10px] px-2 py-0.5 rounded-full font-semibold mt-1 ${statusBadge(r.status)}`}>
                       {REQUEST_STATUS_LABEL[r.status] ?? r.status}
                     </span>
                   </div>
-                </div>
-              </Card>
-            );
-          })
+                </button>
+              );
+            })}
+          </div>
         )}
       </main>
       <BottomNav />
