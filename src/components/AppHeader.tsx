@@ -3,6 +3,7 @@ import { Logo } from "./Logo";
 import { Button } from "./ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { Bell } from "lucide-react";
+import { RoleSwitcher } from "./RoleSwitcher";
 
 export function AppHeader() {
   const { user, role } = useAuth();
@@ -13,7 +14,8 @@ export function AppHeader() {
         <Link to="/" className="flex items-center"><Logo /></Link>
         {user && (
           <div className="flex items-center gap-2">
-            <span className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-primary font-semibold">{label}</span>
+            <RoleSwitcher />
+            <span className="hidden sm:inline text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-primary font-semibold">{label}</span>
             <Button variant="ghost" size="icon" className="rounded-full" asChild>
               <Link to="/notificaciones"><Bell className="h-4 w-4" /></Link>
             </Button>
