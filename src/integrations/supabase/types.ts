@@ -373,7 +373,15 @@ export type Database = {
       cert_status: "active" | "suspended" | "cancelled"
       payment_method: "card" | "mutualidad"
       provider_status: "pending" | "approved" | "suspended" | "rejected"
-      provider_type: "librador" | "grua" | "ambulancia" | "mecanico" | "taller"
+      provider_type:
+        | "librador"
+        | "grua"
+        | "ambulancia"
+        | "mecanico"
+        | "taller"
+        | "combustible"
+        | "bateria"
+        | "cerrajeria"
       request_status:
         | "pending"
         | "matched"
@@ -514,7 +522,16 @@ export const Constants = {
       cert_status: ["active", "suspended", "cancelled"],
       payment_method: ["card", "mutualidad"],
       provider_status: ["pending", "approved", "suspended", "rejected"],
-      provider_type: ["librador", "grua", "ambulancia", "mecanico", "taller"],
+      provider_type: [
+        "librador",
+        "grua",
+        "ambulancia",
+        "mecanico",
+        "taller",
+        "combustible",
+        "bateria",
+        "cerrajeria",
+      ],
       request_status: [
         "pending",
         "matched",

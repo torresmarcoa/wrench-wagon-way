@@ -7,7 +7,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
-import { AlertTriangle, MapPin, Clock, ShieldCheck, ChevronRight, Truck, Ambulance, Wrench, Hammer, Car, Award, FileText, HelpCircle, User, Fuel, Battery, Key } from "lucide-react";
+import { AlertTriangle, MapPin, Clock, ShieldCheck, Car, Award, HelpCircle, User } from "lucide-react";
 
 export default function ClientHome() {
   const { user } = useAuth();
@@ -141,14 +141,7 @@ export default function ClientHome() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { to: "/request/new?type=librador", label: "Librador", icon: ShieldCheck, color: "bg-[hsl(210_85%_45%)]" },
-              { to: "/request/new?type=grua", label: "Grúa", icon: Truck, color: "bg-[hsl(25_90%_55%)]" },
-              { to: "/request/new?type=ambulancia", label: "Ambulancia", icon: Ambulance, color: "bg-[hsl(340_82%_52%)]" },
-              { to: "/request/new?type=mecanico", label: "Mecánico", icon: Wrench, color: "bg-[hsl(150_60%_40%)]" },
-              { to: "/request/new?type=taller", label: "Taller", icon: Hammer, color: "bg-[hsl(260_55%_55%)]" },
-              { to: "/request/new?type=grua", label: "Combustible", icon: Fuel, color: "bg-[hsl(40_95%_50%)]" },
-              { to: "/request/new?type=mecanico", label: "Batería", icon: Battery, color: "bg-[hsl(150_60%_40%)]" },
-              { to: "/request/new?type=mecanico", label: "Cerrajería", icon: Key, color: "bg-[hsl(210_85%_45%)]" },
+              ...SERVICES.map((s) => ({ to: `/servicio/${s.type}`, label: s.label, icon: s.icon, color: s.color })),
               { to: "/vehiculos", label: "Mis Vehículos", icon: Car, color: "bg-[hsl(25_90%_55%)]" },
               { to: "/historial", label: "Historial", icon: Clock, color: "bg-[hsl(220_10%_45%)]" },
               { to: "/cobertura", label: "Cobertura", icon: MapPin, color: "bg-[hsl(340_82%_52%)]" },

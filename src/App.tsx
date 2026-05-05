@@ -18,6 +18,7 @@ import Coverage from "./pages/Coverage";
 import Loyalty from "./pages/Loyalty";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
+import ServiceDetail from "./pages/ServiceDetail";
 import { PWAInstallPrompt } from "./components/PWAInstallPrompt";
 import { OfflineBanner } from "./components/OfflineBanner";
 
@@ -35,6 +36,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/servicio/:type" element={<ServiceDetail />} />
             <Route path="/request/new" element={<NewRequest />} />
             <Route path="/request/:id" element={<RequestDetail />} />
             <Route path="/perfil" element={<Profile />} />
