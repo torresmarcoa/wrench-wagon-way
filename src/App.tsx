@@ -18,6 +18,7 @@ import Coverage from "./pages/Coverage";
 import Loyalty from "./pages/Loyalty";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
+import ServiceDetail from "./pages/ServiceDetail";
 import { PWAInstallPrompt } from "./components/PWAInstallPrompt";
 import { OfflineBanner } from "./components/OfflineBanner";
 
