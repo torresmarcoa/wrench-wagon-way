@@ -2,19 +2,21 @@ import { Link } from "react-router-dom";
 import { Logo } from "./Logo";
 import { Button } from "./ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { LogOut } from "lucide-react";
+import { Bell } from "lucide-react";
 
 export function AppHeader() {
-  const { user, role, signOut } = useAuth();
+  const { user, role } = useAuth();
   const label = role === "admin" ? "Admin" : role === "proveedor" ? "Proveedor" : "Cliente";
   return (
-    <header className="border-b bg-card/80 backdrop-blur sticky top-0 z-40">
-      <div className="container flex h-14 items-center justify-between">
-        <Link to="/"><Logo /></Link>
+    <header className="bg-background/80 backdrop-blur-xl sticky top-0 z-40 border-b border-border/60">
+      <div className="container flex h-16 items-center justify-between">
+        <Link to="/" className="flex items-center"><Logo /></Link>
         {user && (
-          <div className="flex items-center gap-3">
-            <span className="text-xs px-2 py-1 rounded-full bg-accent text-accent-foreground font-medium">{label}</span>
-            <Button variant="ghost" size="sm" onClick={signOut}><LogOut className="h-4 w-4" /></Button>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-primary font-semibold">{label}</span>
+            <Button variant="ghost" size="icon" className="rounded-full" asChild>
+              <Link to="/notificaciones"><Bell className="h-4 w-4" /></Link>
+            </Button>
           </div>
         )}
       </div>
