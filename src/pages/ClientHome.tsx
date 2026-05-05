@@ -133,25 +133,38 @@ export default function ClientHome() {
           </div>
         </div>
 
-        {/* Services */}
+        {/* Services grid - icon pills */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-semibold">Selecciona un servicio</h3>
-            <span className="text-xs text-muted-foreground">¿Qué necesitas?</span>
+            <h3 className="font-semibold">Servicios</h3>
+            <span className="text-xs text-muted-foreground">Toca para solicitar</span>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            {SERVICES.filter(s => s.type !== "librador").map((s) => (
+            {[
+              { to: "/request/new?type=librador", label: "Librador", icon: ShieldCheck, color: "bg-[hsl(210_85%_45%)]" },
+              { to: "/request/new?type=grua", label: "Grúa", icon: Truck, color: "bg-[hsl(25_90%_55%)]" },
+              { to: "/request/new?type=ambulancia", label: "Ambulancia", icon: Ambulance, color: "bg-[hsl(340_82%_52%)]" },
+              { to: "/request/new?type=mecanico", label: "Mecánico", icon: Wrench, color: "bg-[hsl(150_60%_40%)]" },
+              { to: "/request/new?type=taller", label: "Taller", icon: Hammer, color: "bg-[hsl(260_55%_55%)]" },
+              { to: "/request/new?type=grua", label: "Combustible", icon: Fuel, color: "bg-[hsl(40_95%_50%)]" },
+              { to: "/request/new?type=mecanico", label: "Batería", icon: Battery, color: "bg-[hsl(150_60%_40%)]" },
+              { to: "/request/new?type=mecanico", label: "Cerrajería", icon: Key, color: "bg-[hsl(210_85%_45%)]" },
+              { to: "/vehiculos", label: "Mis Vehículos", icon: Car, color: "bg-[hsl(25_90%_55%)]" },
+              { to: "/historial", label: "Historial", icon: Clock, color: "bg-[hsl(220_10%_45%)]" },
+              { to: "/cobertura", label: "Cobertura", icon: MapPin, color: "bg-[hsl(340_82%_52%)]" },
+              { to: "/lealtad", label: "Lealtad", icon: Award, color: "bg-[hsl(260_55%_55%)]" },
+              { to: "/perfil", label: "Perfil", icon: User, color: "bg-[hsl(220_10%_45%)]" },
+              { to: "/ayuda", label: "Ayuda", icon: HelpCircle, color: "bg-[hsl(210_85%_45%)]" },
+            ].map((s) => (
               <button
-                key={s.type}
-                onClick={() => nav(`/request/new?type=${s.type}`)}
-                className="group text-left bg-card rounded-2xl p-4 shadow-card hover:shadow-elevated hover:-translate-y-0.5 transition-smooth border border-border/40"
+                key={s.label + s.to}
+                onClick={() => nav(s.to)}
+                className="flex items-center gap-3 bg-card rounded-full pl-1.5 pr-4 py-1.5 shadow-card hover:shadow-elevated active:scale-[0.98] transition-smooth border border-border/40 text-left"
               >
-                <div className="h-11 w-11 rounded-2xl bg-primary-soft grid place-items-center mb-3 group-hover:bg-primary group-hover:text-primary-foreground transition-smooth">
-                  <s.icon className="h-5 w-5 text-primary group-hover:text-primary-foreground" />
+                <div className={`h-11 w-11 rounded-full grid place-items-center shrink-0 ${s.color}`}>
+                  <s.icon className="h-5 w-5 text-white" strokeWidth={2.2} />
                 </div>
-                <p className="font-semibold text-sm">{s.label}</p>
-                <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5">{s.description}</p>
-                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground mt-2 group-hover:translate-x-0.5 transition-smooth" />
+                <span className="font-semibold text-sm text-primary leading-tight">{s.label}</span>
               </button>
             ))}
           </div>
