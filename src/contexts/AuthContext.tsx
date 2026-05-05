@@ -8,17 +8,22 @@ interface AuthCtx {
   user: User | null;
   session: Session | null;
   role: AppRole | null;
+  roles: AppRole[];
+  setActiveRole: (r: AppRole) => void;
   loading: boolean;
   signOut: () => Promise<void>;
 }
 
 const Ctx = createContext<AuthCtx>({
-  user: null, session: null, role: null, loading: true, signOut: async () => {},
+  user: null, session: null, role: null, roles: [], setActiveRole: () => {}, loading: true, signOut: async () => {},
 });
+
+const ROLE_KEY = "libra_active_role";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [roles, setRoles] = useState<AppRole[]>([]);
   const [role, setRole] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -27,34 +32,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       setUser(s?.user ?? null);
       if (s?.user) {
-        setTimeout(() => fetchRole(s.user.id), 0);
+        setTimeout(() => fetchRoles(s.user.id), 0);
       } else {
-        setRole(null);
+        setRoles([]); setRole(null);
+        localStorage.removeItem(ROLE_KEY);
       }
     });
 
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setUser(data.session?.user ?? null);
-      if (data.session?.user) fetchRole(data.session.user.id);
-      setLoading(false);
+      if (data.session?.user) fetchRoles(data.session.user.id);
+      else setLoading(false);
     });
 
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  async function fetchRole(uid: string) {
-    const { data } = await supabase.from("user_roles").select("role").eq("user_id", uid).maybeSingle();
-    setRole((data?.role as AppRole) ?? null);
+  async function fetchRoles(uid: string) {
+    const { data } = await supabase.from("user_roles").select("role").eq("user_id", uid);
+    const list = (data ?? []).map((r) => r.role as AppRole);
+    setRoles(list);
+    const stored = localStorage.getItem(ROLE_KEY) as AppRole | null;
+    const active = stored && list.includes(stored) ? stored : list[0] ?? null;
+    setRole(active);
     setLoading(false);
+  }
+
+  function setActiveRole(r: AppRole) {
+    if (!roles.includes(r)) return;
+    localStorage.setItem(ROLE_KEY, r);
+    setRole(r);
   }
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    setRole(null);
+    setRoles([]); setRole(null);
+    localStorage.removeItem(ROLE_KEY);
   };
 
-  return <Ctx.Provider value={{ user, session, role, loading, signOut }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, session, role, roles, setActiveRole, loading, signOut }}>{children}</Ctx.Provider>;
 }
 
 export const useAuth = () => useContext(Ctx);

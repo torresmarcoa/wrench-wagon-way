@@ -78,6 +78,17 @@ export default function Auth() {
             <TabsTrigger value="signup">Registrarse</TabsTrigger>
           </TabsList>
 
+          {mode === "login" && (
+            <button
+              type="button"
+              onClick={() => setForm({ ...form, email: "test@libra.app", password: "Test1234!" })}
+              className="mt-4 w-full text-left rounded-xl border border-dashed border-primary/30 bg-primary-soft px-3 py-2.5 hover:bg-primary/10 transition-smooth"
+            >
+              <p className="text-[10px] uppercase tracking-wider text-primary font-bold">🧪 Cuenta de prueba</p>
+              <p className="text-xs text-muted-foreground mt-0.5"><strong>test@libra.app</strong> / Test1234! · click para autocompletar</p>
+            </button>
+          )}
+
           <form onSubmit={submit} className="space-y-4 mt-6">
             <TabsContent value="signup" className="space-y-4 mt-0">
               <div className="grid grid-cols-2 gap-2">
