@@ -8,6 +8,10 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import NewRequest from "./pages/NewRequest";
 import RequestDetail from "./pages/RequestDetail";
+import Profile from "./pages/Profile";
+import PersonalInfo from "./pages/PersonalInfo";
+import Vehicles from "./pages/Vehicles";
+import History from "./pages/History";
 import NotFound from "./pages/NotFound";
 import { PWAInstallPrompt } from "./components/PWAInstallPrompt";
 import { OfflineBanner } from "./components/OfflineBanner";
@@ -28,6 +32,10 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/request/new" element={<NewRequest />} />
             <Route path="/request/:id" element={<RequestDetail />} />
+            <Route path="/perfil" element={<Profile />} />
+            <Route path="/perfil/info" element={<PersonalInfo />} />
+            <Route path="/vehiculos" element={<Vehicles />} />
+            <Route path="/historial" element={<History />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>

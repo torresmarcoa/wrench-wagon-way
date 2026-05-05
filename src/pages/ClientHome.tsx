@@ -40,7 +40,7 @@ export default function ClientHome() {
 
   if (activeRequest) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background pb-20">
         <AppHeader />
         <main className="container max-w-2xl py-6 space-y-4">
           <Card className="p-6 shadow-card">
@@ -60,12 +60,13 @@ export default function ClientHome() {
             </Button>
           </Card>
         </main>
+        <BottomNav />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20">
       <AppHeader />
       <main className="container max-w-2xl py-6 space-y-6">
         <div className="text-center pt-4">
@@ -98,6 +99,7 @@ export default function ClientHome() {
           </div>
         </div>
       </main>
+      <BottomNav />
     </div>
   );
 }
