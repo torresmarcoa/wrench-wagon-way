@@ -60,7 +60,14 @@ export default function Vehicles() {
         if (error) throw error;
         toast.success("Vehículo actualizado");
       } else {
-        const { error } = await supabase.from("vehicles").insert({ ...parsed, user_id: user!.id });
+        const { error } = await supabase.from("vehicles").insert({
+          user_id: user!.id,
+          brand: parsed.brand,
+          model: parsed.model,
+          plates: parsed.plates,
+          year: parsed.year,
+          is_primary: parsed.is_primary,
+        });
         if (error) throw error;
         toast.success("Vehículo agregado");
       }
