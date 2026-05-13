@@ -342,8 +342,8 @@ function StepEvidence({
   const videoRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
-  async function handleFile(file: File, kind: "photo" | "video" | "audio", durationSeconds?: number) {
-    if (!userId) return toast.error("Inicia sesión para subir evidencia");
+  async function handleFile(file: File, kind: "photo" | "video" | "audio", durationSeconds?: number): Promise<void> {
+    if (!userId) { toast.error("Inicia sesión para subir evidencia"); return; }
     setUploading(true);
     try {
       const ext = (file.name.split(".").pop() || "bin").toLowerCase();
