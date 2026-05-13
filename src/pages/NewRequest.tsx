@@ -77,7 +77,7 @@ export default function NewRequest() {
 
   return (
     <div className="min-h-screen bg-background">
-      <AppHeader />
+      <AppHeader back title="Nueva solicitud" />
       <main className="container max-w-2xl py-6 space-y-4">
         <h1 className="text-2xl font-bold">Nueva solicitud de emergencia</h1>
 
