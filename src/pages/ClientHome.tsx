@@ -13,7 +13,6 @@ import { useSheetGesture } from "@/hooks/use-sheet-gesture";
 import { useActiveRequest } from "@/hooks/use-active-request";
 import { SUPPORT_HREF } from "@/lib/support";
 import {
-  AlertTriangle,
   MapPin,
   Clock,
   Car,
