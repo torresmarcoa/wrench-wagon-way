@@ -136,6 +136,7 @@ export const BottomSheet = memo(
     }, []);
 
     const emitMapGesture = useCallback((active: boolean) => {
+      document.documentElement.classList.toggle("sheet-dragging", active);
       window.dispatchEvent(new CustomEvent("libra:bottom-sheet-gesture", { detail: { active } }));
     }, []);
 
