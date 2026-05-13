@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { MAPBOX_TOKEN, MAP_STYLE_DARK, MAP_STYLE_LIGHT } from "@/lib/mapbox";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Locate, CheckCircle2, X } from "lucide-react";
+import { AlertTriangle, Locate, CheckCircle2, X, Phone, MapPinned } from "lucide-react";
+import { SUPPORT_HREF, SUPPORT_PHONE_DISPLAY } from "@/lib/support";
 
 mapboxgl.accessToken = MAPBOX_TOKEN;
 
@@ -189,7 +190,7 @@ function createUserMarkerElement() {
   return root;
 }
 
-export function LiveMap({
+function LiveMapImpl({
   className,
   center,
   zoom = 14,
@@ -812,22 +813,34 @@ export function LiveMap({
       )}
 
       {needsLocationAttention && geoError && (
-        <div className="absolute top-[5.5rem] inset-x-3 z-[9] rounded-2xl bg-card/95 backdrop-blur-xl border border-destructive/30 shadow-lg p-3 flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
-          <div className="h-9 w-9 rounded-full bg-destructive/10 grid place-items-center shrink-0">
-            <AlertTriangle className="h-4 w-4 text-destructive" />
+        <div className="absolute top-[5.5rem] inset-x-3 z-[9] rounded-2xl bg-card/95 backdrop-blur-xl border border-destructive/30 shadow-lg p-3.5 flex flex-col gap-3 animate-in fade-in slide-in-from-top-2">
+          <div className="flex items-start gap-3">
+            <div className="h-9 w-9 rounded-full bg-destructive/10 grid place-items-center shrink-0">
+              <AlertTriangle className="h-4 w-4 text-destructive" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold leading-snug">{geoError.title}</p>
+              <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{geoError.detail}</p>
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">{geoError.title}</p>
-            <p className="text-xs text-muted-foreground">{geoError.detail}</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Permiso del navegador: <span className="font-mono font-semibold">{permission}</span>
-              {" · "}También puedes seleccionar la ubicación manualmente.
-            </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="secondary" onClick={retryLocation} className="gap-1.5 h-9 rounded-full">
+              <Locate className="h-3.5 w-3.5" />
+              Reintentar
+            </Button>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-muted/60 px-3 h-9 text-[12px] text-muted-foreground">
+              <MapPinned className="h-3.5 w-3.5 text-primary" />
+              Toca el mapa para fijar tu ubicación
+            </div>
+            <a
+              href={SUPPORT_HREF}
+              className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-3 h-9 text-[12px] font-medium active:scale-95 transition-transform motion-reduce:transition-none"
+              aria-label={`Llamar a soporte ${SUPPORT_PHONE_DISPLAY}`}
+            >
+              <Phone className="h-3.5 w-3.5" />
+              Soporte 24/7
+            </a>
           </div>
-          <Button size="sm" variant="secondary" onClick={retryLocation} aria-label="Reintentar ubicación" className="gap-1.5 shrink-0">
-            <Locate className="h-3.5 w-3.5" />
-            Reintentar ubicación
-          </Button>
         </div>
       )}
 
