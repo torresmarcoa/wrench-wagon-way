@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { CheckCircle2, XCircle, MapPin, Headphones } from "lucide-react";
+import { CheckCircle2, XCircle, MapPin, Headphones, Image as ImageIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { REQUEST_STATUS_LABEL } from "@/lib/services";
 
