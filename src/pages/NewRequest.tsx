@@ -38,6 +38,7 @@ export default function NewRequest() {
   const [cooldownMs, setCooldownMs] = useState(() => getSosRemainingMs());
   const [locating, setLocating] = useState(true);
   const [addressFromGPS, setAddressFromGPS] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   // Live cooldown countdown
   useEffect(() => {
