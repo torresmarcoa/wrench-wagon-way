@@ -47,6 +47,7 @@ const App = () => (
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/servicio/:type" element={<ServiceDetail />} />
+                <Route path="/emergencia" element={<Emergency />} />
                 <Route path="/request/new" element={<NewRequest />} />
                 <Route path="/request/:id" element={<RequestDetail />} />
                 <Route path="/perfil" element={<Profile />} />
