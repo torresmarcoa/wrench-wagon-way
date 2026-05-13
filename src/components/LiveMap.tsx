@@ -329,7 +329,9 @@ export function LiveMap({
     syncCameraToUser(fix, immediateCamera);
   }
 
-  function retryLocation() {
+  const [iosRetryOpen, setIosRetryOpen] = useState(false);
+
+  function executeRetry() {
     setGeoError(null);
     setLocating(true);
     if (locationRequestRef.current) {
@@ -337,6 +339,17 @@ export function LiveMap({
     } else {
       window.dispatchEvent(new Event("livemap:request-location"));
     }
+  }
+
+  function retryLocation() {
+    // On iOS, browsers don't surface a re-prompt UI: if the user blocked
+    // permission they must change it in Settings. Show a short checklist
+    // before re-invoking getCurrentPosition with the same parameters.
+    if (isIOS() && (permission === "denied" || (geoError && (geoError.kind === "denied" || geoError.kind === "timeout" || geoError.kind === "unavailable")))) {
+      setIosRetryOpen(true);
+      return;
+    }
+    executeRetry();
   }
 
   useEffect(() => {
