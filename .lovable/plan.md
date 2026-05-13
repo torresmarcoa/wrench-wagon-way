@@ -1,71 +1,63 @@
-# Separar el soporte en vivo del panel de administración
+# Solicitar Librador (Abogado en sitio) — flujo guiado en 6 pasos
 
-Hoy `/admin/soporte` requiere ser admin. Vamos a crear un equipo de **agentes de soporte** independiente: el admin solo administra (incluido dar de alta/baja agentes) y los empleados de soporte tienen su propia entrada y panel.
+Las imágenes describen un flujo paso-a-paso para pedir un Librador tras un incidente vial, con captura de evidencia y una pantalla de éxito con el abogado asignado. Hoy `NewRequest.tsx` resuelve todo en una sola pantalla, suficiente para servicios como grúa o combustible, pero no transmite la guía/seguridad que muestran los mockups para un caso legal.
 
-## Cambios principales
+Propongo añadir un **flujo dedicado** para `librador` sin romper el flujo actual del resto de servicios.
 
-### 1. Nuevo rol `agente`
-- Agregar el valor `agente` al enum `app_role` (junto a `cliente`, `proveedor`, `admin`).
-- Solo el admin puede asignar/revocar este rol (RLS ya protege `user_roles` con `Admins manage roles`).
-- El admin **no** podrá auto-asignárselo desde el signup público (la policy actual ya bloquea cualquier rol distinto de cliente/proveedor en el alta — lo dejamos así).
+## Qué se construye
 
-### 2. Acceso de agentes
-- Nueva ruta pública **`/soporte/login`**: pantalla de login dedicada (email + contraseña). Branding "Equipo Libra · Soporte". Sin opción de signup.
-- Tras login, si el usuario tiene rol `agente` (o `admin` como respaldo de emergencia) → redirige a `/soporte`. Si no, mensaje "Tu cuenta no tiene acceso al panel de soporte".
-- El login normal de clientes/proveedores en `/auth` queda intacto.
+### 1. Nueva ruta `/request/librador` (wizard de 6 pasos)
+Componente `RequestLibradorWizard.tsx` con header de progreso (`Paso X de 6`) y botón ←:
 
-### 3. Panel de soporte propio
-- Mover el contenido actual de `/admin/soporte` a **`/soporte`** (renombrar `AdminSupport.tsx` → `SupportAgentDesk.tsx`).
-- Permitir acceso a `agente` **y** `admin` (admin entra solo como respaldo).
-- Mantener todo lo ya construido: plantillas rápidas, typing, visto, sonido, badge, notificaciones.
-- Header propio (logo + nombre del agente + botón cerrar sesión), sin el botón "back a /admin".
+1. **Ubicación** — mapa + "Usar mi ubicación actual", dirección manual y referencias del lugar (imagen 3).
+2. **¿Qué está pasando?** — lista de incidentes seleccionables: Choque leve, Choque fuerte, Con lesionados, Problema con autoridad, Discusión con otro conductor (imagen 4).
+3. **Tus datos** — Persona Física / Persona Moral + nombre + teléfono con código de país (imagen 5). Prellenado desde `profiles`.
+4. **Evidencia (opcional)** — botones Fotos / Video / Nota de voz, miniaturas con eliminar, "Agregar más" (imagen 6). Subida al bucket `support-attachments` reusando patrón existente.
+5. **Sub-flujo "Grabar video"** — pantallas dedicadas (imágenes 1 y 2): consentimiento con checklist + checkbox "Acepto el uso de video como evidencia" → pantalla de grabación con duración, calidad, dirección, controles de zoom/linterna/cambiar cámara y miniaturas de evidencias del servicio.
+6. **Confirma tu solicitud** — resumen (ubicación, incidente, cliente, servicio), bloque "Información importante" con reglas de cargos, checkbox "He leído y acepto los términos", botones **Solicitar Abogado** / **Cancelar** (imagen 7).
 
-### 4. Gestión de agentes desde Admin
-- Nueva pantalla **`/admin/agentes`**: lista de usuarios con rol `agente`, buscador por email/teléfono, botón "Promover a agente" (busca usuario por email) y "Revocar".
-- Reemplazar en `/admin` el botón "Soporte en vivo" por **"Equipo de soporte"** que lleva a `/admin/agentes`. El admin ya no entra al chat por defecto (puede ir a `/soporte` manualmente si necesita cubrir un turno).
+### 2. Pantalla de éxito `/request/:id/asignado`
+Pantalla azul con confeti, "Solicitud enviada · Abogado asignado", tarjeta del librador (foto, nombre, rating, jobs, "En camino"), tiempo estimado, número de servicio (`#ABG-YYYY-XXXX`) con copiar, botón **Ver seguimiento** que va a `/request/:id` (imagen 8). Se muestra automáticamente al pasar de `pending` → `matched`/`accepted`.
 
-### 5. RLS de soporte
-- Actualizar las policies de `support_conversations` y `support_messages` para que también acepten `has_role(auth.uid(), 'agente')` además de `'admin'`.
-- Igual en el bucket `support-attachments` (lectura/borrado por agentes).
+### 3. Punto de entrada
+- Botón "Librador" del `ClientHome`/servicios → `/request/librador` (en lugar de `/request/new?type=librador`).
+- El botón **Chat Ayuda** y demás servicios siguen igual.
+- `Emergency.tsx` SOS sigue yendo a `/request/new?type=librador&priority=sos` (flujo rápido sin wizard).
+
+## Datos / backend
+
+**No se requieren cambios de esquema.** Reutilizamos:
+- `service_requests` (mismos campos; el incidente y referencias van como JSON dentro de `notes`, p.ej. `notes = "Choque leve · Refs: frente al Oxxo · Tipo cliente: Persona Física"`).
+- `support-attachments` bucket para fotos/videos/audio de evidencia, ruta `evidence/{user}/{requestId}/...`. Después del INSERT del request hacemos los uploads y guardamos las URLs firmadas dentro de `notes` (o las descargamos a una nueva sección del detalle).
+- `providers` + `profiles` para la tarjeta del abogado asignado.
+
+Si más adelante quieres una tabla `request_evidence` dedicada, lo hacemos en una segunda iteración.
+
+## Archivos
+
+**Nuevos**
+- `src/pages/RequestLibradorWizard.tsx` — wizard contenedor con estado y navegación de pasos.
+- `src/pages/librador/StepLocation.tsx`, `StepIncident.tsx`, `StepClient.tsx`, `StepEvidence.tsx`, `StepRecordConsent.tsx`, `StepRecordVideo.tsx`, `StepConfirm.tsx`.
+- `src/pages/RequestAssigned.tsx` — pantalla de éxito con confeti y tarjeta del abogado.
+- `src/lib/librador.ts` — tipos (`IncidentType`, `ClientKind`), copy y helper para formatear `notes`.
+
+**Editados**
+- `src/App.tsx` — rutas `/request/librador` y `/request/:id/asignado` (lazy).
+- `src/pages/ClientHome.tsx` (o el card de servicios) — el card "Librador" navega al wizard.
+
+**Sin cambios**
+- `NewRequest.tsx`, flujo SOS, otros servicios, RLS, esquema de DB.
 
 ## Detalles técnicos
 
-**Migración SQL:**
-```sql
--- 1. Agregar valor al enum
-ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'agente';
+- **Grabación de video/audio en navegador:** `navigator.mediaDevices.getUserMedia({ video, audio })` + `MediaRecorder` (mp4/webm). Foto: `<input type="file" accept="image/*" capture="environment">` como fallback iOS. Audio: `MediaRecorder` con audio-only.
+- **Subida:** reutilizar `uploadSupportPhoto` generalizándolo a `uploadEvidence(userId, requestId, file)` en `src/lib/support.ts` (acepta cualquier tipo).
+- **Estado del wizard:** `useReducer` local; progreso persistido en `sessionStorage` para no perder datos al recargar.
+- **Mapa del paso 1:** `LiveMap` ya existente, en modo `followUser`.
+- **Pantalla asignado:** suscripción realtime al `service_request` (ya hay patrón en `RequestDetail.tsx`); confeti con `canvas-confetti` (paquete pequeño, lo añado).
+- **i18n / colores:** todo con tokens semánticos del design system (azul primario, badge "En camino" como `success-soft`, etc.). Sin colores hardcodeados.
 
--- 2. Reescribir policies de support_* para incluir agente
-DROP POLICY "Clients view own conversations" ON public.support_conversations;
-CREATE POLICY "Clients and staff view conversations" ON public.support_conversations
-  FOR SELECT TO authenticated
-  USING (auth.uid() = client_id
-         OR has_role(auth.uid(), 'admin')
-         OR has_role(auth.uid(), 'agente'));
-
-DROP POLICY "Admins update conversations" ON public.support_conversations;
-CREATE POLICY "Staff update conversations" ON public.support_conversations
-  FOR UPDATE TO authenticated
-  USING (has_role(auth.uid(), 'admin')
-         OR has_role(auth.uid(), 'agente')
-         OR auth.uid() = client_id);
-
--- support_messages: SELECT y INSERT (rol agent en mensaje) deben aceptar agente
--- Storage policies: idem
-```
-
-**Nuevos/renombrados archivos:**
-- `src/pages/SupportLogin.tsx` — login dedicado.
-- `src/pages/SupportAgentDesk.tsx` — antes `AdminSupport.tsx`, gating por `agente|admin`.
-- `src/pages/AdminAgents.tsx` — gestión de agentes (lista, promover por email, revocar).
-- `src/App.tsx` — rutas: `/soporte/login`, `/soporte`, `/admin/agentes`. Eliminar `/admin/soporte`.
-- `src/pages/AdminDashboard.tsx` — cambiar tarjeta "Soporte en vivo" → "Equipo de soporte" → `/admin/agentes`.
-- `src/pages/Emergency.tsx` y cualquier link a `/admin/soporte` → ya iba a `/ayuda` (cliente), no se toca.
-
-**Promover agente (server-safe):**
-- El admin escribe el email; hacemos `SELECT id FROM auth.users WHERE email = ?` desde una **función `security definer`** `find_user_by_email(text) RETURNS uuid` (solo ejecutable si el caller es admin), y luego insertamos en `user_roles`. Esto evita exponer la tabla `auth.users`.
-
-## Lo que NO cambia
-- Flujo del cliente en `/ayuda` (chat) — intacto.
-- Plantillas, typing, visto, sonido, badge — se conservan dentro del nuevo `/soporte`.
-- Roles `cliente` y `proveedor` y sus pantallas — intactos.
+## Fuera de alcance (lo confirmamos contigo después)
+- Tabla normalizada de evidencias y galería en `RequestDetail`.
+- Firma digital de términos.
+- OCR de placas / detección automática de incidente.
