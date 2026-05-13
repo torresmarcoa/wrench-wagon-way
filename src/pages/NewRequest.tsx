@@ -63,6 +63,7 @@ export default function NewRequest() {
   async function submit() {
     if (!coords) return toast.error("Esperando ubicación...");
     if (paymentMethod === "mutualidad" && !certificateId) return toast.error("Selecciona tu cobertura");
+    if (isSOS && cooldownMs > 0) return toast.error(`Espera ${Math.ceil(cooldownMs / 1000)}s antes de enviar otra emergencia`);
     setSubmitting(true);
     try {
       const { data, error } = await supabase.from("service_requests").insert({
@@ -80,7 +81,8 @@ export default function NewRequest() {
         status: "pending",
       }).select().single();
       if (error) throw error;
-      toast.success("Emergencia enviada. Buscando proveedor...");
+      if (isSOS) markSosSent();
+      toast.success(isSOS ? "🚨 SOS enviado. Buscando librador..." : "Emergencia enviada. Buscando proveedor...");
       nav(`/request/${data.id}`);
     } catch (e: any) {
       toast.error(e.message);
@@ -89,11 +91,32 @@ export default function NewRequest() {
     }
   }
 
+  const sosBlocked = isSOS && cooldownMs > 0;
+
   return (
     <div className="min-h-screen bg-background">
-      <AppHeader back title="Nueva solicitud" />
+      <AppHeader back title={isSOS ? "Emergencia SOS" : "Nueva solicitud"} />
       <main className="container max-w-2xl py-6 space-y-4">
-        <h1 className="text-2xl font-bold">Nueva solicitud de emergencia</h1>
+        {isSOS && (
+          <div className="flex items-start gap-3 rounded-2xl border border-emergency/30 bg-emergency/10 p-4">
+            <div className="h-10 w-10 rounded-full bg-emergency text-emergency-foreground grid place-items-center shrink-0">
+              <AlertTriangle className="h-5 w-5" strokeWidth={2.4} />
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold text-emergency">Modo SOS activado</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Hemos prellenado tu solicitud con prioridad máxima. Revisa los datos y confirma para despachar al librador más cercano.
+              </p>
+              {cooldownMs > 0 && (
+                <p className="text-xs font-medium text-emergency mt-1.5 tabular-nums">
+                  Cooldown activo: {Math.ceil(cooldownMs / 1000)}s
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        <h1 className="text-2xl font-bold">{isSOS ? "Confirmar emergencia" : "Nueva solicitud de emergencia"}</h1>
 
         <Card className="p-4 space-y-4">
           <div>
