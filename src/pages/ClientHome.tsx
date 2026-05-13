@@ -98,33 +98,9 @@ export default function ClientHome() {
     nav(`/request/new?${params.toString()}`);
   };
 
-  const loadActive = useCallback(async () => {
-    if (!user) return;
-    try {
-      const { data, error } = await supabase
-        .from("service_requests")
-        .select("*")
-        .eq("client_id", user.id)
-        .not("status", "in", "(completed,cancelled)")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (error) throw error;
-      setActiveRequest(data);
-    } catch (e: any) {
-      console.error("[ClientHome] loadActive failed", e);
-      // Silent: not critical for first paint. Toast only on transient errors.
-      if (e?.message && !String(e.message).includes("PGRST")) {
-        toast.error("No se pudo cargar tu solicitud activa");
-      }
-    } finally {
-      setLoadingActive(false);
-    }
-  }, [user]);
-
+  // Profile fetch (active request handled by useActiveRequest above).
   useEffect(() => {
     if (!user) return;
-    loadActive();
     supabase
       .from("profiles")
       .select("full_name")
@@ -134,19 +110,7 @@ export default function ClientHome() {
         setProfile(data);
         setProfileLoaded(true);
       });
-    // Per-user channel name to avoid collisions when switching accounts.
-    const ch = supabase
-      .channel(`client-active:${user.id}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "service_requests", filter: `client_id=eq.${user.id}` },
-        () => loadActive()
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(ch);
-    };
-  }, [user, loadActive]);
+  }, [user]);
 
   const recenter = () => window.dispatchEvent(new CustomEvent("livemap:recenter"));
 
