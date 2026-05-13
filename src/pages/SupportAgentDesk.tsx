@@ -214,7 +214,13 @@ export default function SupportAgentDesk() {
     <>
       <PageMeta title="Soporte en vivo · Admin" description="Atiende a usuarios en tiempo real." />
       <div className="min-h-screen flex flex-col bg-background">
-        <AppHeader back="/admin" title="Soporte en vivo" />
+        <AppHeader title="Soporte en vivo" />
+        <div className="border-b border-border/60 bg-card/40">
+          <div className="container max-w-6xl flex items-center justify-end gap-3 py-1.5 text-xs text-muted-foreground">
+            <span className="truncate">Sesión: {user.email}</span>
+            <button onClick={() => { void supabase.auth.signOut().then(() => window.location.assign("/soporte/login")); }} className="underline hover:text-foreground">Cerrar sesión</button>
+          </div>
+        </div>
 
         <main className="flex-1 container max-w-6xl py-4">
           {notifPerm !== "granted" && (
