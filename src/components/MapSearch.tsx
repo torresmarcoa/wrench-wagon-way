@@ -165,20 +165,44 @@ function MapSearchImpl({
         )}
       </div>
 
-      {recents.length > 0 && (
+      {(favs.length > 0 || recents.length > 0) && (
         <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none">
-          {recents.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => handleSelect({ id: r.id, primary: r.primary, secondary: r.secondary, lat: r.lat, lng: r.lng })}
-              className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-card/70 border border-border/50 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-95 transition-smooth max-w-[180px]"
-              title={r.secondary ? `${r.primary}, ${r.secondary}` : r.primary}
-            >
-              <Clock className="h-3 w-3 text-muted-foreground shrink-0" />
-              <span className="truncate">{r.primary}</span>
-            </button>
-          ))}
+          {[...favs, ...recents].map((r) => {
+            const fav = r.favorite || isFavoriteLocation(r);
+            return (
+              <div
+                key={`${fav ? "f" : "r"}-${r.id}`}
+                className="shrink-0 inline-flex items-stretch h-8 rounded-full bg-card/70 border border-border/50 overflow-hidden max-w-[220px]"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleSelect({ id: r.id, primary: r.primary, secondary: r.secondary, lat: r.lat, lng: r.lng })}
+                  className="inline-flex items-center gap-1.5 px-3 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-95 transition-smooth min-w-0"
+                  title={r.secondary ? `${r.primary}, ${r.secondary}` : r.primary}
+                >
+                  {fav ? (
+                    <Star className="h-3 w-3 text-amber-500 fill-amber-500 shrink-0" />
+                  ) : (
+                    <Clock className="h-3 w-3 text-muted-foreground shrink-0" />
+                  )}
+                  <span className="truncate">{r.primary}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={fav ? "Quitar de favoritos" : "Guardar como favorito"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFavoriteLocation({ id: r.id, primary: r.primary, secondary: r.secondary, lat: r.lat, lng: r.lng });
+                    setFavs(getFavoriteLocations());
+                    setRecents(getRecentLocations());
+                  }}
+                  className="px-2 grid place-items-center hover:bg-muted/60 border-l border-border/40"
+                >
+                  <Star className={cn("h-3 w-3", fav ? "text-amber-500 fill-amber-500" : "text-muted-foreground")} />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 
