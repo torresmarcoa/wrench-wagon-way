@@ -29,7 +29,9 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 const Emergency = lazy(() => import("./pages/Emergency"));
 const SupportChat = lazy(() => import("./pages/SupportChat"));
-const AdminSupport = lazy(() => import("./pages/AdminSupport"));
+const SupportAgentDesk = lazy(() => import("./pages/SupportAgentDesk"));
+const SupportLogin = lazy(() => import("./pages/SupportLogin"));
+const AdminAgents = lazy(() => import("./pages/AdminAgents"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 
 const queryClient = new QueryClient();
