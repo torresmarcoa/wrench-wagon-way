@@ -60,14 +60,49 @@ export default function SupportChat() {
     };
   }, [user, loading]);
 
-  // Realtime subscription.
+  // Realtime subscription (mensajes + typing del agente).
+  const sendTypingRef = useRef<((role: "client" | "agent", typing: boolean) => void) | null>(null);
+  const [agentTyping, setAgentTyping] = useState(false);
+  const agentTypingTimerRef = useRef<number | null>(null);
+  const typingEmitTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
     if (!conv) return;
-    const unsub = subscribeToConversation(conv.id, (m) => {
-      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+    const sub = subscribeRich(conv.id, {
+      onMessage: (m) => {
+        setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+        if (m.sender_role === "agent") {
+          void markConversationRead(conv.id, "client");
+        }
+      },
+      onMessageUpdate: (m) => {
+        setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, ...m } : x)));
+      },
+      onTyping: (who, typing) => {
+        if (who !== "agent") return;
+        setAgentTyping(typing);
+        if (agentTypingTimerRef.current) window.clearTimeout(agentTypingTimerRef.current);
+        if (typing) {
+          agentTypingTimerRef.current = window.setTimeout(() => setAgentTyping(false), 4000);
+        }
+      },
     });
-    return unsub;
+    sendTypingRef.current = sub.sendTyping;
+    void markConversationRead(conv.id, "client");
+    return () => {
+      sub.unsubscribe();
+      sendTypingRef.current = null;
+    };
   }, [conv?.id]);
+
+  const emitTyping = useCallback(() => {
+    if (!sendTypingRef.current) return;
+    sendTypingRef.current("client", true);
+    if (typingEmitTimerRef.current) window.clearTimeout(typingEmitTimerRef.current);
+    typingEmitTimerRef.current = window.setTimeout(() => {
+      sendTypingRef.current?.("client", false);
+    }, 1500);
+  }, []);
 
   // Auto-scroll on new messages.
   useEffect(() => {
