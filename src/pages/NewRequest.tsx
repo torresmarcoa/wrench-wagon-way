@@ -236,9 +236,9 @@ export default function NewRequest() {
           </div>
         </Card>
 
-        <Button size="lg" className="w-full bg-gradient-emergency hover:opacity-90 text-emergency-foreground" onClick={submit} disabled={submitting || !coords || sosBlocked}>
-          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {sosBlocked ? `Espera ${Math.ceil(cooldownMs / 1000)}s` : isSOS ? "Despachar SOS ahora" : "Confirmar y despachar"}
+        <Button size="lg" className="w-full bg-gradient-emergency hover:opacity-90 text-emergency-foreground" onClick={submit} disabled={submitting || !coords || sosBlocked || (isSOS && locating)}>
+          {(submitting || (isSOS && locating)) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {sosBlocked ? `Espera ${Math.ceil(cooldownMs / 1000)}s` : isSOS && locating ? "Obteniendo tu ubicación…" : isSOS ? "Despachar SOS ahora" : "Confirmar y despachar"}
         </Button>
       </main>
     </div>
