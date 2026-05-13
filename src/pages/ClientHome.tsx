@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,6 +10,7 @@ import { Logo } from "@/components/Logo";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
 import { useLayout } from "@/hooks/use-breakpoint";
 import { BottomSheet, type SheetSnap } from "@/components/BottomSheet";
+import { ClientSheetContent } from "./ClientHome.SheetContent";
 import { useActiveRequest } from "@/hooks/use-active-request";
 import { SUPPORT_HREF } from "@/lib/support";
 import {
@@ -61,23 +62,23 @@ export default function ClientHome() {
     if (prefersSidePanel) setSheetSnap("collapsed");
   }, [prefersSidePanel]);
 
-  const handleSelectLocation = (r: SearchResult) => {
+  const handleSelectLocation = useCallback((r: SearchResult) => {
     setSearchMarker({ id: "search", lng: r.lng, lat: r.lat, color: "hsl(var(--accent-electric))" });
     setMapCenter([r.lng, r.lat]);
     setMapZoom(16);
-  };
+  }, []);
 
-  const handleManualMapLocation = ({ lng, lat }: { lng: number; lat: number }) => {
+  const handleManualMapLocation = useCallback(({ lng, lat }: { lng: number; lat: number }) => {
     setSearchMarker({ id: "manual", lng, lat, color: "hsl(var(--accent-electric))", label: "•" });
     setMapCenter([lng, lat]);
     setMapZoom(16);
-  };
+  }, []);
 
-  const goToActiveRequest = () => {
+  const goToActiveRequest = useCallback(() => {
     if (activeRequest) nav(`/request/${activeRequest.id}`);
-  };
+  }, [activeRequest, nav]);
 
-  const requestAssistanceHere = () => {
+  const requestAssistanceHere = useCallback(() => {
     const params = new URLSearchParams();
     const target = searchMarker
       ? { lng: searchMarker.lng, lat: searchMarker.lat, address: undefined as string | undefined }
@@ -90,7 +91,7 @@ export default function ClientHome() {
       if (target.address) params.set("address", target.address);
     }
     nav(`/request/new?${params.toString()}`);
-  };
+  }, [searchMarker, userCoords, userAddress, nav]);
 
   useEffect(() => {
     if (!user) return;
@@ -105,9 +106,15 @@ export default function ClientHome() {
       });
   }, [user]);
 
-  const recenter = () => window.dispatchEvent(new CustomEvent("livemap:recenter"));
+  const recenter = useCallback(() => {
+    window.dispatchEvent(new CustomEvent("livemap:recenter"));
+  }, []);
 
-  const shareLocation = async () => {
+  const requestLocation = useCallback(() => {
+    window.dispatchEvent(new Event("livemap:request-location"));
+  }, []);
+
+  const shareLocation = useCallback(async () => {
     if (!userCoords) {
       window.dispatchEvent(new Event("livemap:request-location"));
       return;
@@ -121,7 +128,13 @@ export default function ClientHome() {
     } else if (navigator.clipboard) {
       await navigator.clipboard.writeText(url);
     }
-  };
+  }, [userCoords]);
+
+  const navigateTo = useCallback((to: string) => nav(to), [nav]);
+  const toggleExpand = useCallback(
+    () => setSheetSnap((s) => (s === "expanded" ? "collapsed" : "expanded")),
+    []
+  );
 
   const services = useMemo(
     () => [
@@ -143,6 +156,40 @@ export default function ClientHome() {
   const compact = useBottomSheet;
   const greetingName = profile?.full_name?.split(" ")[0] ?? "Bienvenido";
   const greetingInitial = (profile?.full_name?.[0] ?? "L").toUpperCase();
+
+  // Stable identity to keep <LiveMap /> markers prop from changing every render.
+  const mapMarkers = useMemo(
+    () => (searchMarker ? [searchMarker] : []),
+    [searchMarker]
+  );
+
+  const quickActions = useMemo(
+    () => [
+      { id: "share", label: "Compartir", icon: Share2, onClick: shareLocation },
+      {
+        id: "checkin",
+        label: "Check-in",
+        icon: CheckCircle2,
+        onClick: () => userCoords && nav(`/historial`),
+      },
+      { id: "support", label: "Soporte", icon: Phone, href: SUPPORT_HREF },
+      { id: "layers", label: "Capas", icon: Layers, onClick: () => {} },
+    ],
+    [shareLocation, userCoords, nav]
+  );
+
+  // Light, primitive snapshot for the memoized sheet content.
+  const sheetActiveRequest = useMemo(
+    () =>
+      activeRequest
+        ? {
+            id: activeRequest.id,
+            status: activeRequest.status,
+            service_type: activeRequest.service_type,
+          }
+        : null,
+    [activeRequest?.id, activeRequest?.status, activeRequest?.service_type]
+  );
 
   // ---------- Reusable sub-blocks ----------
 
@@ -301,33 +348,6 @@ export default function ClientHome() {
   // ============== BOTTOM-SHEET LAYOUT (mobile + tablet portrait) ==============
   if (useBottomSheet) {
     // Floating quick-action row is anchored at collapsed snap height and fades on expand.
-    const quickActions = [
-      {
-        id: "share",
-        label: "Compartir",
-        icon: Share2,
-        onClick: shareLocation,
-      },
-      {
-        id: "checkin",
-        label: "Check-in",
-        icon: CheckCircle2,
-        onClick: () => userCoords && nav(`/historial`),
-      },
-      {
-        id: "support",
-        label: "Soporte",
-        icon: Phone,
-        href: SUPPORT_HREF,
-      },
-      {
-        id: "layers",
-        label: "Capas",
-        icon: Layers,
-        onClick: () => {},
-      },
-    ];
-
     return (
       <>
         <PageMeta
@@ -342,7 +362,7 @@ export default function ClientHome() {
               showRecenter={false}
               center={mapCenter}
               zoom={mapZoom}
-              markers={searchMarker ? [searchMarker] : []}
+              markers={mapMarkers}
               onUserLocation={setUserCoords}
               onAddressResolved={setUserAddress}
               onManualLocationSelect={handleManualMapLocation}
@@ -464,22 +484,21 @@ export default function ClientHome() {
 
           {/* ===== Bottom Sheet ===== */}
           <BottomSheet snap={sheetSnap} onSnapChange={setSheetSnap}>
-            {assistancePointRow}
-            {noGpsBanner}
-            {primaryCta}
-
-            <div className="flex items-center justify-between mb-2.5 mt-1 px-1">
-              <h3 className="font-semibold text-[13px] text-foreground/85 tracking-wide">
-                Servicios
-              </h3>
-              <button
-                onClick={() => setSheetSnap(sheetSnap === "expanded" ? "collapsed" : "expanded")}
-                className="text-[11px] font-medium text-accent-electric"
-              >
-                {sheetSnap === "expanded" ? "Ocultar" : "Ver todos"}
-              </button>
-            </div>
-            {servicesGrid}
+            <ClientSheetContent
+              services={services}
+              hasGps={hasGps}
+              hasAssistancePoint={hasAssistancePoint}
+              hasSearchMarker={!!searchMarker}
+              userAddress={userAddress}
+              hasUserCoords={!!userCoords}
+              activeRequest={sheetActiveRequest}
+              isExpanded={sheetExpanded}
+              onNavigate={navigateTo}
+              onPrimary={requestAssistanceHere}
+              onActive={goToActiveRequest}
+              onRequestLocation={requestLocation}
+              onToggleExpand={toggleExpand}
+            />
           </BottomSheet>
 
           <BottomNav hideSOS={sheetExpanded} />
@@ -535,7 +554,7 @@ export default function ClientHome() {
             showRecenter={false}
             center={mapCenter}
             zoom={mapZoom}
-            markers={searchMarker ? [searchMarker] : []}
+            markers={mapMarkers}
             onUserLocation={setUserCoords}
             onAddressResolved={setUserAddress}
             onManualLocationSelect={handleManualMapLocation}
