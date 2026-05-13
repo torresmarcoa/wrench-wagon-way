@@ -43,7 +43,8 @@ export default function ClientHome() {
   const { request: activeRequest } = useActiveRequest(user?.id);
   const [profile, setProfile] = useState<{ full_name: string | null } | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
-  const [sheetExpanded, setSheetExpanded] = useState(false);
+  const [sheetSnap, setSheetSnap] = useState<SheetSnap>("collapsed");
+  const sheetExpanded = sheetSnap === "expanded";
   const [userCoords, setUserCoords] = useState<{ lng: number; lat: number; accuracy?: number } | null>(null);
   const [userAddress, setUserAddress] = useState<string | null>(null);
   const [searchMarker, setSearchMarker] = useState<MapMarker | null>(null);
@@ -52,21 +53,12 @@ export default function ClientHome() {
   const hasAssistancePoint = Boolean(searchMarker || userCoords);
   const hasGps = Boolean(userCoords);
 
-  // Sheet snap heights (px) — collapsed compact ~32%, expanded ~84%.
+  // Sheet snap heights (px) used to position floating elements above sheet.
   const collapsedRatio = isTablet ? 0.3 : 0.32;
-  const expandedRatio = isTablet ? 0.72 : 0.84;
   const collapsedHeight = Math.round((vh || window.innerHeight || 700) * collapsedRatio);
-  const expandedHeight = Math.round((vh || window.innerHeight || 700) * expandedRatio);
-
-  const { handleRef, transform, dragging } = useSheetGesture({
-    expanded: sheetExpanded,
-    setExpanded: setSheetExpanded,
-    collapsedHeight,
-    expandedHeight,
-  });
 
   useEffect(() => {
-    if (prefersSidePanel) setSheetExpanded(false);
+    if (prefersSidePanel) setSheetSnap("collapsed");
   }, [prefersSidePanel]);
 
   const handleSelectLocation = (r: SearchResult) => {
