@@ -76,7 +76,7 @@ export default function SupportAgentDesk() {
   }, []);
 
   useEffect(() => {
-    if (loading || role !== "admin") return;
+    if (loading || (role !== "admin" && role !== "agente")) return;
     loadConvs();
     // Feed global: cualquier mensaje entrante en cualquier conversación → sonido/badge/notif si no es la activa.
     const ch = supabase
