@@ -97,5 +97,6 @@ export default function Terms() {
         <Button className="w-full mt-4 rounded-full">¿Necesita más ayuda?</Button>
       </Section>
     </InfoPage>
+    </>
   );
 }
