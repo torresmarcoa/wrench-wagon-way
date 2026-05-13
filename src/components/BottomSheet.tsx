@@ -64,6 +64,15 @@ function rubberband(overshoot: number) {
   return Math.sign(overshoot) * Math.pow(Math.abs(overshoot), RUBBER) * 6;
 }
 
+function isInteractiveTarget(target: EventTarget | null) {
+  if (!(target instanceof Element)) return false;
+  return Boolean(
+    target.closest(
+      'button, a, input, textarea, select, label, [role="button"], [role="link"], [data-bottom-sheet-drag-ignore]'
+    )
+  );
+}
+
 function viewportHeight() {
   if (typeof window === "undefined") return 800;
   return Math.round(window.visualViewport?.height ?? window.innerHeight ?? 800);
@@ -287,6 +296,7 @@ export const BottomSheet = memo(
 
       const touchStart = (source: GestureSource) => (e: TouchEvent) => {
         if (e.touches.length !== 1) return;
+        if (source === "content" && isInteractiveTarget(e.target)) return;
         const touch = e.touches[0];
         if (source === "content" && content.scrollTop > 0) {
           gestureRef.current.mode = "scrolling";
@@ -332,6 +342,7 @@ export const BottomSheet = memo(
 
       const mouseStart = (source: GestureSource) => (e: PointerEvent) => {
         if (e.pointerType === "touch" || e.pointerType === "pen" || e.button !== 0) return;
+        if (source === "content" && isInteractiveTarget(e.target)) return;
         beginGesture(source, e.clientY, e.pointerId);
         try {
           (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
