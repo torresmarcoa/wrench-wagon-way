@@ -27,6 +27,7 @@ const Loyalty = lazy(() => import("./pages/Loyalty"));
 const Settings = lazy(() => import("./pages/Settings"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
+const Emergency = lazy(() => import("./pages/Emergency"));
 
 const queryClient = new QueryClient();
 
