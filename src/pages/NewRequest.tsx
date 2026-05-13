@@ -297,7 +297,15 @@ export default function NewRequest() {
           {sosBlocked ? `Espera ${Math.ceil(cooldownMs / 1000)}s` : isSOS && locating ? "Obteniendo tu ubicación…" : isSOS ? "Revisar y despachar SOS" : "Revisar y confirmar"}
         </Button>
 
-        <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <Dialog
+          open={confirmOpen && !!snapshot}
+          onOpenChange={(o) => {
+            // Block closing while submitting so the snapshot stays alive until done.
+            if (submitting) return;
+            setConfirmOpen(o);
+            if (!o) setSnapshot(null);
+          }}
+        >
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
@@ -308,81 +316,89 @@ export default function NewRequest() {
                 Revisa los datos antes de enviar. Esta acción notifica al proveedor de inmediato.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-3 py-2">
-              <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Servicio</p>
-                <p className="text-sm font-semibold text-foreground">
-                  {SERVICES.find((s) => s.type === serviceType)?.label ?? serviceType}
-                </p>
-              </div>
-              <div className="rounded-xl border border-border/60 bg-muted/30 overflow-hidden">
-                {coords && (
-                  <div className="relative w-full h-36 bg-muted">
-                    <img
-                      src={`https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-l-marker+ef4444(${coords.lng},${coords.lat})/${coords.lng},${coords.lat},15,0/640x280@2x?access_token=${MAPBOX_TOKEN}`}
-                      alt="Ubicación seleccionada"
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                  </div>
-                )}
-                <div className="p-3 flex items-start gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
-                      <MapPin className="h-3 w-3" /> Ubicación seleccionada
-                    </p>
-                    <p className="text-sm font-medium text-foreground">{address || "Sin dirección"}</p>
-                    {coords && (
-                      <p className="text-[10px] text-muted-foreground tabular-nums mt-0.5">
-                        {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
+            {snapshot && (() => {
+              const snap = snapshot;
+              const favId = `${snap.coords.lat.toFixed(5)},${snap.coords.lng.toFixed(5)}`;
+              const isFav = isFavoriteLocation({ id: favId, lat: snap.coords.lat, lng: snap.coords.lng });
+              // Marker and center share the exact same lng/lat from the snapshot.
+              const lng = snap.coords.lng;
+              const lat = snap.coords.lat;
+              const mapUrl = `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-l-marker+ef4444(${lng},${lat})/${lng},${lat},15,0/640x280@2x?access_token=${MAPBOX_TOKEN}`;
+              return (
+                <>
+                  <div className="space-y-3 py-2">
+                    <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Servicio</p>
+                      <p className="text-sm font-semibold text-foreground">
+                        {SERVICES.find((s) => s.type === snap.serviceType)?.label ?? snap.serviceType}
                       </p>
+                    </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/30 overflow-hidden">
+                      <div className="relative w-full h-36 bg-muted">
+                        <img
+                          src={mapUrl}
+                          alt={`Ubicación ${lat.toFixed(5)}, ${lng.toFixed(5)}`}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div className="p-3 flex items-start gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
+                            <MapPin className="h-3 w-3" /> Ubicación seleccionada
+                          </p>
+                          <p className="text-sm font-medium text-foreground">{snap.address || "Sin dirección"}</p>
+                          <p className="text-[10px] text-muted-foreground tabular-nums mt-0.5">
+                            {lat.toFixed(5)}, {lng.toFixed(5)}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={isFav ? "Quitar de favoritos" : "Guardar como favorito"}
+                          title={isFav ? "Quitar de favoritos" : "Guardar como favorito"}
+                          disabled={submitting}
+                          onClick={() => {
+                            toggleFavoriteLocation({ id: favId, primary: snap.address || favId, secondary: "", lat, lng });
+                            setFavTick((t) => t + 1);
+                          }}
+                          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-full border border-border/60 hover:bg-muted/60 active:scale-95 transition-smooth disabled:opacity-50"
+                        >
+                          <Star className={`h-3.5 w-3.5 ${isFav ? "text-amber-500 fill-amber-500" : "text-muted-foreground"}`} />
+                          <span className="text-[11px] font-medium">{isFav ? "Quitar" : "Favorito"}</span>
+                        </button>
+                      </div>
+                    </div>
+                    {snap.destination && (
+                      <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
+                        <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Destino</p>
+                        <p className="text-sm font-medium text-foreground">{snap.destination}</p>
+                      </div>
                     )}
+                    <div className="flex items-baseline justify-between rounded-xl border border-border/60 bg-card p-3">
+                      <span className="text-sm text-muted-foreground">Precio estimado</span>
+                      <span className="text-xl font-bold">{snap.isCovered ? "Cubierto" : `$${snap.price} MXN`}</span>
+                    </div>
                   </div>
-                  {coords && (
-                    <button
-                      type="button"
-                      aria-label="Guardar como favorito"
-                      onClick={() => {
-                        const id = `${coords.lat.toFixed(5)},${coords.lng.toFixed(5)}`;
-                        toggleFavoriteLocation({ id, primary: address || id, secondary: "", lat: coords.lat, lng: coords.lng });
-                        // force rerender
+                  <DialogFooter className="gap-2 sm:gap-2">
+                    <Button variant="outline" onClick={() => { setConfirmOpen(false); setSnapshot(null); }} disabled={submitting}>
+                      Cancelar
+                    </Button>
+                    <Button
+                      className={isSOS ? "bg-gradient-emergency text-emergency-foreground hover:opacity-90" : ""}
+                      onClick={async () => {
+                        await submit(snap);
                         setConfirmOpen(false);
-                        setTimeout(() => setConfirmOpen(true), 0);
+                        setSnapshot(null);
                       }}
-                      className="h-8 w-8 grid place-items-center rounded-full hover:bg-muted/60 active:scale-95 transition-smooth"
+                      disabled={submitting}
                     >
-                      <Star className={`h-4 w-4 ${isFavoriteLocation({ id: `${coords.lat.toFixed(5)},${coords.lng.toFixed(5)}`, lat: coords.lat, lng: coords.lng }) ? "text-amber-500 fill-amber-500" : "text-muted-foreground"}`} />
-                    </button>
-                  )}
-                </div>
-              </div>
-              {destination && (
-                <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Destino</p>
-                  <p className="text-sm font-medium text-foreground">{destination}</p>
-                </div>
-              )}
-              <div className="flex items-baseline justify-between rounded-xl border border-border/60 bg-card p-3">
-                <span className="text-sm text-muted-foreground">Precio estimado</span>
-                <span className="text-xl font-bold">{isCovered ? "Cubierto" : `$${price} MXN`}</span>
-              </div>
-            </div>
-            <DialogFooter className="gap-2 sm:gap-2">
-              <Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={submitting}>
-                Cancelar
-              </Button>
-              <Button
-                className={isSOS ? "bg-gradient-emergency text-emergency-foreground hover:opacity-90" : ""}
-                onClick={async () => {
-                  await submit();
-                  setConfirmOpen(false);
-                }}
-                disabled={submitting}
-              >
-                {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isSOS ? "Despachar ahora" : "Confirmar"}
-              </Button>
-            </DialogFooter>
+                      {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      {isSOS ? "Despachar ahora" : "Confirmar"}
+                    </Button>
+                  </DialogFooter>
+                </>
+              );
+            })()}
           </DialogContent>
         </Dialog>
       </main>
