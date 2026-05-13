@@ -146,7 +146,7 @@ export default function Emergency() {
             </a>
             <button
               type="button"
-              onClick={() => nav("/perfil")}
+              onClick={() => nav("/ayuda")}
               className="rounded-2xl bg-card border border-border/60 px-3 py-4 flex flex-col items-center gap-2 shadow-sm hover:shadow-md active:scale-[0.98] transition"
             >
               <span className="h-11 w-11 rounded-full grid place-items-center bg-accent-electric/15 text-accent-electric">
