@@ -246,6 +246,28 @@ export function LiveMap({
           Mapa no disponible (token faltante)
         </div>
       )}
+
+      {/* Loading skeleton */}
+      {loadState === "loading" && MAPBOX_TOKEN && (
+        <div className="absolute inset-0 z-[5] grid place-items-center bg-gradient-to-br from-muted to-background pointer-events-none">
+          <div className="flex flex-col items-center gap-2">
+            <div className="h-8 w-8 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
+            <span className="text-xs text-muted-foreground">Cargando mapa…</span>
+          </div>
+        </div>
+      )}
+
+      {/* Failed state with manual retry */}
+      {loadState === "failed" && (
+        <div className="absolute inset-0 z-[5] grid place-items-center bg-background/95 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-3 text-center px-6">
+            <span className="text-sm font-medium">No se pudo cargar el mapa</span>
+            <span className="text-xs text-muted-foreground">Verifica tu conexión e intenta de nuevo.</span>
+            <Button size="sm" onClick={() => setAttempt((a) => a + 1)}>Reintentar</Button>
+          </div>
+        </div>
+      )}
+
       {showRecenter && (
         <Button
           size="icon"
