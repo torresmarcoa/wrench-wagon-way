@@ -1,50 +1,41 @@
-# Rediseño del botón SOS — FAB lateral
+# Ubicación inteligente en /request/new
 
 ## Objetivo
-Sacar el SOS del centro de la bottom nav (donde rompe simetría y tapa el sheet) y moverlo a un FAB circular rojo flotante en la esquina inferior derecha, manteniendo urgencia visual sin estorbar.
+En la pantalla de nueva solicitud (especialmente en modo SOS) prellenar automáticamente la dirección de origen con la ubicación GPS detectada, y reemplazar el `<Input>` plano por un buscador con autocompletado tipo Google Maps usando Mapbox.
 
 ## Cambios
 
-### 1. `src/components/BottomNav.tsx`
-- Reposicionar el botón SOS:
-  - De `left-1/2 -translate-x-1/2 bottom-[3.05rem]` → `right-4 bottom-[5.25rem]` (encima del sheet colapsado y de la nav, pegado al borde derecho con safe-area).
-  - Mantener tamaño 54px, color `bg-emergency`, ring de fondo y `shadow-emergency`.
-  - Añadir `pb-[env(safe-area-inset-bottom)]` al offset para iOS.
-  - Conservar `hideSOS` para ocultarlo cuando el sheet esté expandido.
-  - Añadir micro-label opcional: pequeño texto "SOS" debajo del icono dentro del círculo (o solo icono, según se prefiera — por defecto solo icono para limpieza).
-- Limpiar la nav:
-  - Quitar el `grid-cols-3` con huecos artificiales (`ml-8` / `mr-8`).
-  - Mantener `grid-cols-3` simétrico real con los 3 items (Inicio, Historial, Perfil) distribuidos uniformemente.
-  - Reducir ancho horizontal del pill si queda demasiado largo (ajustar `inset-x-3` si es necesario para que respire).
+### 1. `src/lib/mapbox.ts` (helper)
+Añadir `reverseGeocode(lat, lng)`: llama a Mapbox Geocoding (`mapbox.places`) con coordenadas y devuelve el `place_name` más cercano. Maneja errores silenciosamente (devuelve `null`).
 
-### 2. Posibles ajustes colaterales
-- `ClientHome.tsx`: revisar si los quick-action chips (Check-in, Soporte, Capas, recenter FAB) chocan con el nuevo FAB en la esquina derecha. Si hay solapamiento con el botón de recenter (que ya está a la derecha), reorganizar:
-  - Opción A: recenter sube ligeramente y SOS queda debajo.
-  - Opción B: SOS arriba a la derecha (encima del recenter), recenter debajo.
-  - Decisión: SOS debajo del todo (más cerca del pulgar, más accesible en emergencia), recenter sube ~64px.
-- Verificar z-index: SOS por encima de la nav (`z-50`) y del sheet colapsado.
+### 2. `src/pages/NewRequest.tsx`
+- Al obtener `coords` del GPS, disparar `reverseGeocode` y, si `address` está vacío, prellenarlo con el resultado. Para SOS, prellenar siempre.
+- Reemplazar el `<Input placeholder=...>` actual de "Tu ubicación" por el componente `<MapSearch>` ya existente:
+  - `proximity={coords}` para sesgar resultados a la zona del usuario.
+  - `placeholder="Confirma o ajusta tu ubicación"`.
+  - `onSelect`: actualiza `address` con `primary + secondary` y sobrescribe `coords` con `{lat, lng}` de la sugerencia.
+  - Mostrar el valor actual (la dirección detectada) dentro del buscador como texto inicial editable.
+- Añadir un pequeño badge "📍 Ubicación detectada por GPS" debajo cuando el address provenga del reverse-geocode (no de selección manual).
+- Botón "Usar mi ubicación actual" (icono crosshair) al lado del buscador para re-detectar GPS si el usuario lo cambió.
 
-### 3. Accesibilidad
-- `aria-label="Emergencia SOS"` se mantiene.
-- Tap target mínimo 54px ✓.
-- Contraste rojo sobre el mapa: mantener ring blanco/background de 3px para legibilidad sobre cualquier tile.
+### 3. Ajustes UX SOS
+- En modo SOS, mostrar la ubicación detectada en grande dentro del banner rojo: "Enviaremos al librador a: **<dirección>**". Esto refuerza confianza antes del despacho.
+- Si el GPS aún no responde y es SOS, deshabilitar el CTA con mensaje "Obteniendo tu ubicación…" en lugar de fallar al confirmar.
 
 ## Detalles técnicos
 
 ```text
-Antes:                          Después:
-┌─────────────────────┐         ┌─────────────────────┐
-│       [SOS]         │         │              [SOS]  │
-│  ┌──────────────┐   │         │  ┌──────────────┐   │
-│  │ 🏠   ⏱   👤 │   │         │  │ 🏠  ⏱  👤   │   │
-│  └──────────────┘   │         │  └──────────────┘   │
-└─────────────────────┘         └─────────────────────┘
-   nav rota, SOS tapa             nav simétrica,
-   contenido del sheet            SOS al alcance
-                                  del pulgar derecho
+Antes:
+[ Input: placeholder "Obteniendo GPS..." ]   ← usuario escribe a mano
+
+Después:
+┌──────────────────────────────────────────────────┐
+│ 🔍 Av. Juárez 123, Centro, CDMX            [⊕]  │ ← MapSearch con sugerencias
+└──────────────────────────────────────────────────┘
+   📍 Detectada por GPS · toca para cambiar
 ```
 
 ## Fuera de alcance
-- No tocar lógica de la ruta `/request/new?type=librador&priority=sos`.
-- No cambiar paleta ni tokens.
-- No rediseñar el sheet ni los quick actions más allá de evitar solapamiento con el FAB.
+- No tocar Mapbox token ni configuración de mapa.
+- No cambiar el flujo de submit ni el cooldown SOS (ya implementados).
+- No añadir mapa visual de selección dentro de NewRequest (solo el buscador con sugerencias).
