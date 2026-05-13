@@ -148,7 +148,7 @@ export async function signEvidenceUrls<T extends { storage_path: string; signedU
   const { data: signed } = await supabase.storage
     .from("support-attachments")
     .createSignedUrls(paths, expiresInSeconds);
-  const map = new Map((signed ?? []).map((s: any) => [s.path as string, s.signedUrl as string]));
+  const map = new Map<string, string>((signed ?? []).map((s: any) => [s.path as string, s.signedUrl as string]));
   items.forEach((r) => (r.signedUrl = map.get(r.storage_path)));
   return items;
 }
