@@ -31,7 +31,7 @@ export const SERVICES: ServiceDef[] = [
     description: "Asesor que protege tu economía y derechos al momento del siniestro.",
     baseFee: 350,
     perKm: 0,
-    color: "bg-[hsl(210_85%_45%)]",
+    color: "bg-svc-safety",
     etaMin: 8,
     etaMax: 15,
     steps: [
@@ -48,7 +48,7 @@ export const SERVICES: ServiceDef[] = [
     description: "Traslado seguro de tu vehículo al destino que indiques.",
     baseFee: 450,
     perKm: 25,
-    color: "bg-[hsl(25_90%_55%)]",
+    color: "bg-svc-towing",
     etaMin: 15,
     etaMax: 35,
     steps: [
@@ -65,7 +65,7 @@ export const SERVICES: ServiceDef[] = [
     description: "Atención médica prehospitalaria con paramédicos certificados.",
     baseFee: 800,
     perKm: 30,
-    color: "bg-[hsl(340_82%_52%)]",
+    color: "bg-svc-medical",
     etaMin: 8,
     etaMax: 20,
     steps: [
@@ -82,7 +82,7 @@ export const SERVICES: ServiceDef[] = [
     description: "Reparación menor en sitio para que vuelvas a la carretera.",
     baseFee: 400,
     perKm: 15,
-    color: "bg-[hsl(150_60%_40%)]",
+    color: "bg-svc-mechanic",
     etaMin: 20,
     etaMax: 40,
     steps: [
@@ -99,7 +99,7 @@ export const SERVICES: ServiceDef[] = [
     description: "Diagnóstico avanzado y servicio en taller certificado.",
     baseFee: 350,
     perKm: 12,
-    color: "bg-[hsl(260_55%_55%)]",
+    color: "bg-svc-shop",
     etaMin: 30,
     etaMax: 60,
     steps: [
@@ -116,7 +116,7 @@ export const SERVICES: ServiceDef[] = [
     description: "Entrega de combustible de emergencia en el lugar.",
     baseFee: 350,
     perKm: 10,
-    color: "bg-[hsl(40_95%_50%)]",
+    color: "bg-svc-fuel",
     etaMin: 15,
     etaMax: 30,
     steps: [
@@ -133,7 +133,7 @@ export const SERVICES: ServiceDef[] = [
     description: "Arranque con cables o cambio de batería en el lugar.",
     baseFee: 380,
     perKm: 12,
-    color: "bg-[hsl(150_60%_40%)]",
+    color: "bg-svc-mechanic",
     etaMin: 15,
     etaMax: 30,
     steps: [
@@ -150,7 +150,7 @@ export const SERVICES: ServiceDef[] = [
     description: "Apertura de vehículo por llaves perdidas o bloqueadas.",
     baseFee: 450,
     perKm: 12,
-    color: "bg-[hsl(210_85%_45%)]",
+    color: "bg-svc-locksmith",
     etaMin: 20,
     etaMax: 40,
     steps: [
