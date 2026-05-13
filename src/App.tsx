@@ -27,6 +27,7 @@ const Loyalty = lazy(() => import("./pages/Loyalty"));
 const Settings = lazy(() => import("./pages/Settings"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
+const Emergency = lazy(() => import("./pages/Emergency"));
 
 const queryClient = new QueryClient();
 
@@ -46,6 +47,7 @@ const App = () => (
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/servicio/:type" element={<ServiceDetail />} />
+                <Route path="/emergencia" element={<Emergency />} />
                 <Route path="/request/new" element={<NewRequest />} />
                 <Route path="/request/:id" element={<RequestDetail />} />
                 <Route path="/perfil" element={<Profile />} />
