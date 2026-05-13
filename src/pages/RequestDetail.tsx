@@ -99,11 +99,28 @@ export default function RequestDetail() {
           </Card>
         )}
 
-        {/* Map placeholder */}
-        <Card className="p-6 bg-accent/30 text-center">
-          <MapPin className="h-12 w-12 mx-auto mb-2 text-primary" />
-          <p className="text-sm text-muted-foreground">Mapa en vivo</p>
-          <p className="text-xs text-muted-foreground mt-1">Activa Mapbox para ver tracking en tiempo real</p>
+        {/* Live map */}
+        <Card className="overflow-hidden p-0">
+          <LiveMap
+            className="w-full h-72"
+            center={[req.origin_lng, req.origin_lat]}
+            zoom={14}
+            markers={[
+              { id: "origin", lng: req.origin_lng, lat: req.origin_lat, color: "hsl(0 85% 55%)", label: "C" },
+              ...(provider?.current_lng && provider?.current_lat
+                ? [{ id: "provider", lng: provider.current_lng, lat: provider.current_lat, color: "hsl(220 90% 56%)", label: "P" }]
+                : []),
+              ...(req.destination_lng && req.destination_lat
+                ? [{ id: "dest", lng: req.destination_lng, lat: req.destination_lat, color: "hsl(140 60% 45%)", label: "D" }]
+                : []),
+            ]}
+            routeCoords={
+              provider?.current_lng && provider?.current_lat
+                ? [[provider.current_lng, provider.current_lat], [req.origin_lng, req.origin_lat]]
+                : undefined
+            }
+            followUser={false}
+          />
         </Card>
 
         {req.status === "completed" && role === "cliente" && (
