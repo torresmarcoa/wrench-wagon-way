@@ -22,6 +22,8 @@ export type SupportMessage = {
   body: string | null;
   attachment_url: string | null;
   attachment_type: string | null;
+  read_by_client_at: string | null;
+  read_by_agent_at: string | null;
   created_at: string;
 };
 
