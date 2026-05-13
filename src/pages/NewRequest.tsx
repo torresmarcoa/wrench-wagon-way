@@ -82,10 +82,17 @@ export default function NewRequest() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-  function handleLocationSelect(r: { primary: string; secondary: string; lat: number; lng: number }) {
+  function handleLocationSelect(r: { id?: string; primary: string; secondary: string; lat: number; lng: number }) {
     setCoords({ lat: r.lat, lng: r.lng });
     setAddress(r.secondary ? `${r.primary}, ${r.secondary}` : r.primary);
     setAddressFromGPS(false);
+    saveRecentLocation({
+      id: r.id ?? `${r.lat.toFixed(5)},${r.lng.toFixed(5)}`,
+      primary: r.primary,
+      secondary: r.secondary,
+      lat: r.lat,
+      lng: r.lng,
+    });
   }
 
   const price = quote(serviceType, distanceKm);
