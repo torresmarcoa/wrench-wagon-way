@@ -30,7 +30,6 @@ describe("REQUEST_STATUS_LABEL", () => {
   });
 
   it("does not return a stale label for unknown statuses", () => {
-    // @ts-expect-error — testing runtime safety
     expect(REQUEST_STATUS_LABEL["nonexistent_status"]).toBeUndefined();
   });
 });
