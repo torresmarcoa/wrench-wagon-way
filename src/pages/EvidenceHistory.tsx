@@ -45,10 +45,13 @@ export default function EvidenceHistory() {
 
   const filtered = filter === "all" ? rows : rows.filter((r) => r.kind === filter);
 
-  async function remove(row: EvidenceItem) {
-    if (!confirm("¿Eliminar esta evidencia? Esta acción no se puede deshacer.")) return;
+  async function remove(row: EvidenceItem): Promise<void> {
+    if (row.request_id) {
+      toast.error("No puedes eliminar evidencia ya enviada en una solicitud.");
+      return;
+    }
     const { error } = await supabase.from("evidence").delete().eq("id", row.id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     await supabase.storage.from("support-attachments").remove([row.storage_path]);
     setRows((rs) => rs.filter((r) => r.id !== row.id));
     toast.success("Evidencia eliminada");
