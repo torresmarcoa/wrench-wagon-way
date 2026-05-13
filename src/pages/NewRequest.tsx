@@ -157,12 +157,32 @@ export default function NewRequest() {
             </Select>
           </div>
 
-          <div>
+          <div className="space-y-2">
             <Label className="flex items-center gap-2"><MapPin className="h-4 w-4 text-emergency" />Tu ubicación</Label>
-            <Input
-              placeholder={coords ? `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : "Obteniendo GPS..."}
-              value={address} onChange={(e) => setAddress(e.target.value)}
-            />
+            <div className="flex items-stretch gap-2">
+              <div className="flex-1 min-w-0">
+                <MapSearch
+                  proximity={coords}
+                  initialValue={address}
+                  placeholder={locating ? "Obteniendo GPS…" : "Confirma o ajusta tu ubicación"}
+                  onSelect={handleLocationSelect}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={detectLocation}
+                aria-label="Usar mi ubicación actual"
+                disabled={locating}
+                className="h-11 w-11 rounded-full bg-card border border-border shadow-sm grid place-items-center hover:bg-muted/60 active:scale-95 transition-smooth disabled:opacity-50"
+              >
+                {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crosshair className="h-4 w-4" />}
+              </button>
+            </div>
+            {address && addressFromGPS && (
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5 pl-1">
+                <MapPin className="h-3 w-3 text-success" /> Detectada por GPS · toca para cambiar
+              </p>
+            )}
           </div>
 
           {(serviceType === "grua" || serviceType === "taller") && (
