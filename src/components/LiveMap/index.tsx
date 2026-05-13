@@ -1,194 +1,36 @@
 import { memo, useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { MAPBOX_TOKEN, MAP_STYLE_DARK, MAP_STYLE_LIGHT } from "@/lib/mapbox";
-import { Button } from "@/components/ui/button";
-import { AlertTriangle, Locate, CheckCircle2, X, Phone, MapPinned } from "lucide-react";
-import { SUPPORT_HREF, SUPPORT_PHONE_DISPLAY } from "@/lib/support";
+import { MAPBOX_TOKEN } from "@/lib/mapbox";
+
+import type {
+  GeoErrorInfo,
+  LiveMapProps,
+  LoadState,
+  LocationFix,
+  PermissionStateValue,
+} from "./types";
+import {
+  LOCATION_OPTIONS,
+  WATCH_OPTIONS,
+  createPoiMarkerElement,
+  createUserMarkerElement,
+  distanceMeters,
+  getGeoErrorInfo,
+  getPreferredStyle,
+  isIOS,
+  isSecureGeolocationContext,
+  prefersReducedMotion,
+} from "./utils";
+import { GeoErrorBanner } from "./components/GeoErrorBanner";
+import { IOSRetrySheet } from "./components/IOSRetrySheet";
+import { RecenterFab } from "./components/RecenterFab";
+import { LoadingOverlay, LocatingBadge, MapErrorOverlay } from "./components/Overlays";
+import { DebugPanel } from "./components/DebugPanel";
 
 mapboxgl.accessToken = MAPBOX_TOKEN;
 
-export type MapMarker = {
-  id: string;
-  lng: number;
-  lat: number;
-  color?: string;
-  label?: string;
-};
-
-interface LiveMapProps {
-  className?: string;
-  center?: [number, number];
-  zoom?: number;
-  markers?: MapMarker[];
-  followUser?: boolean;
-  onUserLocation?: (coords: { lng: number; lat: number; accuracy?: number }) => void;
-  onAddressResolved?: (address: string) => void;
-  onPermissionChange?: (state: "prompt" | "granted" | "denied" | "unknown") => void;
-  onManualLocationSelect?: (coords: { lng: number; lat: number }) => void;
-  routeCoords?: [number, number][];
-  showRecenter?: boolean;
-}
-
-type PermissionStateValue = "prompt" | "granted" | "denied" | "unknown";
-type LoadState = "loading" | "ready" | "failed";
-type GeoErrorKind = "insecure" | "unsupported" | "denied" | "timeout" | "unavailable" | "unknown";
-
-type LocationFix = {
-  lng: number;
-  lat: number;
-  accuracy?: number;
-  timestamp: number;
-};
-
-type GeoErrorInfo = {
-  kind: GeoErrorKind;
-  title: string;
-  detail: string;
-};
-
-const LOCATION_OPTIONS: PositionOptions = {
-  enableHighAccuracy: true,
-  timeout: 15000,
-  maximumAge: 0,
-};
-
-const WATCH_OPTIONS: PositionOptions = {
-  enableHighAccuracy: true,
-  timeout: 20000,
-  maximumAge: 0,
-};
-
-function getPreferredStyle() {
-  if (typeof window === "undefined") return MAP_STYLE_LIGHT;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? MAP_STYLE_DARK
-    : MAP_STYLE_LIGHT;
-}
-
-function isLocalhost(hostname: string) {
-  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
-}
-
-function isSecureGeolocationContext() {
-  if (typeof window === "undefined") return false;
-  return window.isSecureContext || isLocalhost(window.location.hostname);
-}
-
-function isIOS() {
-  if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent || "";
-  // iPad on iPadOS 13+ reports MacIntel + touch
-  const iPadOS =
-    navigator.platform === "MacIntel" &&
-    typeof (navigator as Navigator & { maxTouchPoints?: number }).maxTouchPoints === "number" &&
-    ((navigator as Navigator & { maxTouchPoints?: number }).maxTouchPoints ?? 0) > 1;
-  return /iPad|iPhone|iPod/.test(ua) || iPadOS;
-}
-
-function isIOSSafari() {
-  if (!isIOS()) return false;
-  const ua = navigator.userAgent || "";
-  // Exclude in-app browsers (CriOS, FxiOS, EdgiOS) which behave differently
-  return /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|GSA/.test(ua);
-}
-
-function getGeoErrorInfo(error: unknown): GeoErrorInfo {
-  const code = typeof error === "object" && error && "code" in error ? Number((error as { code?: number }).code) : 0;
-  const message = typeof error === "object" && error && "message" in error ? String((error as { message?: string }).message ?? "") : "";
-  const ios = isIOS();
-
-  if (code === 1) {
-    return {
-      kind: "denied",
-      title: "Activa tu ubicación",
-      detail: ios
-        ? "Permiso bloqueado en Safari. Ve a Ajustes > Safari > Ubicación, o Ajustes > Privacidad > Servicios de localización > Safari y selecciona “Permitir”."
-        : "Permiso de ubicación denegado. Habilita la ubicación para este sitio en los ajustes del navegador.",
-    };
-  }
-  if (code === 2) {
-    return {
-      kind: "unavailable",
-      title: "GPS no disponible",
-      detail: ios
-        ? "Servicios de localización podrían estar desactivados. Activa Ajustes > Privacidad > Servicios de localización y vuelve a intentar."
-        : "No pudimos leer tu señal GPS. Verifica que la ubicación del sistema esté activa y haya señal.",
-    };
-  }
-  if (code === 3) {
-    return {
-      kind: "timeout",
-      title: "La ubicación tardó demasiado",
-      detail: ios
-        ? "Safari no respondió a tiempo. Sal y reabre la pestaña, o muévete a un lugar con mejor señal y reintenta."
-        : "Intenta de nuevo en un lugar con mejor señal o activa la ubicación precisa.",
-    };
-  }
-  return {
-    kind: "unknown",
-    title: "No pudimos detectar tu ubicación",
-    detail: message || "El navegador bloqueó o interrumpió la detección GPS.",
-  };
-}
-
-function distanceMeters(a: LocationFix, b: LocationFix) {
-  const earth = 6371000;
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
-  const lat1 = (a.lat * Math.PI) / 180;
-  const lat2 = (b.lat * Math.PI) / 180;
-  const h =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-  return earth * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-}
-
-function prefersReducedMotion() {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-}
-
-function createUserMarkerElement() {
-  const root = document.createElement("div");
-  root.setAttribute("aria-label", "Ubicación actual");
-  root.style.position = "relative";
-  root.style.width = "40px";
-  root.style.height = "40px";
-  root.style.display = "grid";
-  root.style.placeItems = "center";
-  root.style.transition = prefersReducedMotion()
-    ? "none"
-    : "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)";
-
-  const ripple = document.createElement("span");
-  ripple.style.position = "absolute";
-  ripple.style.inset = "7px";
-  ripple.style.borderRadius = "9999px";
-  ripple.style.background = "hsl(var(--primary) / 0.28)";
-  ripple.style.boxShadow = "0 0 0 1px hsl(var(--primary) / 0.18)";
-
-  const dot = document.createElement("span");
-  dot.style.position = "relative";
-  dot.style.width = "16px";
-  dot.style.height = "16px";
-  dot.style.borderRadius = "9999px";
-  dot.style.background = "hsl(var(--primary))";
-  dot.style.boxShadow = "0 0 0 5px hsl(var(--background) / 0.92), 0 8px 22px hsl(var(--primary) / 0.35)";
-  dot.style.border = "2px solid hsl(var(--primary-foreground))";
-
-  root.append(ripple, dot);
-  if (!prefersReducedMotion()) {
-    ripple.animate(
-      [
-        { transform: "scale(0.65)", opacity: 0.75 },
-        { transform: "scale(1.9)", opacity: 0 },
-      ],
-      { duration: 1800, iterations: Infinity, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }
-    );
-  }
-  return root;
-}
+export type { MapMarker } from "./types";
 
 function LiveMapImpl({
   className,
@@ -224,8 +66,8 @@ function LiveMapImpl({
   const [lastGpsAt, setLastGpsAt] = useState<number | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [attempt, setAttempt] = useState(0);
+  const [iosRetryOpen, setIosRetryOpen] = useState(false);
 
-  // Temporary debug panel. Hide with the panel button or localStorage.setItem('livemap:debug','0').
   const [debug, setDebug] = useState(false);
   const [debugInfo, setDebugInfo] = useState({
     w: 0,
@@ -292,7 +134,8 @@ function LiveMapImpl({
     const map = mapRef.current;
     if (!map || !mapReadyRef.current || centerRef.current) return;
 
-    const movedEnough = !lastCameraFixRef.current || distanceMeters(lastCameraFixRef.current, fix) > 7;
+    const movedEnough =
+      !lastCameraFixRef.current || distanceMeters(lastCameraFixRef.current, fix) > 7;
     if (!immediate && !movedEnough) return;
 
     if (recenterTimerRef.current) window.clearTimeout(recenterTimerRef.current);
@@ -329,7 +172,10 @@ function LiveMapImpl({
     if (!map || !mapReadyRef.current) return;
 
     if (!userMarkerRef.current) {
-      userMarkerRef.current = new mapboxgl.Marker({ element: createUserMarkerElement(), anchor: "center" })
+      userMarkerRef.current = new mapboxgl.Marker({
+        element: createUserMarkerElement(),
+        anchor: "center",
+      })
         .setLngLat([fix.lng, fix.lat])
         .addTo(map);
     } else {
@@ -340,8 +186,6 @@ function LiveMapImpl({
     else map.once("style.load", () => updateAccuracyCircle(fix));
     syncCameraToUser(fix, immediateCamera);
   }
-
-  const [iosRetryOpen, setIosRetryOpen] = useState(false);
 
   function executeRetry() {
     setGeoError(null);
@@ -354,10 +198,14 @@ function LiveMapImpl({
   }
 
   function retryLocation() {
-    // On iOS, browsers don't surface a re-prompt UI: if the user blocked
-    // permission they must change it in Settings. Show a short checklist
-    // before re-invoking getCurrentPosition with the same parameters.
-    if (isIOS() && (permission === "denied" || (geoError && (geoError.kind === "denied" || geoError.kind === "timeout" || geoError.kind === "unavailable")))) {
+    if (
+      isIOS() &&
+      (permission === "denied" ||
+        (geoError &&
+          (geoError.kind === "denied" ||
+            geoError.kind === "timeout" ||
+            geoError.kind === "unavailable")))
+    ) {
       setIosRetryOpen(true);
       return;
     }
@@ -374,7 +222,9 @@ function LiveMapImpl({
   useEffect(() => {
     if (!containerRef.current) return;
     if (mapRef.current) {
-      try { mapRef.current.remove(); } catch {}
+      try {
+        mapRef.current.remove();
+      } catch {}
       mapRef.current = null;
     }
 
@@ -400,7 +250,9 @@ function LiveMapImpl({
       if (settled) return;
       settled = true;
       if (attempt < MAX_ATTEMPTS - 1) {
-        console.warn(`[LiveMap] tiles timeout, retrying (attempt ${attempt + 2}/${MAX_ATTEMPTS})`);
+        console.warn(
+          `[LiveMap] tiles timeout, retrying (attempt ${attempt + 2}/${MAX_ATTEMPTS})`
+        );
         setAttempt((a) => a + 1);
       } else {
         console.error("[LiveMap] failed to load tiles after retries");
@@ -459,9 +311,6 @@ function LiveMapImpl({
     });
     ro.observe(containerRef.current);
 
-    // On reconnect, prefer a soft repaint+resize over a full destroy/recreate
-    // so markers, user location, and accuracy circle survive. Only escalate
-    // to a full reinit if the initial load never succeeded.
     const onOnline = () => {
       if (!mapReadyRef.current) {
         setAttempt((a) => a + 1);
@@ -485,7 +334,9 @@ function LiveMapImpl({
       mql.removeEventListener("change", onTheme);
       window.removeEventListener("online", onOnline);
       mapReadyRef.current = false;
-      try { map.remove(); } catch {}
+      try {
+        map.remove();
+      } catch {}
       mapRef.current = null;
       userMarkerRef.current = null;
       markerRefs.current = {};
@@ -493,7 +344,7 @@ function LiveMapImpl({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
-  // Respond to explicit map targets such as manual search selection.
+  // explicit camera target (e.g., search selection)
   useEffect(() => {
     centerRef.current = center;
     const map = mapRef.current;
@@ -507,7 +358,7 @@ function LiveMapImpl({
     });
   }, [center, zoom]);
 
-  // Geolocation: force permission prompt, then start resilient live tracking.
+  // geolocation: request + watch + permission tracking
   useEffect(() => {
     if (!followUser) {
       setLocating(false);
@@ -539,7 +390,8 @@ function LiveMapImpl({
       fail({
         kind: "unsupported",
         title: "Ubicación no soportada",
-        detail: "Este navegador no permite detectar GPS. Selecciona la ubicación manualmente en el mapa.",
+        detail:
+          "Este navegador no permite detectar GPS. Selecciona la ubicación manualmente en el mapa.",
       });
       locationRequestRef.current = null;
       return;
@@ -618,10 +470,6 @@ function LiveMapImpl({
       setLocating(true);
       setGeoError(null);
 
-      // iOS Safari can silently never resolve getCurrentPosition if Location
-      // Services are off system-wide or the user dismisses the prompt. Add a
-      // soft watchdog longer than LOCATION_OPTIONS.timeout so we can show a
-      // clear state instead of staying in "Detectando ubicación…" forever.
       const silentWatchdog = window.setTimeout(() => {
         if (!mounted || reqId !== currentRequestId || latestFixRef.current) return;
         const ios = isIOS();
@@ -688,7 +536,7 @@ function LiveMapImpl({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followUser, attempt]);
 
-  // markers
+  // POI markers
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -699,13 +547,9 @@ function LiveMapImpl({
       if (existing) {
         existing.setLngLat([m.lng, m.lat]);
       } else {
-        const el = document.createElement("div");
-        el.className =
-          "h-7 w-7 rounded-full grid place-items-center text-[10px] font-bold shadow-lg ring-2 ring-background";
-        el.style.background = m.color ?? "hsl(var(--primary))";
-        el.style.color = "hsl(var(--primary-foreground))";
-        if (m.label) el.textContent = m.label;
-        markerRefs.current[m.id] = new mapboxgl.Marker({ element: el })
+        markerRefs.current[m.id] = new mapboxgl.Marker({
+          element: createPoiMarkerElement(m.color, m.label),
+        })
           .setLngLat([m.lng, m.lat])
           .addTo(map);
       }
@@ -762,7 +606,13 @@ function LiveMapImpl({
       return;
     }
     if (!map) return;
-    map.flyTo({ center: [userCoords.lng, userCoords.lat], zoom: 16, essential: true, speed: 1.15, curve: 1.35 });
+    map.flyTo({
+      center: [userCoords.lng, userCoords.lat],
+      zoom: 16,
+      essential: true,
+      speed: 1.15,
+      curve: 1.35,
+    });
     initialCenteredRef.current = true;
     lastCameraFixRef.current = userCoords;
   }
@@ -772,224 +622,64 @@ function LiveMapImpl({
     const handler = () => recenter();
     window.addEventListener("livemap:recenter", handler);
     return () => window.removeEventListener("livemap:recenter", handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userCoords]);
 
   const needsLocationAttention = Boolean(geoError) && loadState !== "failed";
-  const debugLastGps = lastGpsAt ? `${Math.round((Date.now() - lastGpsAt) / 1000)}s` : "never";
 
   return (
     <div className={`relative w-full h-full ${className ?? ""}`}>
       <div ref={containerRef} className="absolute inset-0 w-full h-full bg-muted" />
+
       {!MAPBOX_TOKEN && (
         <div className="absolute inset-0 z-[6] grid place-items-center bg-background text-xs text-muted-foreground">
           Mapa no disponible (token faltante)
         </div>
       )}
 
-      {loadState === "loading" && MAPBOX_TOKEN && (
-        <div className="absolute inset-0 z-[5] grid place-items-center bg-gradient-to-br from-muted to-background pointer-events-none">
-          <div className="flex flex-col items-center gap-2">
-            <div className="h-8 w-8 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-            <span className="text-xs text-muted-foreground">Cargando mapa…</span>
-          </div>
-        </div>
-      )}
+      {loadState === "loading" && MAPBOX_TOKEN && <LoadingOverlay />}
+      {loadState === "failed" && <MapErrorOverlay onRetry={() => setAttempt((a) => a + 1)} />}
 
-      {loadState === "failed" && (
-        <div className="absolute inset-0 z-[5] grid place-items-center bg-background/95 backdrop-blur-sm">
-          <div className="flex flex-col items-center gap-3 text-center px-6">
-            <span className="text-sm font-medium">No se pudo cargar el mapa</span>
-            <span className="text-xs text-muted-foreground">Verifica tu conexión e intenta de nuevo.</span>
-            <Button size="sm" onClick={() => setAttempt((a) => a + 1)}>Reintentar</Button>
-          </div>
-        </div>
-      )}
-
-      {loadState === "ready" && locating && !geoError && (
-        <div className="absolute top-[5.75rem] left-1/2 -translate-x-1/2 z-[8] flex items-center gap-2 px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-xl border border-border/60 shadow-lg pointer-events-none animate-in fade-in slide-in-from-top-2">
-          <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-          <span className="text-xs font-medium text-foreground">Detectando ubicación…</span>
-        </div>
-      )}
+      {loadState === "ready" && locating && !geoError && <LocatingBadge />}
 
       {needsLocationAttention && geoError && (
-        <div className="absolute top-[5.5rem] inset-x-3 z-[9] rounded-2xl bg-card/95 backdrop-blur-xl border border-destructive/30 shadow-lg p-3.5 flex flex-col gap-3 animate-in fade-in slide-in-from-top-2">
-          <div className="flex items-start gap-3">
-            <div className="h-9 w-9 rounded-full bg-destructive/10 grid place-items-center shrink-0">
-              <AlertTriangle className="h-4 w-4 text-destructive" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold leading-snug">{geoError.title}</p>
-              <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{geoError.detail}</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="secondary" onClick={retryLocation} className="gap-1.5 h-9 rounded-full">
-              <Locate className="h-3.5 w-3.5" />
-              Reintentar
-            </Button>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-muted/60 px-3 h-9 text-[12px] text-muted-foreground">
-              <MapPinned className="h-3.5 w-3.5 text-primary" />
-              Toca el mapa para fijar tu ubicación
-            </div>
-            <a
-              href={SUPPORT_HREF}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-3 h-9 text-[12px] font-medium active:scale-95 transition-transform motion-reduce:transition-none"
-              aria-label={`Llamar a soporte ${SUPPORT_PHONE_DISPLAY}`}
-            >
-              <Phone className="h-3.5 w-3.5" />
-              Soporte 24/7
-            </a>
-          </div>
-        </div>
+        <GeoErrorBanner error={geoError} onRetry={retryLocation} />
       )}
 
-      {showRecenter && (
-        <Button
-          size="icon"
-          variant="secondary"
-          onClick={recenter}
-          className="absolute right-3 top-3 rounded-full shadow-elevated z-10"
-          aria-label="Centrar en mi ubicación"
-        >
-          <Locate className="h-4 w-4" />
-        </Button>
-      )}
+      {showRecenter && <RecenterFab onClick={recenter} />}
 
       {debug && (
-        <div className="absolute left-3 top-[10.25rem] z-[60] pointer-events-auto rounded-md bg-card/95 text-card-foreground border border-border/70 text-[10px] leading-tight font-mono px-2 py-1.5 shadow-lg space-y-0.5 max-w-[72vw] backdrop-blur-xl">
-          <div className="font-semibold text-primary">GPS debug</div>
-          <div>lat: {userCoords ? userCoords.lat.toFixed(6) : "—"}</div>
-          <div>lng: {userCoords ? userCoords.lng.toFixed(6) : "—"}</div>
-          <div>accuracy: {userCoords?.accuracy != null ? `±${Math.round(userCoords.accuracy)}m` : "—"}</div>
-          <div>fix ts: {userCoords?.timestamp ? new Date(userCoords.timestamp).toISOString().slice(11, 19) + "Z" : "—"}</div>
-          <div>permission: {permission}</div>
-          <div>gps loading: {locating ? "yes" : "no"}</div>
-          <div>watch: {watchActive ? "active" : "inactive"}</div>
-          <div>last gps: {debugLastGps}</div>
-          <div>error: {geoError?.kind ?? "none"}</div>
-          <div>secure (HTTPS): {isSecureGeolocationContext() ? "yes" : "no"}</div>
-          <div>iOS: {isIOS() ? (isIOSSafari() ? "Safari" : "in-app") : "no"}</div>
-          <div>supported: {typeof navigator !== "undefined" && "geolocation" in navigator ? "yes" : "no"}</div>
-          <div>map: {loadState} / ready {mapReadyRef.current ? "yes" : "no"}</div>
-          <div>size: {debugInfo.w}×{debugInfo.h}px</div>
-          <div>z-index: {debugInfo.zIndex}</div>
-          <div>tiles: {debugInfo.tilesLoaded ? "loaded" : "pending"}</div>
-          <div>resizes: {debugInfo.resizes}{debugInfo.lastResize ? ` (${Math.round((Date.now() - debugInfo.lastResize) / 1000)}s)` : ""}</div>
-          {(debugInfo.w < 50 || debugInfo.h < 50) && (
-            <div className="text-destructive font-semibold">container collapsed</div>
-          )}
-          <div className="flex gap-1 pt-1">
-            <button
-              onClick={() => mapRef.current?.resize()}
-              className="px-1.5 py-0.5 rounded bg-muted hover:bg-muted/80"
-            >resize</button>
-            <button
-              onClick={retryLocation}
-              className="px-1.5 py-0.5 rounded bg-muted hover:bg-muted/80"
-            >gps</button>
-            <button
-              onClick={() => setAttempt((a) => a + 1)}
-              className="px-1.5 py-0.5 rounded bg-muted hover:bg-muted/80"
-            >map</button>
-            <button
-              onClick={() => { localStorage.setItem("livemap:debug", "0"); setDebug(false); }}
-              className="px-1.5 py-0.5 rounded bg-muted hover:bg-muted/80"
-            >hide</button>
-          </div>
-        </div>
+        <DebugPanel
+          userCoords={userCoords}
+          permission={permission}
+          locating={locating}
+          watchActive={watchActive}
+          lastGpsAt={lastGpsAt}
+          geoError={geoError}
+          loadState={loadState}
+          mapReady={mapReadyRef.current}
+          debugInfo={debugInfo}
+          onResize={() => mapRef.current?.resize()}
+          onRetryGps={retryLocation}
+          onRetryMap={() => setAttempt((a) => a + 1)}
+          onHide={() => {
+            localStorage.setItem("livemap:debug", "0");
+            setDebug(false);
+          }}
+        />
       )}
 
-      {iosRetryOpen && (
-        <div
-          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-sm animate-in fade-in"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="ios-retry-title"
-          onClick={() => setIosRetryOpen(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-sm bg-card rounded-t-3xl sm:rounded-3xl border border-border/60 shadow-elevated p-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] animate-in slide-in-from-bottom-4"
-          >
-            <div className="flex items-start justify-between mb-3">
-              <div>
-                <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-primary">iOS · Safari</p>
-                <h3 id="ios-retry-title" className="text-lg font-semibold tracking-tight">Reintentar ubicación</h3>
-              </div>
-              <button
-                onClick={() => setIosRetryOpen(false)}
-                aria-label="Cerrar"
-                className="h-9 w-9 -mr-2 -mt-1 rounded-full hover:bg-muted grid place-items-center"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <p className="text-xs text-muted-foreground mb-4">
-              Sigue estos pasos en iOS y vuelve aquí. Estado actual del permiso:{" "}
-              <span className="font-mono font-semibold text-foreground">{permission}</span>
-            </p>
-
-            <ol className="space-y-3 mb-5">
-              {[
-                {
-                  t: "Activa Servicios de Localización",
-                  d: "Ajustes → Privacidad y Seguridad → Servicios de localización → ON.",
-                },
-                {
-                  t: "Permite ubicación a Safari",
-                  d: "Ajustes → Safari → Ubicación → “Permitir” o “Preguntar”.",
-                },
-                {
-                  t: "Recarga o reabre la pestaña",
-                  d: "Si denegaste antes, cierra esta pestaña y vuelve a abrirla para que Safari pida permiso de nuevo.",
-                },
-              ].map((step, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <div className="h-7 w-7 rounded-full bg-primary/10 text-primary grid place-items-center font-semibold text-xs shrink-0">
-                    {i + 1}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold leading-tight">{step.t}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{step.d}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-
-            {permission === "granted" && (
-              <div className="mb-3 flex items-center gap-2 text-xs text-success bg-success-soft border border-success/20 rounded-xl px-3 py-2">
-                <CheckCircle2 className="h-4 w-4" />
-                Permiso concedido. Puedes reintentar.
-              </div>
-            )}
-
-            <div className="flex gap-2">
-              <Button
-                variant="secondary"
-                className="flex-1"
-                onClick={() => setIosRetryOpen(false)}
-              >
-                Cancelar
-              </Button>
-              <Button
-                className="flex-1 gap-1.5"
-                onClick={() => {
-                  setIosRetryOpen(false);
-                  executeRetry();
-                }}
-              >
-                <Locate className="h-4 w-4" />
-                Reintentar ahora
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <IOSRetrySheet
+        open={iosRetryOpen}
+        permission={permission}
+        onClose={() => setIosRetryOpen(false)}
+        onRetry={() => {
+          setIosRetryOpen(false);
+          executeRetry();
+        }}
+      />
     </div>
   );
 }
 
 export const LiveMap = memo(LiveMapImpl);
-
