@@ -127,6 +127,10 @@ export default function SupportChat() {
   }, [conv, user, draft]);
 
   const groupedMessages = useMemo(() => messages, [messages]);
+  const lastClientMsg = useMemo(
+    () => [...messages].reverse().find((m) => m.sender_role === "client"),
+    [messages],
+  );
 
   if (!loading && !user) return <Navigate to="/auth" replace />;
 
