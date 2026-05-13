@@ -37,6 +37,7 @@ function MapSearchImpl({
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const recents = useMemo(() => getRecentLocations(), [open]);
 
   // Seed the input when initialValue arrives async (e.g. after reverse geocode).
   useEffect(() => {
