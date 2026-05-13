@@ -34,6 +34,8 @@ export default function NewRequest() {
   const [certificateId, setCertificateId] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [cooldownMs, setCooldownMs] = useState(() => getSosRemainingMs());
+  const [locating, setLocating] = useState(true);
+  const [addressFromGPS, setAddressFromGPS] = useState(false);
 
   // Live cooldown countdown
   useEffect(() => {
@@ -46,18 +48,42 @@ export default function NewRequest() {
     return () => window.clearInterval(id);
   }, [cooldownMs > 0]);
 
-  useEffect(() => {
+  function detectLocation() {
+    setLocating(true);
     navigator.geolocation?.getCurrentPosition(
-      (p) => setCoords({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      () => setCoords({ lat: 19.4326, lng: -99.1332 }),
-      { enableHighAccuracy: true }
+      async (p) => {
+        const c = { lat: p.coords.latitude, lng: p.coords.longitude };
+        setCoords(c);
+        const place = await reverseGeocode(c.lat, c.lng);
+        if (place) {
+          setAddress(place);
+          setAddressFromGPS(true);
+        }
+        setLocating(false);
+      },
+      () => {
+        setCoords({ lat: 19.4326, lng: -99.1332 });
+        setLocating(false);
+        toast.error("No pudimos obtener tu ubicación. Búscala manualmente.");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
     );
+  }
 
+  useEffect(() => {
+    detectLocation();
     if (user) {
       supabase.from("certificates").select("*, mutualidades(name)").eq("user_id", user.id).eq("status", "active")
         .then(({ data }) => setCertificates(data ?? []));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
+
+  function handleLocationSelect(r: { primary: string; secondary: string; lat: number; lng: number }) {
+    setCoords({ lat: r.lat, lng: r.lng });
+    setAddress(r.secondary ? `${r.primary}, ${r.secondary}` : r.primary);
+    setAddressFromGPS(false);
+  }
 
   const price = quote(serviceType, distanceKm);
   const isCovered = paymentMethod === "mutualidad" && certificateId;
