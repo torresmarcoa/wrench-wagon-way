@@ -355,7 +355,7 @@ export function LiveMap({
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const stored = localStorage.getItem("livemap:debug");
-    setDebug(stored === "0" ? false : params.get("debug") === "map" || stored === "1" || true);
+    setDebug(stored === "1" || params.get("debug") === "map");
   }, []);
 
   // init map (re-runs on `attempt` change to retry tile loading)
