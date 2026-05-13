@@ -21,6 +21,7 @@ import {
 import { quote } from "@/lib/services";
 import { PageMeta } from "@/components/PageMeta";
 import { VoiceRecorder } from "@/components/VoiceRecorder";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { cn } from "@/lib/utils";
 
 const TOTAL_STEPS = 6;
