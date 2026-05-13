@@ -124,7 +124,9 @@ export default function ClientHome() {
     if (navigator.share) {
       try {
         await navigator.share({ title: "Mi ubicación", text, url });
-      } catch {}
+      } catch {
+        /* share dismissal is not an error */
+      }
     } else if (navigator.clipboard) {
       await navigator.clipboard.writeText(url);
     }
@@ -156,6 +158,8 @@ export default function ClientHome() {
   const compact = useBottomSheet;
   const greetingName = profile?.full_name?.split(" ")[0] ?? "Bienvenido";
   const greetingInitial = (profile?.full_name?.[0] ?? "L").toUpperCase();
+  const hasSearchMarker = Boolean(searchMarker);
+  const hasUserCoords = Boolean(userCoords);
 
   // Stable identity to keep <LiveMap /> markers prop from changing every render.
   const mapMarkers = useMemo(
@@ -179,16 +183,54 @@ export default function ClientHome() {
   );
 
   // Light, primitive snapshot for the memoized sheet content.
+  const activeRequestId = activeRequest?.id ?? null;
+  const activeRequestStatus = activeRequest?.status ?? null;
+  const activeRequestServiceType = activeRequest?.service_type ?? null;
   const sheetActiveRequest = useMemo(
     () =>
-      activeRequest
+      activeRequestId && activeRequestStatus && activeRequestServiceType
         ? {
-            id: activeRequest.id,
-            status: activeRequest.status,
-            service_type: activeRequest.service_type,
+            id: activeRequestId,
+            status: activeRequestStatus,
+            service_type: activeRequestServiceType,
           }
         : null,
-    [activeRequest?.id, activeRequest?.status, activeRequest?.service_type]
+    [activeRequestId, activeRequestStatus, activeRequestServiceType]
+  );
+
+  const bottomSheetContent = useMemo(
+    () => (
+      <ClientSheetContent
+        services={services}
+        hasGps={hasGps}
+        hasAssistancePoint={hasAssistancePoint}
+        hasSearchMarker={hasSearchMarker}
+        userAddress={userAddress}
+        hasUserCoords={hasUserCoords}
+        activeRequest={sheetActiveRequest}
+        isExpanded={sheetExpanded}
+        onNavigate={navigateTo}
+        onPrimary={requestAssistanceHere}
+        onActive={goToActiveRequest}
+        onRequestLocation={requestLocation}
+        onToggleExpand={toggleExpand}
+      />
+    ),
+    [
+      services,
+      hasGps,
+      hasAssistancePoint,
+      hasSearchMarker,
+      userAddress,
+      hasUserCoords,
+      sheetActiveRequest,
+      sheetExpanded,
+      navigateTo,
+      requestAssistanceHere,
+      goToActiveRequest,
+      requestLocation,
+      toggleExpand,
+    ]
   );
 
   // ---------- Reusable sub-blocks ----------
@@ -484,21 +526,7 @@ export default function ClientHome() {
 
           {/* ===== Bottom Sheet ===== */}
           <BottomSheet snap={sheetSnap} onSnapChange={setSheetSnap}>
-            <ClientSheetContent
-              services={services}
-              hasGps={hasGps}
-              hasAssistancePoint={hasAssistancePoint}
-              hasSearchMarker={!!searchMarker}
-              userAddress={userAddress}
-              hasUserCoords={!!userCoords}
-              activeRequest={sheetActiveRequest}
-              isExpanded={sheetExpanded}
-              onNavigate={navigateTo}
-              onPrimary={requestAssistanceHere}
-              onActive={goToActiveRequest}
-              onRequestLocation={requestLocation}
-              onToggleExpand={toggleExpand}
-            />
+            {bottomSheetContent}
           </BottomSheet>
 
           <BottomNav hideSOS={sheetExpanded} />

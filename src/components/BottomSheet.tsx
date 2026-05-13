@@ -5,43 +5,17 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
-  useMemo,
   useRef,
-  useState,
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
 
-/**
- * BottomSheet — native-feeling, physics-friendly, 3-snap draggable sheet.
- *
- * Design goals (Uber / Apple Maps / Life360 parity):
- *  • Pointer Events with `setPointerCapture` for buttery touch tracking.
- *  • Imperative transform updates via `requestAnimationFrame` — no React state
- *    is touched during drag, so we never trigger re-renders mid-gesture.
- *  • GPU-accelerated `translate3d` only (sheet height is constant; we never
- *    animate `height` to avoid layout thrashing and content reflow).
- *  • Velocity + position weighted snap selection with Apple's spring easing
- *    `cubic-bezier(0.32, 0.72, 0, 1)`.
- *  • Scroll/drag handoff: the inner content scrolls when the sheet is at the
- *    expanded snap and the user is scrolling within content; otherwise the
- *    gesture drags the sheet. Drag handle area always drags.
- *  • Stable mount: never unmounts on snap change, never re-mounts on resize.
- */
-
 export type SheetSnap = "collapsed" | "medium" | "expanded";
 
 export interface BottomSheetProps {
-  /** Controlled snap. */
   snap: SheetSnap;
   onSnapChange: (s: SheetSnap) => void;
-  /** Snap heights as a ratio of viewport height. */
   snapRatios?: { collapsed: number; medium: number; expanded: number };
-  /**
-   * Sheet container height as a ratio of viewport height.
-   * Should be >= snapRatios.expanded. Sheet is then translated up/down so
-   * the visible portion equals the active snap height.
-   */
   maxRatio?: number;
   className?: string;
   children: ReactNode;
@@ -49,17 +23,38 @@ export interface BottomSheetProps {
 
 export interface BottomSheetHandle {
   setSnap: (s: SheetSnap) => void;
-  /** Visible sheet height in px for the *current* snap (read on demand). */
   getCollapsedHeight: () => number;
 }
 
+type Metrics = {
+  vh: number;
+  sheetH: number;
+  ty: Record<SheetSnap, number>;
+  minTY: number;
+  maxTY: number;
+};
+
+type GestureSource = "handle" | "content";
+type GestureMode = "idle" | "pending" | "dragging" | "scrolling";
+
+type GestureState = {
+  mode: GestureMode;
+  source: GestureSource | null;
+  id: number | null;
+  startY: number;
+  startTY: number;
+  lastY: number;
+  lastT: number;
+  velocity: number;
+};
+
 const SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
 const SPRING_DURATION_MS = 380;
-// Velocity threshold (px/ms) above which a flick decides direction regardless
-// of drag distance. Tuned to feel like iOS sheets.
 const FLICK_VELOCITY = 0.55;
-// Rubber-band coefficient when overdragging past the bounds.
 const RUBBER = 0.55;
+const INTENT_PX = 3;
+
+const DEFAULT_RATIOS = { collapsed: 0.32, medium: 0.6, expanded: 0.86 };
 
 function clamp(n: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, n));
@@ -69,12 +64,42 @@ function rubberband(overshoot: number) {
   return Math.sign(overshoot) * Math.pow(Math.abs(overshoot), RUBBER) * 6;
 }
 
+function viewportHeight() {
+  if (typeof window === "undefined") return 800;
+  return Math.round(window.visualViewport?.height ?? window.innerHeight ?? 800);
+}
+
+function makeMetrics(
+  snapRatios: NonNullable<BottomSheetProps["snapRatios"]>,
+  maxRatio: number
+): Metrics {
+  const vh = viewportHeight();
+  const sheetH = vh * maxRatio;
+  const ty = {
+    collapsed: sheetH - vh * snapRatios.collapsed,
+    medium: sheetH - vh * snapRatios.medium,
+    expanded: sheetH - vh * snapRatios.expanded,
+  };
+  return { vh, sheetH, ty, minTY: ty.expanded, maxTY: ty.collapsed };
+}
+
+function getPrimaryTouch(e: TouchEvent, id: number | null) {
+  if (id == null) return e.changedTouches[0] ?? e.touches[0] ?? null;
+  for (let i = 0; i < e.changedTouches.length; i += 1) {
+    if (e.changedTouches[i].identifier === id) return e.changedTouches[i];
+  }
+  for (let i = 0; i < e.touches.length; i += 1) {
+    if (e.touches[i].identifier === id) return e.touches[i];
+  }
+  return null;
+}
+
 export const BottomSheet = memo(
   forwardRef<BottomSheetHandle, BottomSheetProps>(function BottomSheet(
     {
       snap,
       onSnapChange,
-      snapRatios = { collapsed: 0.32, medium: 0.6, expanded: 0.86 },
+      snapRatios = DEFAULT_RATIOS,
       maxRatio = 0.92,
       className,
       children,
@@ -85,280 +110,326 @@ export const BottomSheet = memo(
     const handleRef = useRef<HTMLDivElement | null>(null);
     const scrollRef = useRef<HTMLDivElement | null>(null);
 
-    // Cache viewport-derived translateY positions. Recomputed on resize.
-    const [vh, setVh] = useState(() =>
-      typeof window === "undefined" ? 800 : window.innerHeight
-    );
-    useEffect(() => {
-      let raf = 0;
-      const onResize = () => {
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(() => setVh(window.innerHeight));
-      };
-      window.addEventListener("resize", onResize);
-      window.addEventListener("orientationchange", onResize);
-      return () => {
-        window.removeEventListener("resize", onResize);
-        window.removeEventListener("orientationchange", onResize);
-        cancelAnimationFrame(raf);
-      };
-    }, []);
+    const snapRef = useRef<SheetSnap>(snap);
+    const onSnapChangeRef = useRef(onSnapChange);
+    const ratiosRef = useRef(snapRatios);
+    const maxRatioRef = useRef(maxRatio);
+    const metricsRef = useRef(makeMetrics(snapRatios, maxRatio));
+    const currentTYRef = useRef(metricsRef.current.ty[snap]);
+    const gestureRef = useRef<GestureState>({
+      mode: "idle",
+      source: null,
+      id: null,
+      startY: 0,
+      startTY: currentTYRef.current,
+      lastY: 0,
+      lastT: 0,
+      velocity: 0,
+    });
 
-    const sizes = useMemo(() => {
-      const sheetH = vh * maxRatio;
-      const ty = {
-        collapsed: sheetH - vh * snapRatios.collapsed,
-        medium: sheetH - vh * snapRatios.medium,
-        expanded: sheetH - vh * snapRatios.expanded,
-      };
-      return { sheetH, ty };
-    }, [vh, maxRatio, snapRatios.collapsed, snapRatios.medium, snapRatios.expanded]);
-
-    // Min/max translateY (smaller = more expanded).
-    const minTY = sizes.ty.expanded;
-    const maxTY = sizes.ty.collapsed;
-
-    // Imperative drag refs — never trigger React re-renders.
-    const draggingRef = useRef(false);
-    const pointerIdRef = useRef<number | null>(null);
-    const startYRef = useRef(0);
-    const startTYRef = useRef(0);
-    const currentTYRef = useRef(sizes.ty[snap]);
-    const lastYRef = useRef(0);
-    const lastTRef = useRef(0);
-    const velocityRef = useRef(0); // px/ms
-    const rafRef = useRef<number>(0);
-    const pendingTYRef = useRef<number | null>(null);
-    // Track scroll handoff source: "handle" always drags; "content" only drags
-    // when at expanded snap with scrollTop===0 and dragging downward.
-    const dragSourceRef = useRef<"handle" | "content" | null>(null);
-    const allowContentDragRef = useRef(false);
-
-    // Apply a translateY (with optional spring transition) imperatively.
     const applyTY = useCallback((ty: number, spring: boolean) => {
       const el = sheetRef.current;
       if (!el) return;
-      el.style.transition = spring
-        ? `transform ${SPRING_DURATION_MS}ms ${SPRING}`
-        : "none";
+      el.style.transition = spring ? `transform ${SPRING_DURATION_MS}ms ${SPRING}` : "none";
       el.style.transform = `translate3d(0, ${ty}px, 0)`;
       currentTYRef.current = ty;
     }, []);
 
-    // Sync sheet to the controlled snap whenever it changes externally
-    // (and we are NOT mid-drag).
-    useLayoutEffect(() => {
-      if (draggingRef.current) return;
-      applyTY(sizes.ty[snap], true);
-    }, [snap, sizes.ty, applyTY]);
+    const emitMapGesture = useCallback((active: boolean) => {
+      document.documentElement.classList.toggle("sheet-dragging", active);
+      window.dispatchEvent(new CustomEvent("libra:bottom-sheet-gesture", { detail: { active } }));
+    }, []);
 
-    // Decide snap on release based on position + velocity.
-    const pickSnap = useCallback(
-      (ty: number, vy: number): SheetSnap => {
-        // Velocity-driven flicks override position.
-        if (vy < -FLICK_VELOCITY) {
-          // Flicking up — go to next more-expanded snap.
-          if (ty > sizes.ty.medium) return "medium";
-          return "expanded";
-        }
-        if (vy > FLICK_VELOCITY) {
-          // Flicking down — go to next more-collapsed snap.
-          if (ty < sizes.ty.medium) return "medium";
-          return "collapsed";
-        }
-        // Otherwise pick nearest snap.
-        const dC = Math.abs(ty - sizes.ty.collapsed);
-        const dM = Math.abs(ty - sizes.ty.medium);
-        const dE = Math.abs(ty - sizes.ty.expanded);
-        if (dC <= dM && dC <= dE) return "collapsed";
-        if (dE <= dM && dE <= dC) return "expanded";
-        return "medium";
-      },
-      [sizes.ty]
-    );
-
-    const flushRaf = useCallback(() => {
-      rafRef.current = 0;
-      const ty = pendingTYRef.current;
-      if (ty == null) return;
-      pendingTYRef.current = null;
-      applyTY(ty, false);
-    }, [applyTY]);
-
-    const scheduleTY = useCallback(
-      (ty: number) => {
-        pendingTYRef.current = ty;
-        if (!rafRef.current) rafRef.current = requestAnimationFrame(flushRaf);
-      },
-      [flushRaf]
-    );
-
-    // ---------- Pointer handlers (shared by handle + content) ----------
-
-    const onPointerDown = useCallback(
-      (e: React.PointerEvent, source: "handle" | "content") => {
-        if (e.pointerType === "mouse" && e.button !== 0) return;
-        if (pointerIdRef.current !== null) return;
-
-        // Decide whether content area is allowed to start a sheet drag.
-        if (source === "content") {
-          const sc = scrollRef.current;
-          // Only allow content-originated drag when scrolled to top.
-          // Direction (up vs down) is decided in pointermove.
-          if (sc && sc.scrollTop > 0) {
-            allowContentDragRef.current = false;
-            return; // let native scroll handle it
-          }
-          allowContentDragRef.current = true;
-        }
-
-        pointerIdRef.current = e.pointerId;
-        dragSourceRef.current = source;
-        startYRef.current = e.clientY;
-        lastYRef.current = e.clientY;
-        lastTRef.current = performance.now();
-        velocityRef.current = 0;
-        startTYRef.current = currentTYRef.current;
-        draggingRef.current = true;
-
-        // Disable spring during drag.
+    const refreshMetrics = useCallback(
+      (snapToCurrent: boolean) => {
+        metricsRef.current = makeMetrics(ratiosRef.current, maxRatioRef.current);
         const el = sheetRef.current;
-        if (el) el.style.transition = "none";
-
-        // Pointer capture from the originating element.
-        try {
-          (e.target as Element).setPointerCapture?.(e.pointerId);
-        } catch {
-          /* noop */
+        if (el) el.style.height = `${metricsRef.current.sheetH}px`;
+        if (snapToCurrent && gestureRef.current.mode !== "dragging") {
+          applyTY(metricsRef.current.ty[snapRef.current], false);
         }
       },
-      []
+      [applyTY]
     );
 
-    const onPointerMove = useCallback(
-      (e: React.PointerEvent) => {
-        if (pointerIdRef.current !== e.pointerId) return;
-        if (!draggingRef.current) return;
+    const beginGesture = useCallback((source: GestureSource, y: number, id: number | null) => {
+      const now = performance.now();
+      gestureRef.current = {
+        mode: "pending",
+        source,
+        id,
+        startY: y,
+        startTY: currentTYRef.current,
+        lastY: y,
+        lastT: now,
+        velocity: 0,
+      };
+      if (source === "handle") emitMapGesture(true);
+    }, [emitMapGesture]);
 
-        const dy = e.clientY - startYRef.current;
+    const beginDrag = useCallback(() => {
+      const g = gestureRef.current;
+      if (g.mode === "dragging") return;
+      g.mode = "dragging";
+      const el = sheetRef.current;
+      if (el) {
+        el.style.transition = "none";
+        el.dataset.dragging = "true";
+      }
+      emitMapGesture(true);
+    }, [emitMapGesture]);
 
-        // Content-originated drag: only consume for downward intent.
-        // Upward at scrollTop=0 should still let content scroll naturally
-        // ONLY if sheet is fully expanded; if not expanded, dragging up
-        // should expand the sheet.
-        if (dragSourceRef.current === "content") {
-          const sc = scrollRef.current;
-          const atTop = !sc || sc.scrollTop <= 0;
-          const expanded = currentTYRef.current <= sizes.ty.expanded + 1;
-          if (expanded && atTop && dy < 0) {
-            // Cancel sheet drag, hand back to scroll (no-op visually).
-            return;
-          }
-          if (!atTop) {
-            // User started scrolling within content — abort sheet drag.
-            draggingRef.current = false;
-            pointerIdRef.current = null;
-            return;
-          }
-        }
+    const resetGesture = useCallback(() => {
+      const wasSheetOwned = gestureRef.current.mode === "dragging" || gestureRef.current.source === "handle";
+      gestureRef.current = {
+        mode: "idle",
+        source: null,
+        id: null,
+        startY: 0,
+        startTY: currentTYRef.current,
+        lastY: 0,
+        lastT: 0,
+        velocity: 0,
+      };
+      if (sheetRef.current) delete sheetRef.current.dataset.dragging;
+      if (wasSheetOwned) emitMapGesture(false);
+    }, [emitMapGesture]);
 
-        let next = startTYRef.current + dy;
+    const pickSnap = useCallback((ty: number, vy: number): SheetSnap => {
+      const { ty: snapTY } = metricsRef.current;
+      if (vy < -FLICK_VELOCITY) return ty > snapTY.medium ? "medium" : "expanded";
+      if (vy > FLICK_VELOCITY) return ty < snapTY.medium ? "medium" : "collapsed";
+
+      const dC = Math.abs(ty - snapTY.collapsed);
+      const dM = Math.abs(ty - snapTY.medium);
+      const dE = Math.abs(ty - snapTY.expanded);
+      if (dC <= dM && dC <= dE) return "collapsed";
+      if (dE <= dM && dE <= dC) return "expanded";
+      return "medium";
+    }, []);
+
+    const settle = useCallback(() => {
+      const g = gestureRef.current;
+      if (g.mode !== "dragging") {
+        resetGesture();
+        return;
+      }
+
+      const metrics = metricsRef.current;
+      const ty = clamp(currentTYRef.current, metrics.minTY, metrics.maxTY);
+      const target = pickSnap(ty, g.velocity);
+      applyTY(metrics.ty[target], true);
+      const changed = target !== snapRef.current;
+      snapRef.current = target;
+      resetGesture();
+      if (changed) onSnapChangeRef.current(target);
+    }, [applyTY, pickSnap, resetGesture]);
+
+    const updateDrag = useCallback(
+      (y: number) => {
+        const g = gestureRef.current;
+        const dy = y - g.startY;
+        const now = performance.now();
+        const dt = Math.max(1, now - g.lastT);
+        const vNow = (y - g.lastY) / dt;
+        g.velocity = vNow * 0.72 + g.velocity * 0.28;
+        g.lastY = y;
+        g.lastT = now;
+
+        let next = g.startTY + dy;
+        const { minTY, maxTY } = metricsRef.current;
         if (next < minTY) next = minTY + rubberband(next - minTY);
         else if (next > maxTY) next = maxTY + rubberband(next - maxTY);
-
-        // Velocity (low-pass): keep last sample as instantaneous estimate.
-        const now = performance.now();
-        const dt = Math.max(1, now - lastTRef.current);
-        const vNow = (e.clientY - lastYRef.current) / dt;
-        // Light smoothing: blend 70% new, 30% old.
-        velocityRef.current = vNow * 0.7 + velocityRef.current * 0.3;
-        lastYRef.current = e.clientY;
-        lastTRef.current = now;
-
-        scheduleTY(next);
+        applyTY(next, false);
       },
-      [minTY, maxTY, sizes.ty.expanded, scheduleTY]
+      [applyTY]
     );
 
-    const onPointerEnd = useCallback(
-      (e: React.PointerEvent) => {
-        if (pointerIdRef.current !== e.pointerId) return;
-        pointerIdRef.current = null;
-        if (!draggingRef.current) {
-          dragSourceRef.current = null;
+    const shouldStartContentDrag = useCallback((dy: number) => {
+      const sc = scrollRef.current;
+      const atTop = !sc || sc.scrollTop <= 0;
+      if (!atTop) return false;
+      const expanded = currentTYRef.current <= metricsRef.current.ty.expanded + 1;
+      if (expanded && dy < 0) return false;
+      return true;
+    }, []);
+
+    useLayoutEffect(() => {
+      snapRef.current = snap;
+      onSnapChangeRef.current = onSnapChange;
+      ratiosRef.current = snapRatios;
+      maxRatioRef.current = maxRatio;
+      refreshMetrics(false);
+      if (gestureRef.current.mode !== "dragging") applyTY(metricsRef.current.ty[snap], true);
+    }, [snap, onSnapChange, snapRatios, maxRatio, refreshMetrics, applyTY]);
+
+    useEffect(() => {
+      let raf = 0;
+      const onResize = () => {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(() => refreshMetrics(true));
+      };
+      window.addEventListener("resize", onResize, { passive: true });
+      window.addEventListener("orientationchange", onResize, { passive: true });
+      window.visualViewport?.addEventListener("resize", onResize, { passive: true });
+      return () => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener("resize", onResize);
+        window.removeEventListener("orientationchange", onResize);
+        window.visualViewport?.removeEventListener("resize", onResize);
+      };
+    }, [refreshMetrics]);
+
+    useEffect(() => {
+      const handle = handleRef.current;
+      const content = scrollRef.current;
+      if (!handle || !content) return;
+
+      const touchStart = (source: GestureSource) => (e: TouchEvent) => {
+        if (e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        if (source === "content" && content.scrollTop > 0) {
+          gestureRef.current.mode = "scrolling";
           return;
         }
-        draggingRef.current = false;
-        dragSourceRef.current = null;
+        beginGesture(source, touch.clientY, touch.identifier);
+      };
 
-        // Flush any pending rAF before settling.
-        if (rafRef.current) {
-          cancelAnimationFrame(rafRef.current);
-          rafRef.current = 0;
-          if (pendingTYRef.current != null) {
-            applyTY(pendingTYRef.current, false);
-            pendingTYRef.current = null;
+      const touchMove = (e: TouchEvent) => {
+        const g = gestureRef.current;
+        if (g.mode === "idle" || g.mode === "scrolling") return;
+        const touch = getPrimaryTouch(e, g.id);
+        if (!touch) return;
+        const dy = touch.clientY - g.startY;
+
+        if (g.mode === "pending") {
+          if (Math.abs(dy) < INTENT_PX) return;
+          if (g.source === "content" && !shouldStartContentDrag(dy)) {
+            resetGesture();
+            return;
           }
+          beginDrag();
         }
 
-        const ty = clamp(currentTYRef.current, minTY, maxTY);
-        const vy = velocityRef.current;
-        const target = pickSnap(ty, vy);
-        applyTY(sizes.ty[target], true);
-        if (target !== snap) onSnapChange(target);
+        if (gestureRef.current.mode !== "dragging") return;
+        if (e.cancelable) e.preventDefault();
+        if (g.source === "content" && content.scrollTop > 0) content.scrollTop = 0;
+        updateDrag(touch.clientY);
+      };
 
+      const touchEnd = (e: TouchEvent) => {
+        const g = gestureRef.current;
+        if (g.mode === "idle" || g.mode === "scrolling") {
+          resetGesture();
+          return;
+        }
+        if (g.id != null) {
+          const touch = getPrimaryTouch(e, g.id);
+          if (!touch && e.touches.length > 0) return;
+        }
+        settle();
+      };
+
+      const mouseStart = (source: GestureSource) => (e: PointerEvent) => {
+        if (e.pointerType === "touch" || e.pointerType === "pen" || e.button !== 0) return;
+        beginGesture(source, e.clientY, e.pointerId);
         try {
-          (e.target as Element).releasePointerCapture?.(e.pointerId);
+          (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
         } catch {
-          /* noop */
+          /* pointer capture is best-effort */
         }
-      },
-      [applyTY, minTY, maxTY, pickSnap, sizes.ty, snap, onSnapChange]
-    );
+      };
+
+      const mouseMove = (e: PointerEvent) => {
+        if (e.pointerType === "touch" || e.pointerId !== gestureRef.current.id) return;
+        const g = gestureRef.current;
+        if (g.mode === "idle" || g.mode === "scrolling") return;
+        const dy = e.clientY - g.startY;
+        if (g.mode === "pending") {
+          if (Math.abs(dy) < INTENT_PX) return;
+          if (g.source === "content" && !shouldStartContentDrag(dy)) {
+            resetGesture();
+            return;
+          }
+          beginDrag();
+        }
+        if (gestureRef.current.mode !== "dragging") return;
+        e.preventDefault();
+        updateDrag(e.clientY);
+      };
+
+      const mouseEnd = (e: PointerEvent) => {
+        if (e.pointerType === "touch" || e.pointerId !== gestureRef.current.id) return;
+        settle();
+        try {
+          (e.currentTarget as Element).releasePointerCapture?.(e.pointerId);
+        } catch {
+          /* pointer capture is best-effort */
+        }
+      };
+
+      const handleTouchStart = touchStart("handle");
+      const contentTouchStart = touchStart("content");
+      const handleMouseStart = mouseStart("handle");
+      const contentMouseStart = mouseStart("content");
+
+      handle.addEventListener("touchstart", handleTouchStart, { passive: true });
+      content.addEventListener("touchstart", contentTouchStart, { passive: true });
+      window.addEventListener("touchmove", touchMove, { passive: false });
+      window.addEventListener("touchend", touchEnd, { passive: true });
+      window.addEventListener("touchcancel", touchEnd, { passive: true });
+
+      handle.addEventListener("pointerdown", handleMouseStart);
+      content.addEventListener("pointerdown", contentMouseStart);
+      window.addEventListener("pointermove", mouseMove, { passive: false });
+      window.addEventListener("pointerup", mouseEnd);
+      window.addEventListener("pointercancel", mouseEnd);
+
+      return () => {
+        handle.removeEventListener("touchstart", handleTouchStart);
+        content.removeEventListener("touchstart", contentTouchStart);
+        window.removeEventListener("touchmove", touchMove);
+        window.removeEventListener("touchend", touchEnd);
+        window.removeEventListener("touchcancel", touchEnd);
+        handle.removeEventListener("pointerdown", handleMouseStart);
+        content.removeEventListener("pointerdown", contentMouseStart);
+        window.removeEventListener("pointermove", mouseMove);
+        window.removeEventListener("pointerup", mouseEnd);
+        window.removeEventListener("pointercancel", mouseEnd);
+        resetGesture();
+      };
+    }, [beginDrag, beginGesture, resetGesture, settle, shouldStartContentDrag, updateDrag]);
 
     useImperativeHandle(
       ref,
       (): BottomSheetHandle => ({
-        setSnap: (s) => onSnapChange(s),
-        getCollapsedHeight: () => vh * snapRatios.collapsed,
+        setSnap: (s) => onSnapChangeRef.current(s),
+        getCollapsedHeight: () => metricsRef.current.vh * ratiosRef.current.collapsed,
       }),
-      [onSnapChange, vh, snapRatios.collapsed]
-    );
-
-    // Cleanup any pending rAF on unmount.
-    useEffect(
-      () => () => {
-        if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      },
       []
     );
 
+    const initialMetrics = metricsRef.current;
     const isExpanded = snap === "expanded";
 
     return (
       <div
         ref={sheetRef}
-        // Initial transform is set imperatively in useLayoutEffect; this just
-        // gives the first paint a sane position before hydration runs.
         style={{
-          height: sizes.sheetH,
-          transform: `translate3d(0, ${sizes.ty[snap]}px, 0)`,
+          height: initialMetrics.sheetH,
+          transform: `translate3d(0, ${initialMetrics.ty[snap]}px, 0)`,
           willChange: "transform",
+          contain: "layout paint style",
         }}
         className={cn(
-          "fixed left-0 right-0 bottom-0 z-30 bg-card/94 backdrop-blur-2xl",
-          "rounded-t-[28px] shadow-elevated border-t border-white/40",
-          "flex flex-col motion-reduce:!transition-none",
+          "native-bottom-sheet fixed left-0 right-0 bottom-0 z-30 surface-sheet",
+          "rounded-t-[28px] border-t border-border/80 flex flex-col",
+          "motion-reduce:!transition-none isolate translate-z-0",
           className
         )}
       >
-        {/* Drag handle — large 44px touch zone, always drags. */}
         <div
           ref={handleRef}
-          onPointerDown={(e) => onPointerDown(e, "handle")}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerEnd}
-          onPointerCancel={onPointerEnd}
           role="slider"
           aria-label="Ajustar panel"
           aria-valuemin={0}
@@ -368,40 +439,29 @@ export const BottomSheet = memo(
           onKeyDown={(e) => {
             if (e.key === "ArrowUp") {
               e.preventDefault();
-              onSnapChange(snap === "collapsed" ? "medium" : "expanded");
+              onSnapChangeRef.current(snap === "collapsed" ? "medium" : "expanded");
             } else if (e.key === "ArrowDown") {
               e.preventDefault();
-              onSnapChange(snap === "expanded" ? "medium" : "collapsed");
+              onSnapChangeRef.current(snap === "expanded" ? "medium" : "collapsed");
             } else if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              onSnapChange(snap === "expanded" ? "collapsed" : "expanded");
+              onSnapChangeRef.current(snap === "expanded" ? "collapsed" : "expanded");
             }
           }}
           className="pt-3 pb-2 grid place-items-center select-none cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-electric/40 rounded-t-[28px]"
           style={{ touchAction: "none" }}
         >
-          <span className="h-[5px] w-10 rounded-full bg-muted-foreground/35 transition-[width,background-color] duration-200 ease-out" />
+          <span className="h-[5px] w-10 rounded-full bg-muted-foreground/35" />
         </div>
 
-        {/* Content area — scroll handoff is wired here. */}
         <div
           ref={scrollRef}
-          onPointerDown={(e) => onPointerDown(e, "content")}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerEnd}
-          onPointerCancel={onPointerEnd}
-          // touch-action: pan-y allows native vertical scrolling at the OS
-          // level; our handler decides whether to convert it into a sheet
-          // drag (only when scrollTop===0).
           style={{
             touchAction: isExpanded ? "pan-y" : "none",
             overscrollBehavior: "contain",
             WebkitOverflowScrolling: "touch",
           }}
-          className={cn(
-            "flex-1 px-4 pb-28",
-            isExpanded ? "overflow-y-auto" : "overflow-hidden"
-          )}
+          className={cn("flex-1 px-4 pb-28", isExpanded ? "overflow-y-auto" : "overflow-hidden")}
         >
           {children}
         </div>

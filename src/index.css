@@ -156,6 +156,15 @@
   .transition-smooth { transition: var(--transition-smooth); }
   .ease-spring { transition-timing-function: var(--ease-spring); }
 
+  .surface-sheet {
+    background: hsl(var(--card) / 0.985);
+    box-shadow: 0 -10px 28px -18px hsl(var(--foreground) / 0.22), 0 -1px 0 hsl(var(--border) / 0.7);
+  }
+
+  .native-bottom-sheet[data-dragging="true"] {
+    box-shadow: 0 -6px 18px -16px hsl(var(--foreground) / 0.18), 0 -1px 0 hsl(var(--border) / 0.7);
+  }
+
   /* Floating glass surface used by top controls + quick actions */
   .surface-float {
     background: hsl(var(--card) / 0.86);
@@ -163,6 +172,12 @@
     -webkit-backdrop-filter: saturate(180%) blur(22px);
     border: 1px solid hsl(0 0% 100% / 0.55);
     box-shadow: var(--shadow-float);
+  }
+
+  .sheet-dragging .surface-float {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: hsl(var(--card) / 0.94);
   }
 
   @keyframes pulse-emergency {
