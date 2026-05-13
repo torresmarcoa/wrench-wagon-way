@@ -98,6 +98,7 @@ export default function ClientHome() {
           zoom={mapZoom}
           markers={searchMarker ? [searchMarker] : []}
           onUserLocation={setUserCoords}
+          onAddressResolved={setUserAddress}
         />
       </div>
 
