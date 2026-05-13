@@ -133,6 +133,6 @@ export default function Auth() {
           </form>
         </Tabs>
       </Card>
-    </div>
+    </main>
   );
 }
