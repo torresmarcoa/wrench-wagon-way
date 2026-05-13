@@ -426,12 +426,8 @@ export default function ClientHome() {
           )}
         >
           <div className="px-6 pt-[max(env(safe-area-inset-top),1rem)] pb-3 flex items-center justify-between border-b border-border/50">
-            <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-gradient-primary grid place-items-center">
-                <HomeIcon className="h-4 w-4 text-primary-foreground" />
-              </div>
-              <span className="font-bold tracking-tight">LIORA</span>
-            </div>
+            <Logo size={28} />
+
             <div className="flex items-center gap-1">
               <button
                 onClick={() => nav("/historial")}
