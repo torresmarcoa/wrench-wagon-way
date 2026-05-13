@@ -74,29 +74,54 @@ function isSecureGeolocationContext() {
   return window.isSecureContext || isLocalhost(window.location.hostname);
 }
 
+function isIOS() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  // iPad on iPadOS 13+ reports MacIntel + touch
+  const iPadOS =
+    navigator.platform === "MacIntel" &&
+    typeof (navigator as Navigator & { maxTouchPoints?: number }).maxTouchPoints === "number" &&
+    ((navigator as Navigator & { maxTouchPoints?: number }).maxTouchPoints ?? 0) > 1;
+  return /iPad|iPhone|iPod/.test(ua) || iPadOS;
+}
+
+function isIOSSafari() {
+  if (!isIOS()) return false;
+  const ua = navigator.userAgent || "";
+  // Exclude in-app browsers (CriOS, FxiOS, EdgiOS) which behave differently
+  return /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|GSA/.test(ua);
+}
+
 function getGeoErrorInfo(error: unknown): GeoErrorInfo {
   const code = typeof error === "object" && error && "code" in error ? Number((error as { code?: number }).code) : 0;
   const message = typeof error === "object" && error && "message" in error ? String((error as { message?: string }).message ?? "") : "";
+  const ios = isIOS();
 
   if (code === 1) {
     return {
       kind: "denied",
       title: "Activa tu ubicación",
-      detail: "Location access is required to request roadside assistance.",
+      detail: ios
+        ? "Permiso bloqueado en Safari. Ve a Ajustes > Safari > Ubicación, o Ajustes > Privacidad > Servicios de localización > Safari y selecciona “Permitir”."
+        : "Permiso de ubicación denegado. Habilita la ubicación para este sitio en los ajustes del navegador.",
     };
   }
   if (code === 2) {
     return {
       kind: "unavailable",
       title: "GPS no disponible",
-      detail: "No pudimos leer tu señal GPS. Revisa ubicación, señal o permisos del navegador.",
+      detail: ios
+        ? "Servicios de localización podrían estar desactivados. Activa Ajustes > Privacidad > Servicios de localización y vuelve a intentar."
+        : "No pudimos leer tu señal GPS. Verifica que la ubicación del sistema esté activa y haya señal.",
     };
   }
   if (code === 3) {
     return {
       kind: "timeout",
       title: "La ubicación tardó demasiado",
-      detail: "Intenta de nuevo en un lugar con mejor señal o activa la ubicación precisa.",
+      detail: ios
+        ? "Safari no respondió a tiempo. Sal y reabre la pestaña, o muévete a un lugar con mejor señal y reintenta."
+        : "Intenta de nuevo en un lugar con mejor señal o activa la ubicación precisa.",
     };
   }
   return {
