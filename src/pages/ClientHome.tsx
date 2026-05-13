@@ -204,9 +204,9 @@ export default function ClientHome() {
         services={services}
         hasGps={hasGps}
         hasAssistancePoint={hasAssistancePoint}
-        hasSearchMarker={!!searchMarker}
+        hasSearchMarker={hasSearchMarker}
         userAddress={userAddress}
-        hasUserCoords={!!userCoords}
+        hasUserCoords={hasUserCoords}
         activeRequest={sheetActiveRequest}
         isExpanded={sheetExpanded}
         onNavigate={navigateTo}
@@ -220,9 +220,9 @@ export default function ClientHome() {
       services,
       hasGps,
       hasAssistancePoint,
-      !!searchMarker,
+      hasSearchMarker,
       userAddress,
-      !!userCoords,
+      hasUserCoords,
       sheetActiveRequest,
       sheetExpanded,
       navigateTo,
