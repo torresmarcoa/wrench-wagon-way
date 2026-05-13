@@ -442,13 +442,26 @@ function StepEvidence({
                   <Mic className="h-8 w-8 text-accent-electric" />
                 </div>
               )}
-              <button
-                onClick={() => remove(i)}
-                aria-label="Quitar"
-                className="absolute top-1 right-1 h-6 w-6 rounded-full bg-foreground/70 text-background grid place-items-center"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+              <ConfirmDialog
+                title="¿Quitar esta evidencia?"
+                description={
+                  <>
+                    Vas a eliminar esta {e.kind === "photo" ? "foto" : e.kind === "video" ? "video" : "nota de voz"} de tu solicitud.
+                    Esta acción no se puede deshacer.
+                  </>
+                }
+                confirmLabel="Sí, eliminar"
+                destructive
+                onConfirm={() => remove(i)}
+                trigger={
+                  <button
+                    aria-label="Quitar evidencia"
+                    className="absolute top-1 right-1 h-6 w-6 rounded-full bg-foreground/70 text-background grid place-items-center hover:bg-destructive transition"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                }
+              />
             </div>
           ))}
           <button
