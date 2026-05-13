@@ -14,32 +14,34 @@ export function BottomNav() {
 
   return (
     <>
-      {/* Floating SOS button */}
+      {/* Floating SOS — slimmer, integrated */}
       <button
         aria-label="Emergencia"
         onClick={() => nav("/request/new?type=librador")}
-        className="fixed left-1/2 -translate-x-1/2 bottom-7 z-50 h-16 w-16 rounded-full bg-gradient-emergency text-emergency-foreground grid place-items-center shadow-emergency animate-pulse-emergency hover:scale-105 active:scale-95 transition-smooth md:hidden"
+        className="fixed left-1/2 -translate-x-1/2 bottom-[3.25rem] z-50 h-12 w-12 rounded-full bg-emergency text-emergency-foreground grid place-items-center shadow-[0_8px_24px_-6px_hsl(var(--emergency)/0.55)] hover:scale-105 active:scale-95 transition-smooth md:hidden ring-4 ring-background/95"
       >
-        <AlertTriangle className="h-7 w-7" strokeWidth={2.5} />
+        <AlertTriangle className="h-5 w-5" strokeWidth={2.2} />
       </button>
 
-      <nav className="fixed bottom-3 inset-x-3 z-40 md:hidden">
-        <ul className="grid grid-cols-3 items-center bg-card/95 backdrop-blur-xl border rounded-full shadow-elevated px-2 py-1.5 relative">
+      <nav className="fixed bottom-2 inset-x-4 z-40 md:hidden pb-[env(safe-area-inset-bottom)]">
+        <ul className="grid grid-cols-3 items-center bg-card/80 backdrop-blur-2xl border border-white/40 rounded-full shadow-[0_6px_20px_rgba(0,0,0,0.10)] px-1.5 py-1 relative">
           {items.map((it, i) => {
             const active = it.to === "/" ? loc.pathname === "/" : loc.pathname.startsWith(it.to);
             const Icon = it.icon;
-            // add spacer for SOS button between item 0 and 1
             return (
-              <li key={it.to} className={cn(i === 1 && "ml-8", i === 0 && "mr-8")}>
+              <li key={it.to} className={cn(i === 1 && "ml-7", i === 0 && "mr-7")}>
                 <NavLink
                   to={it.to}
                   className={cn(
-                    "flex flex-col items-center justify-center gap-0.5 py-2 rounded-full text-[10px] font-medium transition-smooth",
-                    active ? "text-primary" : "text-muted-foreground"
+                    "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-[10px] font-medium transition-all duration-200",
+                    active ? "text-primary" : "text-muted-foreground/70"
                   )}
                 >
-                  <Icon className={cn("h-5 w-5 transition-smooth", active && "scale-110")} />
-                  {it.label}
+                  <Icon
+                    className={cn("h-[18px] w-[18px] transition-transform", active && "scale-105")}
+                    strokeWidth={active ? 2.2 : 1.8}
+                  />
+                  <span className="tracking-wide">{it.label}</span>
                 </NavLink>
               </li>
             );
