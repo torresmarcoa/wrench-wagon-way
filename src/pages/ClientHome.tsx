@@ -362,7 +362,7 @@ export default function ClientHome() {
               showRecenter={false}
               center={mapCenter}
               zoom={mapZoom}
-              markers={searchMarker ? [searchMarker] : []}
+              markers={mapMarkers}
               onUserLocation={setUserCoords}
               onAddressResolved={setUserAddress}
               onManualLocationSelect={handleManualMapLocation}
@@ -554,7 +554,7 @@ export default function ClientHome() {
             showRecenter={false}
             center={mapCenter}
             zoom={mapZoom}
-            markers={searchMarker ? [searchMarker] : []}
+            markers={mapMarkers}
             onUserLocation={setUserCoords}
             onAddressResolved={setUserAddress}
             onManualLocationSelect={handleManualMapLocation}
