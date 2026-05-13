@@ -314,6 +314,36 @@ export function LiveMap({
           <Locate className="h-4 w-4" />
         </Button>
       )}
+
+      {/* Debug overlay: ?debug=map or localStorage 'livemap:debug'='1' */}
+      {debug && (
+        <div className="absolute left-2 top-2 z-[60] pointer-events-auto rounded-md bg-black/80 text-white text-[10px] leading-tight font-mono px-2 py-1.5 shadow-lg space-y-0.5 max-w-[60vw]">
+          <div className="font-semibold text-emerald-300">LiveMap debug</div>
+          <div>size: {debugInfo.w}×{debugInfo.h}px</div>
+          <div>z-index: {debugInfo.zIndex}</div>
+          <div>state: {loadState} (try {attempt + 1})</div>
+          <div>tiles: {debugInfo.tilesLoaded ? "loaded" : "pending"}</div>
+          <div>resizes: {debugInfo.resizes}{debugInfo.lastResize ? ` (${Math.round((Date.now() - debugInfo.lastResize) / 1000)}s ago)` : ""}</div>
+          {(debugInfo.w < 50 || debugInfo.h < 50) && (
+            <div className="text-red-400 font-semibold">⚠ container collapsed</div>
+          )}
+          <div className="flex gap-1 pt-1">
+            <button
+              onClick={() => mapRef.current?.resize()}
+              className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20"
+            >resize</button>
+            <button
+              onClick={() => setAttempt((a) => a + 1)}
+              className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20"
+            >reinit</button>
+            <button
+              onClick={() => { localStorage.removeItem("livemap:debug"); setDebug(false); }}
+              className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20"
+            >hide</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
