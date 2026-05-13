@@ -189,6 +189,13 @@ export function LiveMap({
     map.flyTo({ center: [userCoords.lng, userCoords.lat], zoom: 15, essential: true });
   }
 
+  // listen to global recenter events (for external floating buttons)
+  useEffect(() => {
+    const handler = () => recenter();
+    window.addEventListener("livemap:recenter", handler);
+    return () => window.removeEventListener("livemap:recenter", handler);
+  }, [userCoords]);
+
   return (
     <div className={`relative ${className ?? ""}`}>
       <div ref={containerRef} className="absolute inset-0" />
