@@ -52,6 +52,47 @@ export type Database = {
           },
         ]
       }
+      evidence: {
+        Row: {
+          created_at: string
+          duration_seconds: number | null
+          id: string
+          kind: string
+          mime_type: string | null
+          request_id: string | null
+          storage_path: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          kind: string
+          mime_type?: string | null
+          request_id?: string | null
+          storage_path: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          kind?: string
+          mime_type?: string | null
+          request_id?: string | null
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "evidence_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mutualidades: {
         Row: {
           active: boolean
