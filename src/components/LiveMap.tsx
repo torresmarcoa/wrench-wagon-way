@@ -52,6 +52,25 @@ export function LiveMap({
   const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
 
+  // Debug mode: enable via ?debug=map or localStorage.setItem('livemap:debug','1')
+  const [debug, setDebug] = useState(false);
+  const [debugInfo, setDebugInfo] = useState({
+    w: 0,
+    h: 0,
+    zIndex: "auto",
+    resizes: 0,
+    lastResize: 0,
+    tilesLoaded: false,
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const on =
+      params.get("debug") === "map" ||
+      localStorage.getItem("livemap:debug") === "1";
+    setDebug(on);
+  }, []);
+
   // init map (re-runs on `attempt` change to retry)
   useEffect(() => {
     if (!containerRef.current) return;
@@ -92,6 +111,7 @@ export function LiveMap({
       settled = true;
       clearTimeout(watchdog);
       setLoadState("ready");
+      setDebugInfo((d) => ({ ...d, tilesLoaded: true }));
     });
     map.on("error", (e) => {
       console.warn("[LiveMap] map error", e?.error?.message ?? e);
@@ -104,9 +124,24 @@ export function LiveMap({
 
     // resize observer: keep canvas in sync when parent (e.g. bottom sheet) animates
     let rafId = 0;
-    const ro = new ResizeObserver(() => {
+    const ro = new ResizeObserver((entries) => {
       cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => map.resize());
+      rafId = requestAnimationFrame(() => {
+        map.resize();
+        const el = containerRef.current;
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          const cs = window.getComputedStyle(el);
+          setDebugInfo((d) => ({
+            ...d,
+            w: Math.round(rect.width),
+            h: Math.round(rect.height),
+            zIndex: cs.zIndex,
+            resizes: d.resizes + 1,
+            lastResize: Date.now(),
+          }));
+        }
+      });
     });
     ro.observe(containerRef.current);
 
@@ -279,6 +314,36 @@ export function LiveMap({
           <Locate className="h-4 w-4" />
         </Button>
       )}
+
+      {/* Debug overlay: ?debug=map or localStorage 'livemap:debug'='1' */}
+      {debug && (
+        <div className="absolute left-2 top-2 z-[60] pointer-events-auto rounded-md bg-black/80 text-white text-[10px] leading-tight font-mono px-2 py-1.5 shadow-lg space-y-0.5 max-w-[60vw]">
+          <div className="font-semibold text-emerald-300">LiveMap debug</div>
+          <div>size: {debugInfo.w}×{debugInfo.h}px</div>
+          <div>z-index: {debugInfo.zIndex}</div>
+          <div>state: {loadState} (try {attempt + 1})</div>
+          <div>tiles: {debugInfo.tilesLoaded ? "loaded" : "pending"}</div>
+          <div>resizes: {debugInfo.resizes}{debugInfo.lastResize ? ` (${Math.round((Date.now() - debugInfo.lastResize) / 1000)}s ago)` : ""}</div>
+          {(debugInfo.w < 50 || debugInfo.h < 50) && (
+            <div className="text-red-400 font-semibold">⚠ container collapsed</div>
+          )}
+          <div className="flex gap-1 pt-1">
+            <button
+              onClick={() => mapRef.current?.resize()}
+              className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20"
+            >resize</button>
+            <button
+              onClick={() => setAttempt((a) => a + 1)}
+              className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20"
+            >reinit</button>
+            <button
+              onClick={() => { localStorage.removeItem("livemap:debug"); setDebug(false); }}
+              className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20"
+            >hide</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
