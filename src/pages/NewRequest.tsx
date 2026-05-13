@@ -20,16 +20,29 @@ export default function NewRequest() {
   const nav = useNavigate();
   const [params] = useSearchParams();
   const initial = (params.get("type") as ServiceType) || "librador";
+  const isSOS = params.get("priority") === "sos";
   const [serviceType, setServiceType] = useState<ServiceType>(initial);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [address, setAddress] = useState("");
   const [destination, setDestination] = useState("");
   const [distanceKm, setDistanceKm] = useState(5);
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(isSOS ? "🚨 SOS — Necesito asistencia inmediata. Por favor, contacten al número registrado." : "");
   const [paymentMethod, setPaymentMethod] = useState<"card" | "mutualidad">("card");
   const [certificates, setCertificates] = useState<any[]>([]);
   const [certificateId, setCertificateId] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
+  const [cooldownMs, setCooldownMs] = useState(() => getSosRemainingMs());
+
+  // Live cooldown countdown
+  useEffect(() => {
+    if (cooldownMs <= 0) return;
+    const id = window.setInterval(() => {
+      const r = getSosRemainingMs();
+      setCooldownMs(r);
+      if (r <= 0) window.clearInterval(id);
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [cooldownMs > 0]);
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
