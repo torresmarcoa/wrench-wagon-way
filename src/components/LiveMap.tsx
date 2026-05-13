@@ -52,6 +52,25 @@ export function LiveMap({
   const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
 
+  // Debug mode: enable via ?debug=map or localStorage.setItem('livemap:debug','1')
+  const [debug, setDebug] = useState(false);
+  const [debugInfo, setDebugInfo] = useState({
+    w: 0,
+    h: 0,
+    zIndex: "auto",
+    resizes: 0,
+    lastResize: 0,
+    tilesLoaded: false,
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const on =
+      params.get("debug") === "map" ||
+      localStorage.getItem("livemap:debug") === "1";
+    setDebug(on);
+  }, []);
+
   // init map (re-runs on `attempt` change to retry)
   useEffect(() => {
     if (!containerRef.current) return;
