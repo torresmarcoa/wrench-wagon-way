@@ -180,7 +180,7 @@ export function LiveMap({
   }
 
   return (
-    <div className={className} style={{ position: "relative" }}>
+    <div className={`relative ${className ?? ""}`}>
       <div ref={containerRef} className="absolute inset-0" />
       {showRecenter && (
         <Button
