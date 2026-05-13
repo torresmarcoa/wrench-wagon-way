@@ -1,6 +1,7 @@
-import { memo, useEffect, useRef, useState } from "react";
-import { Search, MapPin, X, Loader2 } from "lucide-react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { Search, MapPin, X, Loader2, Clock } from "lucide-react";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
+import { getRecentLocations } from "@/lib/recent-locations";
 import { cn } from "@/lib/utils";
 
 export type SearchResult = {
@@ -36,6 +37,7 @@ function MapSearchImpl({
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const recents = useMemo(() => getRecentLocations(), [open]);
 
   // Seed the input when initialValue arrives async (e.g. after reverse geocode).
   useEffect(() => {
@@ -151,6 +153,23 @@ function MapSearchImpl({
           </button>
         )}
       </div>
+
+      {recents.length > 0 && (
+        <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-none">
+          {recents.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => handleSelect({ id: r.id, primary: r.primary, secondary: r.secondary, lat: r.lat, lng: r.lng })}
+              className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-card/70 border border-border/50 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-95 transition-smooth max-w-[180px]"
+              title={r.secondary ? `${r.primary}, ${r.secondary}` : r.primary}
+            >
+              <Clock className="h-3 w-3 text-muted-foreground shrink-0" />
+              <span className="truncate">{r.primary}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {open && (query.trim() || loading) && (
         <div className="absolute left-0 right-0 mt-2 rounded-2xl bg-card/95 backdrop-blur-xl border border-white/40 shadow-[0_12px_32px_rgba(0,0,0,0.18)] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 max-h-[60vh] overflow-y-auto">
