@@ -12,8 +12,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { SERVICES, ServiceType, quote } from "@/lib/services";
 import { toast } from "sonner";
-import { Loader2, MapPin, AlertTriangle } from "lucide-react";
+import { Loader2, MapPin, AlertTriangle, Crosshair } from "lucide-react";
 import { markSosSent, getSosRemainingMs } from "@/lib/sos-cooldown";
+import { MapSearch } from "@/components/MapSearch";
+import { reverseGeocode } from "@/lib/mapbox";
 
 export default function NewRequest() {
   const { user } = useAuth();
@@ -32,6 +34,8 @@ export default function NewRequest() {
   const [certificateId, setCertificateId] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [cooldownMs, setCooldownMs] = useState(() => getSosRemainingMs());
+  const [locating, setLocating] = useState(true);
+  const [addressFromGPS, setAddressFromGPS] = useState(false);
 
   // Live cooldown countdown
   useEffect(() => {
@@ -44,18 +48,42 @@ export default function NewRequest() {
     return () => window.clearInterval(id);
   }, [cooldownMs > 0]);
 
-  useEffect(() => {
+  function detectLocation() {
+    setLocating(true);
     navigator.geolocation?.getCurrentPosition(
-      (p) => setCoords({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      () => setCoords({ lat: 19.4326, lng: -99.1332 }),
-      { enableHighAccuracy: true }
+      async (p) => {
+        const c = { lat: p.coords.latitude, lng: p.coords.longitude };
+        setCoords(c);
+        const place = await reverseGeocode(c.lat, c.lng);
+        if (place) {
+          setAddress(place);
+          setAddressFromGPS(true);
+        }
+        setLocating(false);
+      },
+      () => {
+        setCoords({ lat: 19.4326, lng: -99.1332 });
+        setLocating(false);
+        toast.error("No pudimos obtener tu ubicación. Búscala manualmente.");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
     );
+  }
 
+  useEffect(() => {
+    detectLocation();
     if (user) {
       supabase.from("certificates").select("*, mutualidades(name)").eq("user_id", user.id).eq("status", "active")
         .then(({ data }) => setCertificates(data ?? []));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
+
+  function handleLocationSelect(r: { primary: string; secondary: string; lat: number; lng: number }) {
+    setCoords({ lat: r.lat, lng: r.lng });
+    setAddress(r.secondary ? `${r.primary}, ${r.secondary}` : r.primary);
+    setAddressFromGPS(false);
+  }
 
   const price = quote(serviceType, distanceKm);
   const isCovered = paymentMethod === "mutualidad" && certificateId;
@@ -102,11 +130,17 @@ export default function NewRequest() {
             <div className="h-10 w-10 rounded-full bg-emergency text-emergency-foreground grid place-items-center shrink-0">
               <AlertTriangle className="h-5 w-5" strokeWidth={2.4} />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="font-semibold text-emergency">Modo SOS activado</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Hemos prellenado tu solicitud con prioridad máxima. Revisa los datos y confirma para despachar al librador más cercano.
+                Hemos prellenado tu solicitud con prioridad máxima. Confirma para despachar al librador más cercano.
               </p>
+              <div className="mt-2 rounded-lg bg-card/60 border border-border/40 px-3 py-2">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Enviaremos al librador a</p>
+                <p className="text-sm font-medium text-foreground truncate">
+                  {locating ? "Obteniendo tu ubicación…" : address || "Sin dirección detectada"}
+                </p>
+              </div>
               {cooldownMs > 0 && (
                 <p className="text-xs font-medium text-emergency mt-1.5 tabular-nums">
                   Cooldown activo: {Math.ceil(cooldownMs / 1000)}s
@@ -129,12 +163,32 @@ export default function NewRequest() {
             </Select>
           </div>
 
-          <div>
+          <div className="space-y-2">
             <Label className="flex items-center gap-2"><MapPin className="h-4 w-4 text-emergency" />Tu ubicación</Label>
-            <Input
-              placeholder={coords ? `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}` : "Obteniendo GPS..."}
-              value={address} onChange={(e) => setAddress(e.target.value)}
-            />
+            <div className="flex items-stretch gap-2">
+              <div className="flex-1 min-w-0">
+                <MapSearch
+                  proximity={coords}
+                  initialValue={address}
+                  placeholder={locating ? "Obteniendo GPS…" : "Confirma o ajusta tu ubicación"}
+                  onSelect={handleLocationSelect}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={detectLocation}
+                aria-label="Usar mi ubicación actual"
+                disabled={locating}
+                className="h-11 w-11 rounded-full bg-card border border-border shadow-sm grid place-items-center hover:bg-muted/60 active:scale-95 transition-smooth disabled:opacity-50"
+              >
+                {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crosshair className="h-4 w-4" />}
+              </button>
+            </div>
+            {address && addressFromGPS && (
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5 pl-1">
+                <MapPin className="h-3 w-3 text-success" /> Detectada por GPS · toca para cambiar
+              </p>
+            )}
           </div>
 
           {(serviceType === "grua" || serviceType === "taller") && (
@@ -182,9 +236,9 @@ export default function NewRequest() {
           </div>
         </Card>
 
-        <Button size="lg" className="w-full bg-gradient-emergency hover:opacity-90 text-emergency-foreground" onClick={submit} disabled={submitting || !coords || sosBlocked}>
-          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {sosBlocked ? `Espera ${Math.ceil(cooldownMs / 1000)}s` : isSOS ? "Despachar SOS ahora" : "Confirmar y despachar"}
+        <Button size="lg" className="w-full bg-gradient-emergency hover:opacity-90 text-emergency-foreground" onClick={submit} disabled={submitting || !coords || sosBlocked || (isSOS && locating)}>
+          {(submitting || (isSOS && locating)) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {sosBlocked ? `Espera ${Math.ceil(cooldownMs / 1000)}s` : isSOS && locating ? "Obteniendo tu ubicación…" : isSOS ? "Despachar SOS ahora" : "Confirmar y despachar"}
         </Button>
       </main>
     </div>

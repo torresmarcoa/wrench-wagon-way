@@ -17,6 +17,8 @@ interface MapSearchProps {
   onProfileClick?: () => void;
   ProfileIcon?: React.ComponentType<{ className?: string }>;
   placeholder?: string;
+  /** Seed the input with an initial value (e.g. reverse-geocoded address). */
+  initialValue?: string;
 }
 
 function MapSearchImpl({
@@ -25,13 +27,23 @@ function MapSearchImpl({
   onProfileClick,
   ProfileIcon,
   placeholder = "Buscar ubicación del servicio",
+  initialValue,
 }: MapSearchProps) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialValue ?? "");
+  const seededRef = useRef(false);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  // Seed the input when initialValue arrives async (e.g. after reverse geocode).
+  useEffect(() => {
+    if (initialValue && !seededRef.current && !query) {
+      setQuery(initialValue);
+      seededRef.current = true;
+    }
+  }, [initialValue, query]);
 
   // close on outside tap
   useEffect(() => {
