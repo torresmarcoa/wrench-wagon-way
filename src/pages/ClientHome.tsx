@@ -4,12 +4,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { LiveMap } from "@/components/LiveMap";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
-import { AlertTriangle, MapPin, Clock, Car, Award, HelpCircle, User, ChevronUp } from "lucide-react";
+import {
+  AlertTriangle,
+  MapPin,
+  Clock,
+  Car,
+  Award,
+  HelpCircle,
+  Search,
+  Locate,
+  User,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Logo } from "@/components/Logo";
 
 export default function ClientHome() {
   const { user } = useAuth();
@@ -21,14 +29,23 @@ export default function ClientHome() {
   useEffect(() => {
     if (!user) return;
     loadActive();
-    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle()
+    supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .maybeSingle()
       .then(({ data }) => setProfile(data));
     const ch = supabase
       .channel("client-active")
-      .on("postgres_changes", { event: "*", schema: "public", table: "service_requests", filter: `client_id=eq.${user.id}` },
-        () => loadActive())
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "service_requests", filter: `client_id=eq.${user.id}` },
+        () => loadActive()
+      )
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => {
+      supabase.removeChannel(ch);
+    };
   }, [user]);
 
   async function loadActive() {
@@ -43,71 +60,98 @@ export default function ClientHome() {
     setActiveRequest(data);
   }
 
-  return (
-    <div className="fixed inset-0 bg-background overflow-hidden">
-      {/* Map background */}
-      <LiveMap className="absolute inset-0" />
+  const recenter = () => window.dispatchEvent(new CustomEvent("livemap:recenter"));
 
-      {/* Top floating header */}
-      <div className="absolute top-0 inset-x-0 z-20 p-3 pointer-events-none">
-        <div className="flex items-center justify-between bg-card/90 backdrop-blur-xl rounded-full shadow-elevated px-4 py-2 pointer-events-auto border">
-          <Logo size={28} />
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-background">
+      {/* Full-screen map */}
+      <LiveMap className="absolute inset-0" showRecenter={false} />
+
+      {/* Subtle top gradient for legibility */}
+      <div className="pointer-events-none absolute top-0 inset-x-0 h-40 z-10 bg-gradient-to-b from-black/25 to-transparent" />
+
+      {/* Top floating search bar */}
+      <div className="absolute top-0 inset-x-0 z-20 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => nav("/buscar")}
+            className="flex-1 h-12 flex items-center gap-3 px-4 rounded-2xl bg-card/80 backdrop-blur-xl border border-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.12)] text-left active:scale-[0.99] transition-smooth"
+            aria-label="Buscar destino"
+          >
+            <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+            <span className="text-sm text-muted-foreground font-medium">
+              ¿A dónde vamos?
+            </span>
+          </button>
           <button
             onClick={() => nav("/perfil")}
             aria-label="Perfil"
-            className="h-9 w-9 rounded-full bg-primary-soft grid place-items-center"
+            className="h-12 w-12 rounded-2xl bg-card/80 backdrop-blur-xl border border-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.12)] grid place-items-center active:scale-95 transition-smooth"
           >
-            <User className="h-4 w-4 text-primary" />
+            <User className="h-4 w-4 text-foreground" />
           </button>
         </div>
       </div>
 
+      {/* Floating recenter FAB */}
+      <button
+        onClick={recenter}
+        aria-label="Mi ubicación"
+        className={cn(
+          "absolute right-4 z-30 h-12 w-12 rounded-full bg-card/90 backdrop-blur-xl border border-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.18)] grid place-items-center active:scale-90 transition-all duration-300",
+          sheetExpanded ? "bottom-[80vh]" : "bottom-[44vh]"
+        )}
+      >
+        <Locate className="h-5 w-5 text-foreground" />
+      </button>
+
       {/* Bottom sheet */}
       <div
         className={cn(
-          "absolute inset-x-0 bottom-0 z-30 bg-card rounded-t-3xl shadow-[0_-8px_30px_rgba(0,0,0,0.15)] transition-[height] duration-300 ease-out flex flex-col",
+          "absolute inset-x-0 bottom-0 z-30 bg-card/95 backdrop-blur-2xl rounded-t-[28px] shadow-[0_-12px_40px_rgba(0,0,0,0.18)] border-t border-white/30 transition-[height] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] flex flex-col",
           sheetExpanded ? "h-[78vh]" : "h-[42vh]"
         )}
       >
         <button
           onClick={() => setSheetExpanded((v) => !v)}
-          className="pt-2 pb-1 grid place-items-center"
+          className="pt-3 pb-2 grid place-items-center"
           aria-label={sheetExpanded ? "Contraer" : "Expandir"}
         >
-          <span className="h-1.5 w-12 rounded-full bg-muted-foreground/30" />
+          <span className="h-1.5 w-10 rounded-full bg-muted-foreground/25" />
         </button>
 
-        <div className="px-5 pb-28 overflow-y-auto flex-1">
+        <div className="px-5 pb-28 overflow-y-auto flex-1 overscroll-contain">
           {/* Greeting */}
-          <div className="flex items-end justify-between mb-4">
-            <div>
-              <p className="text-xs text-muted-foreground">Hola{profile?.full_name ? `,` : ""}</p>
-              <h1 className="text-2xl font-bold tracking-tight">
-                {profile?.full_name?.split(" ")[0] ?? "Bienvenido"} 👋
-              </h1>
-            </div>
-            {!sheetExpanded && (
-              <button onClick={() => setSheetExpanded(true)} className="text-xs text-primary font-medium flex items-center gap-1">
-                Ver más <ChevronUp className="h-3 w-3" />
-              </button>
-            )}
+          <div className="mb-4">
+            <p className="text-xs text-muted-foreground tracking-wide">
+              Hola{profile?.full_name ? `,` : ""}
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {profile?.full_name?.split(" ")[0] ?? "Bienvenido"}
+            </h1>
           </div>
 
-          {/* Active request card */}
+          {/* Active request */}
           {activeRequest && (
-            <Card className="p-4 mb-4 border-warning/40 bg-warning-soft/40">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs uppercase tracking-wider font-semibold text-warning">En curso</p>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-warning text-warning-foreground font-semibold">
+            <button
+              onClick={() => nav(`/request/${activeRequest.id}`)}
+              className="w-full mb-4 p-4 rounded-2xl bg-warning-soft/60 border border-warning/30 text-left active:scale-[0.99] transition-smooth"
+            >
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-warning">
+                  En curso
+                </p>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-warning text-warning-foreground font-semibold">
                   {REQUEST_STATUS_LABEL[activeRequest.status]}
                 </span>
               </div>
-              <p className="font-semibold capitalize">{activeRequest.service_type}</p>
-              <p className="text-xs text-muted-foreground truncate">{activeRequest.origin_address ?? "Tu ubicación"}</p>
-              <Button size="sm" className="w-full mt-3 rounded-full" onClick={() => nav(`/request/${activeRequest.id}`)}>
-                Ver detalle y mapa
-              </Button>
-            </Card>
+              <p className="font-semibold capitalize text-sm">
+                {activeRequest.service_type}
+              </p>
+              <p className="text-xs text-muted-foreground truncate">
+                {activeRequest.origin_address ?? "Tu ubicación"}
+              </p>
+            </button>
           )}
 
           {/* Emergency CTA */}
@@ -119,16 +163,24 @@ export default function ClientHome() {
               <AlertTriangle className="h-5 w-5" strokeWidth={2.5} />
             </div>
             <div className="text-left flex-1">
-              <p className="text-[10px] uppercase tracking-[0.18em] opacity-90 font-semibold">Emergencia</p>
+              <p className="text-[10px] uppercase tracking-[0.18em] opacity-90 font-semibold">
+                Emergencia
+              </p>
               <p className="font-bold leading-tight">Solicitar Asistencia</p>
             </div>
           </button>
 
-          {/* Services grid */}
-          <h3 className="font-semibold text-sm mb-2">Servicios</h3>
+          <h3 className="font-semibold text-sm mb-2 text-foreground/80">
+            Servicios
+          </h3>
           <div className="grid grid-cols-2 gap-2.5">
             {[
-              ...SERVICES.map((s) => ({ to: `/servicio/${s.type}`, label: s.label, icon: s.icon, color: s.color })),
+              ...SERVICES.map((s) => ({
+                to: `/servicio/${s.type}`,
+                label: s.label,
+                icon: s.icon,
+                color: s.color,
+              })),
               { to: "/vehiculos", label: "Mis Vehículos", icon: Car, color: "bg-[hsl(25_90%_55%)]" },
               { to: "/historial", label: "Historial", icon: Clock, color: "bg-[hsl(220_10%_45%)]" },
               { to: "/cobertura", label: "Cobertura", icon: MapPin, color: "bg-[hsl(340_82%_52%)]" },
@@ -138,12 +190,16 @@ export default function ClientHome() {
               <button
                 key={s.label + s.to}
                 onClick={() => nav(s.to)}
-                className="flex items-center gap-2.5 bg-background rounded-full pl-1 pr-3 py-1 shadow-card hover:shadow-elevated active:scale-[0.98] transition-smooth border border-border/40 text-left"
+                className="flex items-center gap-2.5 bg-background/60 backdrop-blur-md rounded-full pl-1 pr-3 py-1 border border-border/40 active:scale-[0.98] transition-smooth text-left"
               >
-                <div className={`h-9 w-9 rounded-full grid place-items-center shrink-0 ${s.color}`}>
+                <div
+                  className={`h-9 w-9 rounded-full grid place-items-center shrink-0 ${s.color}`}
+                >
                   <s.icon className="h-4 w-4 text-white" strokeWidth={2.2} />
                 </div>
-                <span className="font-semibold text-xs text-primary leading-tight">{s.label}</span>
+                <span className="font-semibold text-xs text-foreground leading-tight">
+                  {s.label}
+                </span>
               </button>
             ))}
           </div>
