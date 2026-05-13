@@ -519,21 +519,7 @@ export default function ClientHome() {
 
           {/* ===== Bottom Sheet ===== */}
           <BottomSheet snap={sheetSnap} onSnapChange={setSheetSnap}>
-            <ClientSheetContent
-              services={services}
-              hasGps={hasGps}
-              hasAssistancePoint={hasAssistancePoint}
-              hasSearchMarker={!!searchMarker}
-              userAddress={userAddress}
-              hasUserCoords={!!userCoords}
-              activeRequest={sheetActiveRequest}
-              isExpanded={sheetExpanded}
-              onNavigate={navigateTo}
-              onPrimary={requestAssistanceHere}
-              onActive={goToActiveRequest}
-              onRequestLocation={requestLocation}
-              onToggleExpand={toggleExpand}
-            />
+            {bottomSheetContent}
           </BottomSheet>
 
           <BottomNav hideSOS={sheetExpanded} />
