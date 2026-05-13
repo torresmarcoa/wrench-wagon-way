@@ -204,19 +204,36 @@ export default function SupportChat() {
                           : "bg-card border border-border/60 text-foreground rounded-bl-md",
                       )}
                     >
-                      <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                      {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                      {m.attachment_url && (
+                        <a href={m.attachment_url} target="_blank" rel="noreferrer">
+                          <img src={m.attachment_url} alt="Adjunto" className="mt-1 max-h-56 rounded-lg object-cover" />
+                        </a>
+                      )}
                       <p
                         className={cn(
-                          "text-[10px] mt-1 tabular-nums",
-                          mine ? "text-accent-electric-foreground/70" : "text-muted-foreground",
+                          "text-[10px] mt-1 tabular-nums flex items-center gap-1",
+                          mine ? "text-accent-electric-foreground/70 justify-end" : "text-muted-foreground",
                         )}
                       >
                         {formatTime(m.created_at)}
+                        {mine && lastClientMsg?.id === m.id && (
+                          <CheckCheck className={cn("h-3 w-3", m.read_by_agent_at ? "opacity-100" : "opacity-50")} />
+                        )}
                       </p>
                     </div>
                   </div>
                 );
               })
+            )}
+            {agentTyping && (
+              <div className="flex justify-start">
+                <div className="bg-card border border-border/60 rounded-2xl rounded-bl-md px-3.5 py-2.5 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: "0ms" }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: "150ms" }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: "300ms" }} />
+                </div>
+              </div>
             )}
           </div>
         </div>
