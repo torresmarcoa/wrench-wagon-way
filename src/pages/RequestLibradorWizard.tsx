@@ -72,6 +72,11 @@ export default function RequestLibradorWizard() {
         status: "pending",
       }).select().single();
       if (error) throw error;
+      // Vincula la evidencia subida a esta solicitud para el historial
+      const evidenceIds = draft.evidence.map((e) => e.id).filter((x): x is string => !!x);
+      if (evidenceIds.length) {
+        await supabase.from("evidence").update({ request_id: data.id }).in("id", evidenceIds);
+      }
       sessionStorage.removeItem(DRAFT_KEY);
       nav(`/request/${data.id}/asignado`, { replace: true });
     } catch (e: any) {
