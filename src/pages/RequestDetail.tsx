@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { REQUEST_STATUS_LABEL } from "@/lib/services";
 import { toast } from "sonner";
 import { MapPin, Phone, Star, Clock } from "lucide-react";
+import { LiveMap } from "@/components/LiveMap";
 
 export default function RequestDetail() {
   const { id } = useParams();
@@ -25,6 +26,16 @@ export default function RequestDetail() {
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [id]);
+
+  useEffect(() => {
+    if (!req?.provider_id) return;
+    const ch = supabase.channel(`prov-${req.provider_id}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "providers", filter: `id=eq.${req.provider_id}` }, (payload) => {
+        setProvider((prev: any) => prev ? { ...prev, ...payload.new } : prev);
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [req?.provider_id]);
 
   async function load() {
     const { data } = await supabase.from("service_requests").select("*").eq("id", id!).maybeSingle();
@@ -98,11 +109,28 @@ export default function RequestDetail() {
           </Card>
         )}
 
-        {/* Map placeholder */}
-        <Card className="p-6 bg-accent/30 text-center">
-          <MapPin className="h-12 w-12 mx-auto mb-2 text-primary" />
-          <p className="text-sm text-muted-foreground">Mapa en vivo</p>
-          <p className="text-xs text-muted-foreground mt-1">Activa Mapbox para ver tracking en tiempo real</p>
+        {/* Live map */}
+        <Card className="overflow-hidden p-0">
+          <LiveMap
+            className="w-full h-72"
+            center={[req.origin_lng, req.origin_lat]}
+            zoom={14}
+            markers={[
+              { id: "origin", lng: req.origin_lng, lat: req.origin_lat, color: "hsl(0 85% 55%)", label: "C" },
+              ...(provider?.current_lng && provider?.current_lat
+                ? [{ id: "provider", lng: provider.current_lng, lat: provider.current_lat, color: "hsl(220 90% 56%)", label: "P" }]
+                : []),
+              ...(req.destination_lng && req.destination_lat
+                ? [{ id: "dest", lng: req.destination_lng, lat: req.destination_lat, color: "hsl(140 60% 45%)", label: "D" }]
+                : []),
+            ]}
+            routeCoords={
+              provider?.current_lng && provider?.current_lat
+                ? [[provider.current_lng, provider.current_lat], [req.origin_lng, req.origin_lat]]
+                : undefined
+            }
+            followUser={false}
+          />
         </Card>
 
         {req.status === "completed" && role === "cliente" && (
