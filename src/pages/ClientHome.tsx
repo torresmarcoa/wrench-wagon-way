@@ -36,8 +36,7 @@ export default function ClientHome() {
   const isTablet = breakpoint === "tablet";
   const useBottomSheet = !prefersSidePanel; // mobile (any) + tablet portrait
 
-  const [activeRequest, setActiveRequest] = useState<any | null>(null);
-  const [loadingActive, setLoadingActive] = useState(true);
+  const { request: activeRequest } = useActiveRequest(user?.id);
   const [profile, setProfile] = useState<{ full_name: string | null } | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [sheetExpanded, setSheetExpanded] = useState(false);
