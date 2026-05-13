@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Logo } from "@/components/Logo";
+import { PageMeta } from "@/components/PageMeta";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
@@ -65,7 +66,12 @@ export default function Auth() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
+    <main className="min-h-screen bg-gradient-hero flex items-center justify-center p-4">
+      <PageMeta
+        title="Iniciar sesión o registrarse — LIBRA"
+        description="Accede a tu cuenta LIBRA o regístrate como cliente o proveedor para solicitar y ofrecer asistencia vial 24/7."
+        canonicalPath="/auth"
+      />
       <Card className="w-full max-w-md p-6 sm:p-8 shadow-elevated">
         <div className="flex flex-col items-center mb-6 gap-3">
           <Logo size={56} />
@@ -127,6 +133,6 @@ export default function Auth() {
           </form>
         </Tabs>
       </Card>
-    </div>
+    </main>
   );
 }

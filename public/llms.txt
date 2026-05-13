@@ -1,0 +1,13 @@
+# LIBRA — Asistencia vial 24/7
+
+> LIBRA conecta a conductores con grúas, mecánicos y proveedores de asistencia vial verificados en México, las 24 horas.
+
+## Pages
+
+- [Inicio](/): Solicita asistencia vial inmediata.
+- [Iniciar sesión / Registrarse](/auth): Acceso para clientes y proveedores.
+- [Cobertura](/cobertura): Zonas y servicios disponibles.
+- [Lealtad](/lealtad): Programa de beneficios LIBRA.
+- [Ayuda](/ayuda): Soporte al cliente.
+- [Política de Privacidad](/privacidad): Cómo tratamos tus datos.
+- [Términos y Condiciones](/terminos): Condiciones de uso del servicio.

@@ -12,3 +12,5 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://wrench-wagon-way.lovable.app/sitemap.xml
