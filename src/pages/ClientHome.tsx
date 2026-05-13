@@ -157,6 +157,40 @@ export default function ClientHome() {
   const greetingName = profile?.full_name?.split(" ")[0] ?? "Bienvenido";
   const greetingInitial = (profile?.full_name?.[0] ?? "L").toUpperCase();
 
+  // Stable identity to keep <LiveMap /> markers prop from changing every render.
+  const mapMarkers = useMemo(
+    () => (searchMarker ? [searchMarker] : []),
+    [searchMarker]
+  );
+
+  const quickActions = useMemo(
+    () => [
+      { id: "share", label: "Compartir", icon: Share2, onClick: shareLocation },
+      {
+        id: "checkin",
+        label: "Check-in",
+        icon: CheckCircle2,
+        onClick: () => userCoords && nav(`/historial`),
+      },
+      { id: "support", label: "Soporte", icon: Phone, href: SUPPORT_HREF },
+      { id: "layers", label: "Capas", icon: Layers, onClick: () => {} },
+    ],
+    [shareLocation, userCoords, nav]
+  );
+
+  // Light, primitive snapshot for the memoized sheet content.
+  const sheetActiveRequest = useMemo(
+    () =>
+      activeRequest
+        ? {
+            id: activeRequest.id,
+            status: activeRequest.status,
+            service_type: activeRequest.service_type,
+          }
+        : null,
+    [activeRequest?.id, activeRequest?.status, activeRequest?.service_type]
+  );
+
   // ---------- Reusable sub-blocks ----------
 
   const servicesGrid = (
