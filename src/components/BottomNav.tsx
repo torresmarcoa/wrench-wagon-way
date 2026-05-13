@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Home, AlertTriangle, Clock, User } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,7 @@ interface BottomNavProps {
   hideSOS?: boolean;
 }
 
-export function BottomNav({ hideSOS = false }: BottomNavProps) {
+function BottomNavImpl({ hideSOS = false }: BottomNavProps) {
   const loc = useLocation();
   const nav = useNavigate();
 
@@ -59,3 +60,5 @@ export function BottomNav({ hideSOS = false }: BottomNavProps) {
     </>
   );
 }
+
+export const BottomNav = memo(BottomNavImpl);

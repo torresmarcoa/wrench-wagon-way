@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,6 +10,8 @@ import { Logo } from "@/components/Logo";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
 import { useLayout } from "@/hooks/use-breakpoint";
 import { useSheetGesture } from "@/hooks/use-sheet-gesture";
+import { useActiveRequest } from "@/hooks/use-active-request";
+import { SUPPORT_HREF } from "@/lib/support";
 import {
   AlertTriangle,
   MapPin,
@@ -19,11 +21,11 @@ import {
   HelpCircle,
   Locate,
   User,
-  Home as HomeIcon,
+  Phone,
   ArrowRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+
 
 export default function ClientHome() {
   const { user } = useAuth();
@@ -34,8 +36,7 @@ export default function ClientHome() {
   const isTablet = breakpoint === "tablet";
   const useBottomSheet = !prefersSidePanel; // mobile (any) + tablet portrait
 
-  const [activeRequest, setActiveRequest] = useState<any | null>(null);
-  const [loadingActive, setLoadingActive] = useState(true);
+  const { request: activeRequest } = useActiveRequest(user?.id);
   const [profile, setProfile] = useState<{ full_name: string | null } | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [sheetExpanded, setSheetExpanded] = useState(false);
@@ -97,33 +98,9 @@ export default function ClientHome() {
     nav(`/request/new?${params.toString()}`);
   };
 
-  const loadActive = useCallback(async () => {
-    if (!user) return;
-    try {
-      const { data, error } = await supabase
-        .from("service_requests")
-        .select("*")
-        .eq("client_id", user.id)
-        .not("status", "in", "(completed,cancelled)")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (error) throw error;
-      setActiveRequest(data);
-    } catch (e: any) {
-      console.error("[ClientHome] loadActive failed", e);
-      // Silent: not critical for first paint. Toast only on transient errors.
-      if (e?.message && !String(e.message).includes("PGRST")) {
-        toast.error("No se pudo cargar tu solicitud activa");
-      }
-    } finally {
-      setLoadingActive(false);
-    }
-  }, [user]);
-
+  // Profile fetch (active request handled by useActiveRequest above).
   useEffect(() => {
     if (!user) return;
-    loadActive();
     supabase
       .from("profiles")
       .select("full_name")
@@ -133,19 +110,7 @@ export default function ClientHome() {
         setProfile(data);
         setProfileLoaded(true);
       });
-    // Per-user channel name to avoid collisions when switching accounts.
-    const ch = supabase
-      .channel(`client-active:${user.id}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "service_requests", filter: `client_id=eq.${user.id}` },
-        () => loadActive()
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(ch);
-    };
-  }, [user, loadActive]);
+  }, [user]);
 
   const recenter = () => window.dispatchEvent(new CustomEvent("livemap:recenter"));
 
@@ -288,8 +253,8 @@ export default function ClientHome() {
       </div>
 
       {!hasAssistancePoint && (
-        <div className="mb-3 rounded-2xl bg-warning-soft/40 px-3.5 py-2.5 text-[12px] text-muted-foreground flex items-center gap-2.5">
-          <p className="flex-1">Aún sin GPS confirmado.</p>
+        <div className="mb-3 rounded-2xl bg-warning-soft/40 px-3.5 py-2.5 text-[12px] text-muted-foreground flex items-center gap-2 flex-wrap">
+          <p className="flex-1 min-w-[140px]">Aún sin GPS confirmado.</p>
           <button
             onClick={() => window.dispatchEvent(new Event("livemap:request-location"))}
             aria-label="Reintentar ubicación"
@@ -298,6 +263,14 @@ export default function ClientHome() {
             <Locate className="h-3 w-3" />
             Reintentar
           </button>
+          <a
+            href={SUPPORT_HREF}
+            aria-label="Llamar a soporte 24/7"
+            className="shrink-0 inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2.5 py-1 text-[11px] font-medium active:scale-95 transition-smooth motion-reduce:transition-none touch-manipulation"
+          >
+            <Phone className="h-3 w-3" />
+            Soporte
+          </a>
         </div>
       )}
 
