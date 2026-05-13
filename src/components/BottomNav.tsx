@@ -60,3 +60,5 @@ function BottomNavImpl({ hideSOS = false }: BottomNavProps) {
     </>
   );
 }
+
+export const BottomNav = memo(BottomNavImpl);
