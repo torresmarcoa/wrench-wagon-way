@@ -24,6 +24,16 @@ export default function ClientHome() {
   const [activeRequest, setActiveRequest] = useState<any | null>(null);
   const [profile, setProfile] = useState<{ full_name: string | null } | null>(null);
   const [sheetExpanded, setSheetExpanded] = useState(false);
+  const [userCoords, setUserCoords] = useState<{ lng: number; lat: number } | null>(null);
+  const [searchMarker, setSearchMarker] = useState<MapMarker | null>(null);
+  const [mapCenter, setMapCenter] = useState<[number, number] | undefined>(undefined);
+  const [mapZoom, setMapZoom] = useState<number>(14);
+
+  const handleSelectLocation = (r: SearchResult) => {
+    setSearchMarker({ id: "search", lng: r.lng, lat: r.lat, color: "hsl(var(--primary))" });
+    setMapCenter([r.lng, r.lat]);
+    setMapZoom(16);
+  };
 
   useEffect(() => {
     if (!user) return;
