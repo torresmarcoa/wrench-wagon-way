@@ -290,6 +290,7 @@ function LiveMapImpl({
     const mql = window.matchMedia("(prefers-color-scheme: dark)");
     const onTheme = () => map.setStyle(getPreferredStyle());
     mql.addEventListener("change", onTheme);
+    window.addEventListener("libra:theme-change", onTheme);
 
     let rafId = 0;
     const ro = new ResizeObserver(() => {
@@ -334,6 +335,7 @@ function LiveMapImpl({
       if (recenterTimerRef.current) window.clearTimeout(recenterTimerRef.current);
       ro.disconnect();
       mql.removeEventListener("change", onTheme);
+      window.removeEventListener("libra:theme-change", onTheme);
       window.removeEventListener("online", onOnline);
       mapReadyRef.current = false;
       try {

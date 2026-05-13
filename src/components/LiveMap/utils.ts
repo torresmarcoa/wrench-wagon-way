@@ -14,8 +14,8 @@ export const WATCH_OPTIONS: PositionOptions = {
 };
 
 export function getPreferredStyle() {
-  if (typeof window === "undefined") return MAP_STYLE_LIGHT;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
+  if (typeof document === "undefined") return MAP_STYLE_LIGHT;
+  return document.documentElement.classList.contains("dark")
     ? MAP_STYLE_DARK
     : MAP_STYLE_LIGHT;
 }
