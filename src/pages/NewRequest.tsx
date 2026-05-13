@@ -114,24 +114,32 @@ export default function NewRequest() {
   const price = quote(serviceType, distanceKm);
   const isCovered = paymentMethod === "mutualidad" && certificateId;
 
-  async function submit() {
-    if (!coords) return toast.error("Esperando ubicación...");
-    if (paymentMethod === "mutualidad" && !certificateId) return toast.error("Selecciona tu cobertura");
+  async function submit(snap: DispatchSnapshot) {
     if (isSOS && cooldownMs > 0) return toast.error(`Espera ${Math.ceil(cooldownMs / 1000)}s antes de enviar otra emergencia`);
+    // Sanity check: confirm the snapshot still matches what the user saw in the modal.
+    if (
+      !coords ||
+      Math.abs(coords.lat - snap.coords.lat) > 1e-6 ||
+      Math.abs(coords.lng - snap.coords.lng) > 1e-6
+    ) {
+      // Coords drifted between open and confirm — abort and ask user to re-confirm.
+      // (Should never happen because the modal renders from the snapshot.)
+      return toast.error("La ubicación cambió. Vuelve a confirmar.");
+    }
     setSubmitting(true);
     try {
       const { data, error } = await supabase.from("service_requests").insert({
         client_id: user!.id,
-        service_type: serviceType,
-        origin_lat: coords.lat,
-        origin_lng: coords.lng,
-        origin_address: address || `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`,
-        destination_address: destination || null,
-        estimated_distance_km: distanceKm,
-        quoted_price: isCovered ? 0 : price,
-        payment_method: paymentMethod,
-        certificate_id: certificateId || null,
-        notes: notes || null,
+        service_type: snap.serviceType,
+        origin_lat: snap.coords.lat,
+        origin_lng: snap.coords.lng,
+        origin_address: snap.address || `${snap.coords.lat.toFixed(4)}, ${snap.coords.lng.toFixed(4)}`,
+        destination_address: snap.destination || null,
+        estimated_distance_km: snap.distanceKm,
+        quoted_price: snap.isCovered ? 0 : snap.price,
+        payment_method: snap.paymentMethod,
+        certificate_id: snap.certificateId || null,
+        notes: snap.notes || null,
         status: "pending",
       }).select().single();
       if (error) throw error;
