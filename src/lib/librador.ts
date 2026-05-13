@@ -33,8 +33,15 @@ export type LibradorDraft = {
   clientKind: ClientKind;
   fullName: string;
   phone: string;
-  // 4 - evidence (URLs firmadas en support-attachments)
-  evidence: { url: string; type: string; kind: "photo" | "video" | "audio" }[];
+  // 4 - evidence (URLs firmadas en support-attachments + fila en tabla evidence)
+  evidence: {
+    id?: string;
+    path: string;
+    url: string;
+    type: string;
+    kind: "photo" | "video" | "audio";
+    durationSeconds?: number;
+  }[];
   // 6 - terms
   acceptedTerms: boolean;
 };
