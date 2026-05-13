@@ -335,6 +335,7 @@ function LiveMapImpl({
       if (recenterTimerRef.current) window.clearTimeout(recenterTimerRef.current);
       ro.disconnect();
       mql.removeEventListener("change", onTheme);
+      window.removeEventListener("libra:theme-change", onTheme);
       window.removeEventListener("online", onOnline);
       mapReadyRef.current = false;
       try {
