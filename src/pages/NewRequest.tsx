@@ -39,6 +39,22 @@ export default function NewRequest() {
   const [locating, setLocating] = useState(true);
   const [addressFromGPS, setAddressFromGPS] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // Immutable snapshot of what the user is confirming. Frozen on open, used for both
+  // the modal UI and the insert payload to prevent any drift mid-submit.
+  type DispatchSnapshot = {
+    serviceType: ServiceType;
+    coords: { lat: number; lng: number };
+    address: string;
+    destination: string;
+    distanceKm: number;
+    notes: string;
+    paymentMethod: "card" | "mutualidad";
+    certificateId: string;
+    price: number;
+    isCovered: boolean;
+  };
+  const [snapshot, setSnapshot] = useState<DispatchSnapshot | null>(null);
+  const [favTick, setFavTick] = useState(0);
 
   // Live cooldown countdown
   useEffect(() => {
