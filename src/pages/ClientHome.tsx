@@ -9,7 +9,7 @@ import { PageMeta } from "@/components/PageMeta";
 import { Logo } from "@/components/Logo";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
 import { useLayout } from "@/hooks/use-breakpoint";
-import { useSheetGesture } from "@/hooks/use-sheet-gesture";
+import { BottomSheet, type SheetSnap } from "@/components/BottomSheet";
 import { useActiveRequest } from "@/hooks/use-active-request";
 import { SUPPORT_HREF } from "@/lib/support";
 import {
