@@ -17,6 +17,7 @@ import { toast } from "sonner";
 
 const items = [
   { to: "/", label: "Inicio", icon: Home },
+  { to: "/emergencia", label: "Emergencia", icon: AlertTriangle },
   { to: "/historial", label: "Historial", icon: Clock },
   { to: "/perfil", label: "Perfil", icon: User },
 ];
