@@ -54,7 +54,7 @@ function BottomNavImpl({ hideSOS = false }: BottomNavProps) {
       toast.info(`Espera ${Math.ceil(r / 1000)}s antes de enviar otra emergencia`);
       return;
     }
-    setConfirmOpen(true);
+    nav("/emergencia");
   }
 
   function confirmSos() {
