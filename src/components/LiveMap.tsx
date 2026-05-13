@@ -21,7 +21,9 @@ interface LiveMapProps {
   zoom?: number;
   markers?: MapMarker[];
   followUser?: boolean;
-  onUserLocation?: (coords: { lng: number; lat: number }) => void;
+  onUserLocation?: (coords: { lng: number; lat: number; accuracy?: number }) => void;
+  onAddressResolved?: (address: string) => void;
+  onPermissionChange?: (state: "prompt" | "granted" | "denied" | "unknown") => void;
   routeCoords?: [number, number][];
   showRecenter?: boolean;
 }
