@@ -65,7 +65,9 @@ export default function ClientHome() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-background">
       {/* Full-screen map */}
-      <LiveMap className="absolute inset-0" showRecenter={false} />
+      <div className="absolute inset-0 z-0">
+        <LiveMap className="w-full h-full" showRecenter={false} />
+      </div>
 
       {/* Subtle top gradient for legibility */}
       <div className="pointer-events-none absolute top-0 inset-x-0 h-40 z-10 bg-gradient-to-b from-black/25 to-transparent" />

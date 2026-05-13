@@ -197,8 +197,13 @@ export function LiveMap({
   }, [userCoords]);
 
   return (
-    <div className={`relative ${className ?? ""}`}>
-      <div ref={containerRef} className="absolute inset-0" />
+    <div className={`relative w-full h-full ${className ?? ""}`}>
+      <div ref={containerRef} className="absolute inset-0 w-full h-full bg-muted" />
+      {!MAPBOX_TOKEN && (
+        <div className="absolute inset-0 grid place-items-center text-xs text-muted-foreground">
+          Mapa no disponible (token faltante)
+        </div>
+      )}
       {showRecenter && (
         <Button
           size="icon"
