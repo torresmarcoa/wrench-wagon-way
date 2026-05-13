@@ -24,7 +24,8 @@ export default function ClientHome() {
   const [activeRequest, setActiveRequest] = useState<any | null>(null);
   const [profile, setProfile] = useState<{ full_name: string | null } | null>(null);
   const [sheetExpanded, setSheetExpanded] = useState(false);
-  const [userCoords, setUserCoords] = useState<{ lng: number; lat: number } | null>(null);
+  const [userCoords, setUserCoords] = useState<{ lng: number; lat: number; accuracy?: number } | null>(null);
+  const [userAddress, setUserAddress] = useState<string | null>(null);
   const [searchMarker, setSearchMarker] = useState<MapMarker | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number] | undefined>(undefined);
   const [mapZoom, setMapZoom] = useState<number>(14);
@@ -33,6 +34,21 @@ export default function ClientHome() {
     setSearchMarker({ id: "search", lng: r.lng, lat: r.lat, color: "hsl(var(--primary))" });
     setMapCenter([r.lng, r.lat]);
     setMapZoom(16);
+  };
+
+  const requestAssistanceHere = () => {
+    const params = new URLSearchParams();
+    const target = searchMarker
+      ? { lng: searchMarker.lng, lat: searchMarker.lat, address: undefined as string | undefined }
+      : userCoords
+      ? { lng: userCoords.lng, lat: userCoords.lat, address: userAddress ?? undefined }
+      : null;
+    if (target) {
+      params.set("lng", String(target.lng));
+      params.set("lat", String(target.lat));
+      if (target.address) params.set("address", target.address);
+    }
+    nav(`/request/new?${params.toString()}`);
   };
 
   useEffect(() => {
