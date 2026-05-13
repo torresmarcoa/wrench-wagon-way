@@ -1,7 +1,13 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { Search, MapPin, X, Loader2, Clock } from "lucide-react";
+import { memo, useEffect, useRef, useState } from "react";
+import { Search, MapPin, X, Loader2, Clock, Star } from "lucide-react";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
-import { getRecentLocations } from "@/lib/recent-locations";
+import {
+  getRecentLocations,
+  getFavoriteLocations,
+  toggleFavoriteLocation,
+  isFavoriteLocation,
+  type SavedLocation,
+} from "@/lib/recent-locations";
 import { cn } from "@/lib/utils";
 
 export type SearchResult = {
