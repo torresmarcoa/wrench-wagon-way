@@ -348,33 +348,6 @@ export default function ClientHome() {
   // ============== BOTTOM-SHEET LAYOUT (mobile + tablet portrait) ==============
   if (useBottomSheet) {
     // Floating quick-action row is anchored at collapsed snap height and fades on expand.
-    const quickActions = [
-      {
-        id: "share",
-        label: "Compartir",
-        icon: Share2,
-        onClick: shareLocation,
-      },
-      {
-        id: "checkin",
-        label: "Check-in",
-        icon: CheckCircle2,
-        onClick: () => userCoords && nav(`/historial`),
-      },
-      {
-        id: "support",
-        label: "Soporte",
-        icon: Phone,
-        href: SUPPORT_HREF,
-      },
-      {
-        id: "layers",
-        label: "Capas",
-        icon: Layers,
-        onClick: () => {},
-      },
-    ];
-
     return (
       <>
         <PageMeta
