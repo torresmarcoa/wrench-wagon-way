@@ -807,6 +807,7 @@ export function LiveMap({
           <div>lat: {userCoords ? userCoords.lat.toFixed(6) : "—"}</div>
           <div>lng: {userCoords ? userCoords.lng.toFixed(6) : "—"}</div>
           <div>accuracy: {userCoords?.accuracy != null ? `±${Math.round(userCoords.accuracy)}m` : "—"}</div>
+          <div>fix ts: {userCoords?.timestamp ? new Date(userCoords.timestamp).toISOString().slice(11, 19) + "Z" : "—"}</div>
           <div>permission: {permission}</div>
           <div>gps loading: {locating ? "yes" : "no"}</div>
           <div>watch: {watchActive ? "active" : "inactive"}</div>
