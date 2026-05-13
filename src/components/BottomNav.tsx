@@ -92,6 +92,7 @@ function BottomNavImpl({ hideSOS = false }: BottomNavProps) {
           {items.map((it) => {
             const active = it.to === "/" ? loc.pathname === "/" : loc.pathname.startsWith(it.to);
             const Icon = it.icon;
+            const isEmergency = it.to === "/emergencia";
             return (
               <li key={it.to}>
                 <NavLink
@@ -100,7 +101,7 @@ function BottomNavImpl({ hideSOS = false }: BottomNavProps) {
                     "flex flex-col items-center justify-center gap-[3px] py-1.5 rounded-full",
                     "text-[10px] font-medium tracking-[0.02em]",
                     "transition-colors duration-200 motion-reduce:transition-none",
-                    active ? "text-primary" : "text-muted-foreground/70"
+                    active ? (isEmergency ? "text-emergency" : "text-primary") : "text-muted-foreground/70"
                   )}
                 >
                   <span
