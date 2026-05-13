@@ -246,10 +246,73 @@ export default function NewRequest() {
           </div>
         </Card>
 
-        <Button size="lg" className="w-full bg-gradient-emergency hover:opacity-90 text-emergency-foreground" onClick={submit} disabled={submitting || !coords || sosBlocked || (isSOS && locating)}>
+        <Button
+          size="lg"
+          className="w-full bg-gradient-emergency hover:opacity-90 text-emergency-foreground"
+          onClick={() => {
+            if (!coords) return toast.error("Esperando ubicación...");
+            if (paymentMethod === "mutualidad" && !certificateId) return toast.error("Selecciona tu cobertura");
+            setConfirmOpen(true);
+          }}
+          disabled={submitting || !coords || sosBlocked || (isSOS && locating)}
+        >
           {(submitting || (isSOS && locating)) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {sosBlocked ? `Espera ${Math.ceil(cooldownMs / 1000)}s` : isSOS && locating ? "Obteniendo tu ubicación…" : isSOS ? "Despachar SOS ahora" : "Confirmar y despachar"}
+          {sosBlocked ? `Espera ${Math.ceil(cooldownMs / 1000)}s` : isSOS && locating ? "Obteniendo tu ubicación…" : isSOS ? "Revisar y despachar SOS" : "Revisar y confirmar"}
         </Button>
+
+        <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {isSOS && <AlertTriangle className="h-5 w-5 text-emergency" />}
+                {isSOS ? "Confirmar despacho SOS" : "Confirmar solicitud"}
+              </DialogTitle>
+              <DialogDescription>
+                Revisa los datos antes de enviar. Esta acción notifica al proveedor de inmediato.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3 py-2">
+              <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Servicio</p>
+                <p className="text-sm font-semibold text-foreground">
+                  {SERVICES.find((s) => s.type === serviceType)?.label ?? serviceType}
+                </p>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
+                  <MapPin className="h-3 w-3" /> Ubicación
+                </p>
+                <p className="text-sm font-medium text-foreground">{address || "Sin dirección"}</p>
+              </div>
+              {destination && (
+                <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Destino</p>
+                  <p className="text-sm font-medium text-foreground">{destination}</p>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between rounded-xl border border-border/60 bg-card p-3">
+                <span className="text-sm text-muted-foreground">Precio estimado</span>
+                <span className="text-xl font-bold">{isCovered ? "Cubierto" : `$${price} MXN`}</span>
+              </div>
+            </div>
+            <DialogFooter className="gap-2 sm:gap-2">
+              <Button variant="outline" onClick={() => setConfirmOpen(false)} disabled={submitting}>
+                Cancelar
+              </Button>
+              <Button
+                className={isSOS ? "bg-gradient-emergency text-emergency-foreground hover:opacity-90" : ""}
+                onClick={async () => {
+                  await submit();
+                  setConfirmOpen(false);
+                }}
+                disabled={submitting}
+              >
+                {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isSOS ? "Despachar ahora" : "Confirmar"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );
