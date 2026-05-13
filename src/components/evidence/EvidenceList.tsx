@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Image as ImageIcon, Mic, Video as VideoIcon, ExternalLink, FileText, Trash2, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { EvidencePreviewDialog } from "@/components/EvidencePreviewDialog";
 
 export type EvidenceItem = {
   id: string;
@@ -90,15 +91,36 @@ export function EvidenceCard({
   return (
     <div className="bg-card rounded-2xl border border-border/40 shadow-card overflow-hidden">
       <div className="flex gap-3 p-3">
-        <div className="h-20 w-20 rounded-xl overflow-hidden bg-muted shrink-0 grid place-items-center">
-          {item.kind === "photo" && item.signedUrl ? (
-            <img src={item.signedUrl} alt="Evidencia" className="w-full h-full object-cover" />
-          ) : item.kind === "video" && item.signedUrl ? (
-            <video src={item.signedUrl} className="w-full h-full object-cover" muted />
-          ) : (
+        {item.signedUrl ? (
+          <EvidencePreviewDialog
+            item={{ url: item.signedUrl, kind: item.kind, type: item.mime_type ?? undefined, durationSeconds: item.duration_seconds ?? undefined }}
+            caption={fmtDate(item.created_at)}
+            trigger={
+              <button
+                type="button"
+                aria-label={`Ver ${item.kind === "photo" ? "foto" : item.kind === "video" ? "video" : "nota de voz"}`}
+                className="h-20 w-20 rounded-xl overflow-hidden bg-muted shrink-0 grid place-items-center relative focus:outline-none focus:ring-2 focus:ring-primary"
+              >
+                {item.kind === "photo" ? (
+                  <img src={item.signedUrl} alt="Evidencia" className="w-full h-full object-cover" />
+                ) : item.kind === "video" ? (
+                  <>
+                    <video src={item.signedUrl} className="w-full h-full object-cover pointer-events-none" muted />
+                    <span className="absolute inset-0 grid place-items-center bg-black/30">
+                      <span className="h-7 w-7 rounded-full bg-background/90 grid place-items-center text-foreground text-xs">▶</span>
+                    </span>
+                  </>
+                ) : (
+                  <Mic className="h-8 w-8 text-accent-electric" />
+                )}
+              </button>
+            }
+          />
+        ) : (
+          <div className="h-20 w-20 rounded-xl overflow-hidden bg-muted shrink-0 grid place-items-center">
             <Mic className="h-8 w-8 text-accent-electric" />
-          )}
-        </div>
+          </div>
+        )}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <Icon className={cn("h-3.5 w-3.5", accent)} />
