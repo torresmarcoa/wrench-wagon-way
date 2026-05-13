@@ -334,7 +334,9 @@ export const BottomSheet = memo(
         beginGesture(source, e.clientY, e.pointerId);
         try {
           (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
-        } catch {}
+        } catch {
+          /* pointer capture is best-effort */
+        }
       };
 
       const mouseMove = (e: PointerEvent) => {
@@ -360,7 +362,9 @@ export const BottomSheet = memo(
         settle();
         try {
           (e.currentTarget as Element).releasePointerCapture?.(e.pointerId);
-        } catch {}
+        } catch {
+          /* pointer capture is best-effort */
+        }
       };
 
       const handleTouchStart = touchStart("handle");
