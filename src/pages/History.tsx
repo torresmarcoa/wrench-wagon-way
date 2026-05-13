@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
-import { Clock } from "lucide-react";
+import { Clock, Image as ImageIcon, ChevronRight } from "lucide-react";
 
 export default function History() {
   const { user } = useAuth();
