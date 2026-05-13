@@ -813,7 +813,8 @@ export function LiveMap({
           <div>watch: {watchActive ? "active" : "inactive"}</div>
           <div>last gps: {debugLastGps}</div>
           <div>error: {geoError?.kind ?? "none"}</div>
-          <div>secure: {isSecureGeolocationContext() ? "yes" : "no"}</div>
+          <div>secure (HTTPS): {isSecureGeolocationContext() ? "yes" : "no"}</div>
+          <div>iOS: {isIOS() ? (isIOSSafari() ? "Safari" : "in-app") : "no"}</div>
           <div>supported: {typeof navigator !== "undefined" && "geolocation" in navigator ? "yes" : "no"}</div>
           <div>map: {loadState} / ready {mapReadyRef.current ? "yes" : "no"}</div>
           <div>size: {debugInfo.w}×{debugInfo.h}px</div>
