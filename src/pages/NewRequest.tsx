@@ -278,11 +278,46 @@ export default function NewRequest() {
                   {SERVICES.find((s) => s.type === serviceType)?.label ?? serviceType}
                 </p>
               </div>
-              <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
-                  <MapPin className="h-3 w-3" /> Ubicación
-                </p>
-                <p className="text-sm font-medium text-foreground">{address || "Sin dirección"}</p>
+              <div className="rounded-xl border border-border/60 bg-muted/30 overflow-hidden">
+                {coords && (
+                  <div className="relative w-full h-36 bg-muted">
+                    <img
+                      src={`https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-l-marker+ef4444(${coords.lng},${coords.lat})/${coords.lng},${coords.lat},15,0/640x280@2x?access_token=${MAPBOX_TOKEN}`}
+                      alt="Ubicación seleccionada"
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  </div>
+                )}
+                <div className="p-3 flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
+                      <MapPin className="h-3 w-3" /> Ubicación seleccionada
+                    </p>
+                    <p className="text-sm font-medium text-foreground">{address || "Sin dirección"}</p>
+                    {coords && (
+                      <p className="text-[10px] text-muted-foreground tabular-nums mt-0.5">
+                        {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
+                      </p>
+                    )}
+                  </div>
+                  {coords && (
+                    <button
+                      type="button"
+                      aria-label="Guardar como favorito"
+                      onClick={() => {
+                        const id = `${coords.lat.toFixed(5)},${coords.lng.toFixed(5)}`;
+                        toggleFavoriteLocation({ id, primary: address || id, secondary: "", lat: coords.lat, lng: coords.lng });
+                        // force rerender
+                        setConfirmOpen(false);
+                        setTimeout(() => setConfirmOpen(true), 0);
+                      }}
+                      className="h-8 w-8 grid place-items-center rounded-full hover:bg-muted/60 active:scale-95 transition-smooth"
+                    >
+                      <Star className={`h-4 w-4 ${isFavoriteLocation({ id: `${coords.lat.toFixed(5)},${coords.lng.toFixed(5)}`, lat: coords.lat, lng: coords.lng }) ? "text-amber-500 fill-amber-500" : "text-muted-foreground"}`} />
+                    </button>
+                  )}
+                </div>
               </div>
               {destination && (
                 <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
