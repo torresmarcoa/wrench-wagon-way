@@ -12,23 +12,37 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { SERVICES, ServiceType, quote } from "@/lib/services";
 import { toast } from "sonner";
-import { Loader2, MapPin } from "lucide-react";
+import { Loader2, MapPin, AlertTriangle } from "lucide-react";
+import { markSosSent, getSosRemainingMs } from "@/lib/sos-cooldown";
 
 export default function NewRequest() {
   const { user } = useAuth();
   const nav = useNavigate();
   const [params] = useSearchParams();
   const initial = (params.get("type") as ServiceType) || "librador";
+  const isSOS = params.get("priority") === "sos";
   const [serviceType, setServiceType] = useState<ServiceType>(initial);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [address, setAddress] = useState("");
   const [destination, setDestination] = useState("");
   const [distanceKm, setDistanceKm] = useState(5);
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(isSOS ? "🚨 SOS — Necesito asistencia inmediata. Por favor, contacten al número registrado." : "");
   const [paymentMethod, setPaymentMethod] = useState<"card" | "mutualidad">("card");
   const [certificates, setCertificates] = useState<any[]>([]);
   const [certificateId, setCertificateId] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
+  const [cooldownMs, setCooldownMs] = useState(() => getSosRemainingMs());
+
+  // Live cooldown countdown
+  useEffect(() => {
+    if (cooldownMs <= 0) return;
+    const id = window.setInterval(() => {
+      const r = getSosRemainingMs();
+      setCooldownMs(r);
+      if (r <= 0) window.clearInterval(id);
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [cooldownMs > 0]);
 
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
@@ -49,6 +63,7 @@ export default function NewRequest() {
   async function submit() {
     if (!coords) return toast.error("Esperando ubicación...");
     if (paymentMethod === "mutualidad" && !certificateId) return toast.error("Selecciona tu cobertura");
+    if (isSOS && cooldownMs > 0) return toast.error(`Espera ${Math.ceil(cooldownMs / 1000)}s antes de enviar otra emergencia`);
     setSubmitting(true);
     try {
       const { data, error } = await supabase.from("service_requests").insert({
@@ -66,7 +81,8 @@ export default function NewRequest() {
         status: "pending",
       }).select().single();
       if (error) throw error;
-      toast.success("Emergencia enviada. Buscando proveedor...");
+      if (isSOS) markSosSent();
+      toast.success(isSOS ? "🚨 SOS enviado. Buscando librador..." : "Emergencia enviada. Buscando proveedor...");
       nav(`/request/${data.id}`);
     } catch (e: any) {
       toast.error(e.message);
@@ -75,11 +91,32 @@ export default function NewRequest() {
     }
   }
 
+  const sosBlocked = isSOS && cooldownMs > 0;
+
   return (
     <div className="min-h-screen bg-background">
-      <AppHeader back title="Nueva solicitud" />
+      <AppHeader back title={isSOS ? "Emergencia SOS" : "Nueva solicitud"} />
       <main className="container max-w-2xl py-6 space-y-4">
-        <h1 className="text-2xl font-bold">Nueva solicitud de emergencia</h1>
+        {isSOS && (
+          <div className="flex items-start gap-3 rounded-2xl border border-emergency/30 bg-emergency/10 p-4">
+            <div className="h-10 w-10 rounded-full bg-emergency text-emergency-foreground grid place-items-center shrink-0">
+              <AlertTriangle className="h-5 w-5" strokeWidth={2.4} />
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold text-emergency">Modo SOS activado</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Hemos prellenado tu solicitud con prioridad máxima. Revisa los datos y confirma para despachar al librador más cercano.
+              </p>
+              {cooldownMs > 0 && (
+                <p className="text-xs font-medium text-emergency mt-1.5 tabular-nums">
+                  Cooldown activo: {Math.ceil(cooldownMs / 1000)}s
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        <h1 className="text-2xl font-bold">{isSOS ? "Confirmar emergencia" : "Nueva solicitud de emergencia"}</h1>
 
         <Card className="p-4 space-y-4">
           <div>
@@ -145,9 +182,9 @@ export default function NewRequest() {
           </div>
         </Card>
 
-        <Button size="lg" className="w-full bg-gradient-emergency hover:opacity-90 text-emergency-foreground" onClick={submit} disabled={submitting || !coords}>
+        <Button size="lg" className="w-full bg-gradient-emergency hover:opacity-90 text-emergency-foreground" onClick={submit} disabled={submitting || !coords || sosBlocked}>
           {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Confirmar y despachar
+          {sosBlocked ? `Espera ${Math.ceil(cooldownMs / 1000)}s` : isSOS ? "Despachar SOS ahora" : "Confirmar y despachar"}
         </Button>
       </main>
     </div>
