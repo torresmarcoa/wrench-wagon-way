@@ -70,6 +70,10 @@ export default function EvidenceHistory() {
 
           <EvidenceFilters filter={filter} onChange={setFilter} />
 
+          <p className="text-[11px] text-muted-foreground -mt-2">
+            Solo puedes eliminar evidencia que <span className="font-semibold">aún no fue enviada</span> en una solicitud.
+          </p>
+
           {loading ? (
             <div className="grid place-items-center py-20 text-muted-foreground">
               <Loader2 className="h-6 w-6 animate-spin" />
