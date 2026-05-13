@@ -100,18 +100,18 @@ export function MapSearch({
       <div className="flex items-center gap-2">
         <div
           className={cn(
-            "flex-1 h-12 flex items-center gap-3 px-4 rounded-2xl bg-card/90 backdrop-blur-xl border border-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-smooth",
-            open && "ring-2 ring-primary/30"
+            "flex-1 h-11 flex items-center gap-2.5 px-3.5 rounded-full bg-card/85 backdrop-blur-2xl border border-white/30 shadow-[0_4px_14px_rgba(0,0,0,0.08)] transition-all duration-200",
+            open && "ring-1 ring-primary/25 bg-card/95"
           )}
         >
-          <Search className="h-4 w-4 text-muted-foreground shrink-0" />
+          <Search className="h-4 w-4 text-muted-foreground/80 shrink-0" strokeWidth={2.2} />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => setOpen(true)}
             placeholder={placeholder}
             aria-label="Buscar ubicación"
-            className="flex-1 bg-transparent outline-none text-sm font-medium placeholder:text-muted-foreground placeholder:font-medium"
+            className="flex-1 bg-transparent outline-none text-[14px] font-normal text-foreground placeholder:text-muted-foreground/70 placeholder:font-normal"
             autoComplete="off"
             inputMode="search"
           />
@@ -133,9 +133,9 @@ export function MapSearch({
           <button
             onClick={onProfileClick}
             aria-label="Perfil"
-            className="h-12 w-12 rounded-2xl bg-card/90 backdrop-blur-xl border border-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.12)] grid place-items-center active:scale-95 transition-smooth"
+            className="h-11 w-11 rounded-full bg-card/85 backdrop-blur-2xl border border-white/30 shadow-[0_4px_14px_rgba(0,0,0,0.08)] grid place-items-center active:scale-95 transition-smooth"
           >
-            <ProfileIcon className="h-4 w-4 text-foreground" />
+            <ProfileIcon className="h-4 w-4 text-foreground/80" />
           </button>
         )}
       </div>
