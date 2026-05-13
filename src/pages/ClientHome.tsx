@@ -139,19 +139,20 @@ export default function ClientHome() {
     []
   );
 
+  const compact = useBottomSheet;
+
   const servicesGrid = (
-    <div className={cn("grid gap-2.5", isDesktop ? "grid-cols-2" : "grid-cols-2")}>
+    <div className="grid grid-cols-2 gap-2">
       {services.map((s) => (
         <button
           key={s.label + s.to}
           onClick={() => nav(s.to)}
-          // Bigger tap target (min 48px) + clearer active feedback for precise touch.
-          className="min-h-12 flex items-center gap-3 bg-background/60 backdrop-blur-md rounded-2xl pl-1.5 pr-3 py-1.5 border border-border/40 hover:bg-background/80 hover:border-border active:scale-[0.97] active:bg-background transition-smooth text-left touch-manipulation select-none"
+          className="min-h-[52px] flex items-center gap-2.5 bg-muted/40 hover:bg-muted/70 rounded-2xl px-2.5 py-2 active:scale-[0.97] transition-all duration-200 text-left touch-manipulation select-none"
         >
-          <div className={`h-10 w-10 rounded-xl grid place-items-center shrink-0 ${s.color}`}>
-            <s.icon className="h-4 w-4 text-white" strokeWidth={2.2} />
+          <div className={`h-8 w-8 rounded-xl grid place-items-center shrink-0 ${s.color}`}>
+            <s.icon className="h-[14px] w-[14px] text-white" strokeWidth={2} />
           </div>
-          <span className="font-semibold text-[13px] text-foreground leading-tight">{s.label}</span>
+          <span className="font-medium text-[12.5px] text-foreground leading-tight truncate">{s.label}</span>
         </button>
       ))}
     </div>
@@ -159,92 +160,97 @@ export default function ClientHome() {
 
   const panelContent = (
     <>
-      <div className="mb-4">
-        <p className="text-xs text-muted-foreground tracking-wide">
-          Hola{profile?.full_name ? `,` : ""}
-        </p>
-        <h1 className={cn("font-semibold tracking-tight", isDesktop ? "text-3xl" : "text-2xl")}>
-          {profile?.full_name?.split(" ")[0] ?? "Bienvenido"}
-        </h1>
-      </div>
+      {/* Greeting — only on side-panel layouts */}
+      {!compact && (
+        <div className="mb-4">
+          <p className="text-xs text-muted-foreground tracking-wide">
+            Hola{profile?.full_name ? `,` : ""}
+          </p>
+          <h1 className={cn("font-semibold tracking-tight", isDesktop ? "text-3xl" : "text-2xl")}>
+            {profile?.full_name?.split(" ")[0] ?? "Bienvenido"}
+          </h1>
+        </div>
+      )}
 
       {activeRequest && (
         <button
           onClick={() => nav(`/request/${activeRequest.id}`)}
-          className="w-full min-h-14 mb-4 p-4 rounded-2xl bg-warning-soft/60 border border-warning/30 text-left hover:border-warning/50 active:scale-[0.99] active:bg-warning-soft/80 transition-smooth touch-manipulation"
+          className="w-full mb-3 px-3.5 py-3 rounded-2xl bg-warning-soft/50 border border-warning/20 text-left hover:border-warning/40 active:scale-[0.99] transition-smooth touch-manipulation"
         >
-          <div className="flex items-center justify-between mb-1">
-            <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-warning">En curso</p>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-warning text-warning-foreground font-semibold">
+          <div className="flex items-center justify-between mb-0.5">
+            <p className="text-[10px] uppercase tracking-[0.16em] font-medium text-warning/90">En curso</p>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-warning/90 text-warning-foreground font-medium">
               {REQUEST_STATUS_LABEL[activeRequest.status]}
             </span>
           </div>
-          <p className="font-semibold capitalize text-sm">{activeRequest.service_type}</p>
-          <p className="text-xs text-muted-foreground truncate">
+          <p className="font-medium capitalize text-[13px]">{activeRequest.service_type}</p>
+          <p className="text-[11px] text-muted-foreground truncate mt-0.5">
             {activeRequest.origin_address ?? "Tu ubicación"}
           </p>
         </button>
       )}
 
-      <div className="mb-4 p-4 rounded-2xl bg-background/70 backdrop-blur-md border border-border/50 flex items-start gap-3">
-        <div className="h-10 w-10 rounded-full bg-primary/10 grid place-items-center shrink-0">
-          <MapPin className="h-4 w-4 text-primary" />
+      {/* Punto de asistencia — slim inline row on mobile */}
+      <div className={cn(
+        "mb-3 flex items-center gap-3",
+        compact
+          ? "px-1 py-1"
+          : "p-4 rounded-2xl bg-background/70 backdrop-blur-md border border-border/50"
+      )}>
+        <div className={cn(
+          "rounded-full bg-primary/10 grid place-items-center shrink-0",
+          compact ? "h-8 w-8" : "h-10 w-10"
+        )}>
+          <MapPin className={cn(compact ? "h-3.5 w-3.5" : "h-4 w-4", "text-primary")} strokeWidth={2.2} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-muted-foreground">
+          <p className="text-[10px] uppercase tracking-[0.14em] font-medium text-muted-foreground/80">
             Punto de asistencia
           </p>
           {searchMarker ? (
-            <p className="text-sm font-semibold truncate">Ubicación seleccionada</p>
+            <p className="text-[13px] font-medium truncate">Ubicación seleccionada</p>
           ) : userAddress ? (
-            <p className="text-sm font-semibold truncate">{userAddress}</p>
+            <p className="text-[13px] font-medium truncate">{userAddress}</p>
           ) : userCoords ? (
-            <p className="text-sm font-semibold">Tu ubicación actual</p>
+            <p className="text-[13px] font-medium">Tu ubicación actual</p>
           ) : (
-            <p className="text-sm text-muted-foreground">Detectando ubicación…</p>
-          )}
-          {userCoords?.accuracy != null && !searchMarker && (
-            <p className="text-[11px] text-muted-foreground">
-              Precisión ±{Math.round(userCoords.accuracy)} m
-            </p>
+            <p className="text-[13px] text-muted-foreground">Detectando ubicación…</p>
           )}
         </div>
       </div>
 
       {!hasAssistancePoint && (
-        <div className="mb-3 rounded-2xl border border-warning/30 bg-warning-soft/60 px-4 py-3 text-xs text-muted-foreground flex items-start gap-3">
-          <p className="flex-1">
-            No pudimos confirmar tu GPS todavía. Busca la ubicación del servicio arriba o reintenta el permiso.
-          </p>
+        <div className="mb-3 rounded-2xl bg-warning-soft/40 px-3.5 py-2.5 text-[12px] text-muted-foreground flex items-center gap-2.5">
+          <p className="flex-1">Aún sin GPS confirmado.</p>
           <button
             onClick={() => window.dispatchEvent(new Event("livemap:request-location"))}
             aria-label="Reintentar ubicación"
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-card border border-border/60 px-3 py-2 text-[11px] font-semibold text-foreground hover:bg-background active:scale-95 transition-smooth touch-manipulation min-h-9"
+            className="shrink-0 inline-flex items-center gap-1 rounded-full bg-card border border-border/50 px-2.5 py-1 text-[11px] font-medium text-foreground active:scale-95 transition-smooth touch-manipulation"
           >
-            <Locate className="h-3.5 w-3.5" />
-            Reintentar ubicación
+            <Locate className="h-3 w-3" />
+            Reintentar
           </button>
         </div>
       )}
 
+      {/* Primary CTA — slim, premium, non-aggressive */}
       <button
         onClick={requestAssistanceHere}
         disabled={!hasAssistancePoint}
         className={cn(
-          "w-full bg-gradient-emergency text-emergency-foreground rounded-2xl flex items-center gap-3 shadow-emergency hover:shadow-[0_20px_45px_-12px_hsl(var(--emergency)/0.5)] active:scale-[0.98] transition-smooth mb-5 disabled:opacity-60 disabled:shadow-none disabled:cursor-not-allowed touch-manipulation",
-          isDesktop ? "p-5" : "p-4"
+          "w-full rounded-2xl flex items-center justify-center gap-2 transition-all duration-200 touch-manipulation",
+          "bg-foreground text-background hover:bg-foreground/90 active:scale-[0.98]",
+          "disabled:opacity-40 disabled:cursor-not-allowed",
+          compact ? "h-12 mb-4 text-[13.5px] font-medium" : "h-14 mb-5 text-[15px] font-semibold"
         )}
       >
-        <div className={cn("rounded-full bg-white/20 grid place-items-center shrink-0", isDesktop ? "h-12 w-12" : "h-11 w-11")}>
-          <AlertTriangle className={cn(isDesktop ? "h-6 w-6" : "h-5 w-5")} strokeWidth={2.5} />
-        </div>
-        <div className="text-left flex-1">
-          <p className="text-[10px] uppercase tracking-[0.18em] opacity-90 font-semibold">Emergencia</p>
-          <p className={cn("font-bold leading-tight", isDesktop ? "text-lg" : "")}>Solicitar Asistencia</p>
-        </div>
+        <AlertTriangle className="h-4 w-4" strokeWidth={2.2} />
+        Solicitar asistencia
       </button>
 
-      <h3 className="font-semibold text-sm mb-2 text-foreground/80">Servicios</h3>
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="font-medium text-[13px] text-foreground/70 tracking-wide">Servicios</h3>
+      </div>
       {servicesGrid}
     </>
   );
