@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Image as ImageIcon, Mic, Video as VideoIcon, ExternalLink, FileText } from "lucide-react";
+import { Image as ImageIcon, Mic, Video as VideoIcon, ExternalLink, FileText, Trash2, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 export type EvidenceItem = {
   id: string;
@@ -70,15 +71,21 @@ export function EvidenceCard({
   onDelete,
   showRequestLink = true,
   showClient = false,
+  requireTextToDelete,
 }: {
   item: EvidenceItem;
-  onDelete?: (item: EvidenceItem) => void;
+  /** Si se omite, no se muestra el botón eliminar. Si la evidencia ya está vinculada a un request_id, el borrado queda bloqueado aunque se pase. */
+  onDelete?: (item: EvidenceItem) => void | Promise<void>;
   showRequestLink?: boolean;
   showClient?: boolean;
+  /** Si se define, el usuario debe tipear este texto para confirmar el borrado. */
+  requireTextToDelete?: string;
 }) {
   const Icon = item.kind === "photo" ? ImageIcon : item.kind === "video" ? VideoIcon : Mic;
   const accent =
     item.kind === "photo" ? "text-primary" : item.kind === "video" ? "text-success" : "text-accent-electric";
+  const isLocked = !!item.request_id;
+  const canDelete = !!onDelete && !isLocked;
 
   return (
     <div className="bg-card rounded-2xl border border-border/40 shadow-card overflow-hidden">
@@ -122,13 +129,36 @@ export function EvidenceCard({
           )}
         </div>
         {onDelete && (
-          <button
-            onClick={() => onDelete(item)}
-            aria-label="Eliminar"
-            className="h-9 w-9 rounded-full grid place-items-center text-muted-foreground hover:bg-destructive/10 hover:text-destructive shrink-0"
-          >
-            ×
-          </button>
+          isLocked ? (
+            <div
+              title="No se puede eliminar: ya está vinculada a una solicitud enviada."
+              className="h-9 px-2 rounded-full inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground bg-muted/60 shrink-0"
+            >
+              <Lock className="h-3.5 w-3.5" /> Bloqueada
+            </div>
+          ) : (
+            <ConfirmDialog
+              title="¿Eliminar esta evidencia?"
+              description={
+                <>
+                  Vas a eliminar permanentemente esta {item.kind === "photo" ? "foto" : item.kind === "video" ? "video" : "nota de voz"} subida el{" "}
+                  <span className="font-semibold">{fmtDate(item.created_at)}</span>. No se puede recuperar.
+                </>
+              }
+              confirmLabel="Sí, eliminar"
+              destructive
+              requireText={requireTextToDelete}
+              onConfirm={() => onDelete(item)}
+              trigger={
+                <button
+                  aria-label="Eliminar evidencia"
+                  className="h-9 w-9 rounded-full grid place-items-center text-muted-foreground hover:bg-destructive/10 hover:text-destructive shrink-0"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              }
+            />
+          )
         )}
       </div>
       {item.kind === "audio" && item.signedUrl && (
