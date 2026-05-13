@@ -107,7 +107,7 @@ export default function ProviderDashboard() {
           <Card className="p-8">
             <Clock className="h-12 w-12 mx-auto text-warning mb-4" />
             <h2 className="text-xl font-bold mb-2">Cuenta {provider.status === "pending" ? "en revisión" : provider.status}</h2>
-            <p className="text-muted-foreground">El equipo Liora está validando tu información.</p>
+            <p className="text-muted-foreground">El equipo LIBRA está validando tu información.</p>
           </Card>
         </main>
       </div>

@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* LIORA Design System — Roadside Emergency Platform
+/* LIBRA Design System — Roadside Emergency Platform
    All colors MUST be HSL. Mobile-first, high-contrast for emergencies. */
 
 @layer base {

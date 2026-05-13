@@ -1,4 +1,4 @@
-import logoLibra from "@/assets/logo-libra.jpg";
+import logoLibra from "@/assets/logo-libra.png";
 
 export function Logo({ size = 32, withText = true }: { size?: number; withText?: boolean }) {
   return (
@@ -7,9 +7,14 @@ export function Logo({ size = 32, withText = true }: { size?: number; withText?:
         src={logoLibra}
         alt="LIBRA"
         style={{ width: size, height: size }}
-        className="object-contain"
+        className="object-contain select-none"
+        draggable={false}
       />
-      {withText && <span className="font-bold text-xl tracking-tight">LIBRA</span>}
+      {withText && (
+        <span className="font-semibold text-base tracking-[0.18em] text-foreground">
+          LIBRA
+        </span>
+      )}
     </div>
   );
 }
