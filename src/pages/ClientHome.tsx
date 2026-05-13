@@ -402,7 +402,7 @@ export default function ClientHome() {
 
               {/* Settings */}
               <button
-                onClick={() => nav("/configuracion")}
+                onClick={() => nav("/perfil/config")}
                 aria-label="Ajustes"
                 className="h-11 w-11 surface-float rounded-full grid place-items-center active:scale-95 transition-transform shrink-0"
               >
