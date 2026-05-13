@@ -290,6 +290,7 @@ function LiveMapImpl({
     const mql = window.matchMedia("(prefers-color-scheme: dark)");
     const onTheme = () => map.setStyle(getPreferredStyle());
     mql.addEventListener("change", onTheme);
+    window.addEventListener("libra:theme-change", onTheme);
 
     let rafId = 0;
     const ro = new ResizeObserver(() => {
