@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { REQUEST_STATUS_LABEL } from "@/lib/services";
 import { toast } from "sonner";
 import { MapPin, Phone, Star, Clock } from "lucide-react";
+import { LiveMap } from "@/components/LiveMap";
 
 export default function RequestDetail() {
   const { id } = useParams();
