@@ -393,7 +393,9 @@ export type Database = {
       }
       support_messages: {
         Row: {
-          body: string
+          attachment_type: string | null
+          attachment_url: string | null
+          body: string | null
           conversation_id: string
           created_at: string
           id: string
@@ -403,7 +405,9 @@ export type Database = {
           sender_role: Database["public"]["Enums"]["support_sender_role"]
         }
         Insert: {
-          body: string
+          attachment_type?: string | null
+          attachment_url?: string | null
+          body?: string | null
           conversation_id: string
           created_at?: string
           id?: string
@@ -413,7 +417,9 @@ export type Database = {
           sender_role: Database["public"]["Enums"]["support_sender_role"]
         }
         Update: {
-          body?: string
+          attachment_type?: string | null
+          attachment_url?: string | null
+          body?: string | null
           conversation_id?: string
           created_at?: string
           id?: string
