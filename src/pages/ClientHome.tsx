@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -6,7 +6,8 @@ import { BottomNav } from "@/components/BottomNav";
 import { LiveMap, MapMarker } from "@/components/LiveMap";
 import { MapSearch, SearchResult } from "@/components/MapSearch";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
-import { useBreakpoint } from "@/hooks/use-breakpoint";
+import { useLayout } from "@/hooks/use-breakpoint";
+import { useSheetGesture } from "@/hooks/use-sheet-gesture";
 import {
   AlertTriangle,
   MapPin,
@@ -23,10 +24,11 @@ import { cn } from "@/lib/utils";
 export default function ClientHome() {
   const { user } = useAuth();
   const nav = useNavigate();
-  const bp = useBreakpoint();
-  const isMobile = bp === "mobile";
-  const isTablet = bp === "tablet";
-  const isDesktop = bp === "desktop";
+  const layout = useLayout();
+  const { breakpoint, orientation, height: vh, prefersSidePanel } = layout;
+  const isDesktop = breakpoint === "desktop";
+  const isTablet = breakpoint === "tablet";
+  const useBottomSheet = !prefersSidePanel; // mobile (any) + tablet portrait
 
   const [activeRequest, setActiveRequest] = useState<any | null>(null);
   const [profile, setProfile] = useState<{ full_name: string | null } | null>(null);
@@ -37,6 +39,25 @@ export default function ClientHome() {
   const [mapCenter, setMapCenter] = useState<[number, number] | undefined>(undefined);
   const [mapZoom, setMapZoom] = useState<number>(14);
   const hasAssistancePoint = Boolean(searchMarker || userCoords);
+
+  // Sheet snap heights (px) — adapt to viewport + tablet portrait gets a taller collapsed state.
+  const collapsedRatio = isTablet ? 0.36 : 0.42;
+  const expandedRatio = isTablet ? 0.7 : 0.78;
+  const collapsedHeight = Math.round((vh || window.innerHeight || 700) * collapsedRatio);
+  const expandedHeight = Math.round((vh || window.innerHeight || 700) * expandedRatio);
+
+  // Gesture for dragging the sheet handle.
+  const { handleRef, transform, dragging } = useSheetGesture({
+    expanded: sheetExpanded,
+    setExpanded: setSheetExpanded,
+    collapsedHeight,
+    expandedHeight,
+  });
+
+  // Reset to collapsed when switching from bottom sheet to side panel (e.g. rotate to landscape).
+  useEffect(() => {
+    if (prefersSidePanel) setSheetExpanded(false);
+  }, [prefersSidePanel]);
 
   const handleSelectLocation = (r: SearchResult) => {
     setSearchMarker({ id: "search", lng: r.lng, lat: r.lat, color: "hsl(var(--primary))" });
@@ -101,30 +122,36 @@ export default function ClientHome() {
 
   const recenter = () => window.dispatchEvent(new CustomEvent("livemap:recenter"));
 
+  const services = useMemo(
+    () => [
+      ...SERVICES.map((s) => ({
+        to: `/servicio/${s.type}`,
+        label: s.label,
+        icon: s.icon,
+        color: s.color,
+      })),
+      { to: "/vehiculos", label: "Mis Vehículos", icon: Car, color: "bg-[hsl(25_90%_55%)]" },
+      { to: "/historial", label: "Historial", icon: Clock, color: "bg-[hsl(220_10%_45%)]" },
+      { to: "/cobertura", label: "Cobertura", icon: MapPin, color: "bg-[hsl(340_82%_52%)]" },
+      { to: "/lealtad", label: "Lealtad", icon: Award, color: "bg-[hsl(260_55%_55%)]" },
+      { to: "/ayuda", label: "Ayuda", icon: HelpCircle, color: "bg-[hsl(210_85%_45%)]" },
+    ],
+    []
+  );
+
   const servicesGrid = (
     <div className={cn("grid gap-2.5", isDesktop ? "grid-cols-2" : "grid-cols-2")}>
-      {[
-        ...SERVICES.map((s) => ({
-          to: `/servicio/${s.type}`,
-          label: s.label,
-          icon: s.icon,
-          color: s.color,
-        })),
-        { to: "/vehiculos", label: "Mis Vehículos", icon: Car, color: "bg-[hsl(25_90%_55%)]" },
-        { to: "/historial", label: "Historial", icon: Clock, color: "bg-[hsl(220_10%_45%)]" },
-        { to: "/cobertura", label: "Cobertura", icon: MapPin, color: "bg-[hsl(340_82%_52%)]" },
-        { to: "/lealtad", label: "Lealtad", icon: Award, color: "bg-[hsl(260_55%_55%)]" },
-        { to: "/ayuda", label: "Ayuda", icon: HelpCircle, color: "bg-[hsl(210_85%_45%)]" },
-      ].map((s) => (
+      {services.map((s) => (
         <button
           key={s.label + s.to}
           onClick={() => nav(s.to)}
-          className="flex items-center gap-2.5 bg-background/60 backdrop-blur-md rounded-full pl-1 pr-3 py-1 border border-border/40 hover:bg-background/80 hover:border-border active:scale-[0.98] transition-smooth text-left"
+          // Bigger tap target (min 48px) + clearer active feedback for precise touch.
+          className="min-h-12 flex items-center gap-3 bg-background/60 backdrop-blur-md rounded-2xl pl-1.5 pr-3 py-1.5 border border-border/40 hover:bg-background/80 hover:border-border active:scale-[0.97] active:bg-background transition-smooth text-left touch-manipulation select-none"
         >
-          <div className={`h-9 w-9 rounded-full grid place-items-center shrink-0 ${s.color}`}>
+          <div className={`h-10 w-10 rounded-xl grid place-items-center shrink-0 ${s.color}`}>
             <s.icon className="h-4 w-4 text-white" strokeWidth={2.2} />
           </div>
-          <span className="font-semibold text-xs text-foreground leading-tight">{s.label}</span>
+          <span className="font-semibold text-[13px] text-foreground leading-tight">{s.label}</span>
         </button>
       ))}
     </div>
@@ -144,7 +171,7 @@ export default function ClientHome() {
       {activeRequest && (
         <button
           onClick={() => nav(`/request/${activeRequest.id}`)}
-          className="w-full mb-4 p-4 rounded-2xl bg-warning-soft/60 border border-warning/30 text-left hover:border-warning/50 active:scale-[0.99] transition-smooth"
+          className="w-full min-h-14 mb-4 p-4 rounded-2xl bg-warning-soft/60 border border-warning/30 text-left hover:border-warning/50 active:scale-[0.99] active:bg-warning-soft/80 transition-smooth touch-manipulation"
         >
           <div className="flex items-center justify-between mb-1">
             <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-warning">En curso</p>
@@ -192,7 +219,7 @@ export default function ClientHome() {
           <button
             onClick={() => window.dispatchEvent(new Event("livemap:request-location"))}
             aria-label="Reintentar ubicación"
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-card border border-border/60 px-3 py-1.5 text-[11px] font-semibold text-foreground hover:bg-background active:scale-95 transition-smooth"
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-card border border-border/60 px-3 py-2 text-[11px] font-semibold text-foreground hover:bg-background active:scale-95 transition-smooth touch-manipulation min-h-9"
           >
             <Locate className="h-3.5 w-3.5" />
             Reintentar ubicación
@@ -204,7 +231,7 @@ export default function ClientHome() {
         onClick={requestAssistanceHere}
         disabled={!hasAssistancePoint}
         className={cn(
-          "w-full bg-gradient-emergency text-emergency-foreground rounded-2xl flex items-center gap-3 shadow-emergency hover:shadow-[0_20px_45px_-12px_hsl(var(--emergency)/0.5)] active:scale-[0.98] transition-smooth mb-5 disabled:opacity-60 disabled:shadow-none disabled:cursor-not-allowed",
+          "w-full bg-gradient-emergency text-emergency-foreground rounded-2xl flex items-center gap-3 shadow-emergency hover:shadow-[0_20px_45px_-12px_hsl(var(--emergency)/0.5)] active:scale-[0.98] transition-smooth mb-5 disabled:opacity-60 disabled:shadow-none disabled:cursor-not-allowed touch-manipulation",
           isDesktop ? "p-5" : "p-4"
         )}
       >
@@ -222,8 +249,9 @@ export default function ClientHome() {
     </>
   );
 
-  // ============== MOBILE LAYOUT ==============
-  if (isMobile) {
+  // ============== BOTTOM-SHEET LAYOUT (mobile + tablet portrait) ==============
+  if (useBottomSheet) {
+    const sheetHeight = sheetExpanded ? expandedHeight : collapsedHeight;
     return (
       <div className="fixed inset-0 overflow-hidden bg-background">
         <div className="absolute inset-0 z-0">
@@ -241,7 +269,12 @@ export default function ClientHome() {
 
         <div className="pointer-events-none absolute top-0 inset-x-0 h-40 z-10 bg-gradient-to-b from-black/25 to-transparent" />
 
-        <div className="absolute top-0 inset-x-0 z-40 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+        <div
+          className={cn(
+            "absolute top-0 inset-x-0 z-40 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]",
+            isTablet && "max-w-2xl mx-auto"
+          )}
+        >
           <MapSearch
             proximity={userCoords}
             onSelect={handleSelectLocation}
@@ -257,28 +290,47 @@ export default function ClientHome() {
         <button
           onClick={recenter}
           aria-label="Mi ubicación"
-          className={cn(
-            "absolute right-4 z-30 h-12 w-12 rounded-full bg-card/90 backdrop-blur-xl border border-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.18)] grid place-items-center active:scale-90 transition-all duration-300",
-            sheetExpanded ? "bottom-[80vh]" : "bottom-[44vh]"
-          )}
+          style={{ bottom: sheetHeight + 16 }}
+          className="absolute right-4 z-30 h-12 w-12 rounded-full bg-card/90 backdrop-blur-xl border border-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.18)] grid place-items-center active:scale-90 transition-[bottom] duration-300 touch-manipulation"
         >
           <Locate className="h-5 w-5 text-foreground" />
         </button>
 
         <div
-          className={cn(
-            "absolute inset-x-0 bottom-0 z-30 bg-card/95 backdrop-blur-2xl rounded-t-[28px] shadow-[0_-12px_40px_rgba(0,0,0,0.18)] border-t border-white/30 transition-[height] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] flex flex-col",
-            sheetExpanded ? "h-[78vh]" : "h-[42vh]"
-          )}
+          style={{
+            height: sheetHeight,
+            transform,
+            transition: dragging ? "none" : "height 380ms cubic-bezier(0.32,0.72,0,1), transform 320ms cubic-bezier(0.32,0.72,0,1)",
+          }}
+          className="absolute inset-x-0 bottom-0 z-30 bg-card/95 backdrop-blur-2xl rounded-t-[28px] shadow-[0_-12px_40px_rgba(0,0,0,0.18)] border-t border-white/30 flex flex-col will-change-transform"
         >
-          <button
-            onClick={() => setSheetExpanded((v) => !v)}
-            className="pt-3 pb-2 grid place-items-center"
-            aria-label={sheetExpanded ? "Contraer" : "Expandir"}
+          {/* Drag handle: tap to toggle, drag to expand/collapse */}
+          <div
+            ref={handleRef}
+            onClick={() => !dragging && setSheetExpanded((v) => !v)}
+            role="button"
+            tabIndex={0}
+            aria-label={sheetExpanded ? "Contraer panel" : "Expandir panel"}
+            aria-expanded={sheetExpanded}
+            className="pt-2 pb-3 grid place-items-center cursor-grab active:cursor-grabbing touch-none select-none"
+            style={{ touchAction: "none" }}
           >
-            <span className="h-1.5 w-10 rounded-full bg-muted-foreground/25" />
-          </button>
-          <div className="px-5 pb-28 overflow-y-auto flex-1 overscroll-contain">{panelContent}</div>
+            <span
+              className={cn(
+                "h-1.5 rounded-full bg-muted-foreground/30 transition-all",
+                dragging ? "w-14 bg-muted-foreground/50" : "w-10"
+              )}
+            />
+          </div>
+
+          <div
+            className={cn(
+              "px-5 pb-28 flex-1 overscroll-contain",
+              dragging ? "overflow-hidden" : "overflow-y-auto"
+            )}
+          >
+            {panelContent}
+          </div>
         </div>
 
         <BottomNav />
@@ -286,19 +338,19 @@ export default function ClientHome() {
     );
   }
 
-  // ============== TABLET / DESKTOP LAYOUT ==============
-  const panelWidth = isDesktop ? "w-[440px]" : "w-[380px]";
+  // ============== SIDE-PANEL LAYOUT (desktop + tablet landscape) ==============
+  // Panel narrows in tablet landscape so the map keeps its proportion.
+  const panelWidth = isDesktop ? "w-[440px]" : "w-[340px]";
+  const searchWidth = isDesktop ? "w-[460px]" : "w-[320px]";
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-background flex">
-      {/* Side panel */}
       <aside
         className={cn(
           "relative z-30 h-full shrink-0 bg-card/95 backdrop-blur-2xl border-r border-border/60 shadow-elevated flex flex-col",
           panelWidth
         )}
       >
-        {/* Top bar with brand + nav */}
         <div className="px-6 pt-[max(env(safe-area-inset-top),1rem)] pb-3 flex items-center justify-between border-b border-border/50">
           <div className="flex items-center gap-2">
             <div className="h-9 w-9 rounded-xl bg-gradient-primary grid place-items-center">
@@ -310,14 +362,14 @@ export default function ClientHome() {
             <button
               onClick={() => nav("/historial")}
               aria-label="Historial"
-              className="h-9 w-9 rounded-full hover:bg-muted grid place-items-center transition-smooth"
+              className="h-10 w-10 rounded-full hover:bg-muted active:scale-95 grid place-items-center transition-smooth touch-manipulation"
             >
               <Clock className="h-4 w-4 text-foreground" />
             </button>
             <button
               onClick={() => nav("/perfil")}
               aria-label="Perfil"
-              className="h-9 w-9 rounded-full hover:bg-muted grid place-items-center transition-smooth"
+              className="h-10 w-10 rounded-full hover:bg-muted active:scale-95 grid place-items-center transition-smooth touch-manipulation"
             >
               <User className="h-4 w-4 text-foreground" />
             </button>
@@ -327,7 +379,6 @@ export default function ClientHome() {
         <div className="px-6 py-5 overflow-y-auto flex-1">{panelContent}</div>
       </aside>
 
-      {/* Map area */}
       <main className="relative flex-1 h-full">
         <LiveMap
           className="w-full h-full"
@@ -340,8 +391,7 @@ export default function ClientHome() {
           onManualLocationSelect={handleManualMapLocation}
         />
 
-        {/* Floating search on map */}
-        <div className={cn("absolute top-5 left-5 z-40", isDesktop ? "w-[460px]" : "w-[360px]")}>
+        <div className={cn("absolute top-5 left-5 z-40", searchWidth)}>
           <MapSearch
             proximity={userCoords}
             onSelect={handleSelectLocation}
@@ -351,11 +401,10 @@ export default function ClientHome() {
           />
         </div>
 
-        {/* Recenter FAB */}
         <button
           onClick={recenter}
           aria-label="Mi ubicación"
-          className="absolute right-6 bottom-6 z-30 h-14 w-14 rounded-full bg-card/95 backdrop-blur-xl border border-border/60 shadow-elevated grid place-items-center hover:scale-105 active:scale-95 transition-smooth"
+          className="absolute right-6 bottom-6 z-30 h-14 w-14 rounded-full bg-card/95 backdrop-blur-xl border border-border/60 shadow-elevated grid place-items-center hover:scale-105 active:scale-95 transition-smooth touch-manipulation"
         >
           <Locate className="h-5 w-5 text-foreground" />
         </button>
