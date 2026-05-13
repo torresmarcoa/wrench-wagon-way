@@ -414,10 +414,10 @@ export default function ClientHome() {
 
           {/* ===== Floating quick actions (above sheet) ===== */}
           <div
-            style={{ bottom: sheetHeight + 14 }}
+            style={{ bottom: collapsedHeight + 14 }}
             className={cn(
-              "absolute inset-x-0 z-30 px-3 transition-[bottom,opacity] duration-300 ease-spring motion-reduce:transition-none",
-              sheetExpanded && "opacity-0 pointer-events-none translate-y-2"
+              "absolute inset-x-0 z-30 px-3 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
+              sheetSnap !== "collapsed" && "opacity-0 pointer-events-none translate-y-2"
             )}
           >
             <div className="flex items-center justify-between gap-2">
@@ -463,64 +463,24 @@ export default function ClientHome() {
           </div>
 
           {/* ===== Bottom Sheet ===== */}
-          <div
-            style={{
-              height: sheetHeight,
-              transform,
-              transition: dragging
-                ? "none"
-                : "height 380ms cubic-bezier(0.32,0.72,0,1), transform 320ms cubic-bezier(0.32,0.72,0,1)",
-            }}
-            className="absolute inset-x-0 bottom-0 z-30 bg-card/94 backdrop-blur-2xl rounded-t-[28px] shadow-elevated border-t border-white/40 flex flex-col will-change-transform motion-reduce:!transition-none"
-          >
-            <div
-              ref={handleRef}
-              onClick={() => !dragging && setSheetExpanded((v) => !v)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setSheetExpanded((v) => !v);
-                }
-              }}
-              role="button"
-              tabIndex={0}
-              aria-label={sheetExpanded ? "Contraer panel" : "Expandir panel"}
-              aria-expanded={sheetExpanded}
-              className="pt-2.5 pb-2 grid place-items-center cursor-grab active:cursor-grabbing touch-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-electric/40 rounded-t-[28px]"
-              style={{ touchAction: "none" }}
-            >
-              <span
-                className={cn(
-                  "h-[5px] rounded-full bg-muted-foreground/30 transition-all motion-reduce:transition-none",
-                  dragging ? "w-14 bg-muted-foreground/50" : "w-9"
-                )}
-              />
-            </div>
+          <BottomSheet snap={sheetSnap} onSnapChange={setSheetSnap}>
+            {assistancePointRow}
+            {noGpsBanner}
+            {primaryCta}
 
-            <div
-              className={cn(
-                "px-4 pb-28 flex-1 overscroll-contain",
-                dragging ? "overflow-hidden" : "overflow-y-auto"
-              )}
-            >
-              {assistancePointRow}
-              {noGpsBanner}
-              {primaryCta}
-
-              <div className="flex items-center justify-between mb-2.5 mt-1 px-1">
-                <h3 className="font-semibold text-[13px] text-foreground/85 tracking-wide">
-                  Servicios
-                </h3>
-                <button
-                  onClick={() => setSheetExpanded(true)}
-                  className="text-[11px] font-medium text-accent-electric"
-                >
-                  {sheetExpanded ? "" : "Ver todos"}
-                </button>
-              </div>
-              {servicesGrid}
+            <div className="flex items-center justify-between mb-2.5 mt-1 px-1">
+              <h3 className="font-semibold text-[13px] text-foreground/85 tracking-wide">
+                Servicios
+              </h3>
+              <button
+                onClick={() => setSheetSnap(sheetSnap === "expanded" ? "collapsed" : "expanded")}
+                className="text-[11px] font-medium text-accent-electric"
+              >
+                {sheetSnap === "expanded" ? "Ocultar" : "Ver todos"}
+              </button>
             </div>
-          </div>
+            {servicesGrid}
+          </BottomSheet>
 
           <BottomNav hideSOS={sheetExpanded} />
         </div>
