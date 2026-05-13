@@ -31,7 +31,7 @@ function formatTime(iso: string) {
   try { return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch { return ""; }
 }
 
-export default function AdminSupport() {
+export default function SupportAgentDesk() {
   const { user, role, loading } = useAuth();
   const [convs, setConvs] = useState<SupportConversation[]>([]);
   const [profiles, setProfiles] = useState<Record<string, { full_name: string | null; phone: string | null }>>({});
