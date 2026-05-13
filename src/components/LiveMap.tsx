@@ -76,19 +76,10 @@ export function LiveMap({
     });
     ro.observe(containerRef.current);
 
-    // external recenter trigger
-    const onRecenter = () => {
-      // recenter handled via userCoords below using custom event
-      const ev = new CustomEvent("__livemap_internal_recenter");
-      window.dispatchEvent(ev);
-    };
-    window.addEventListener("livemap:recenter", onRecenter);
-
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
       mql.removeEventListener("change", onTheme);
-      window.removeEventListener("livemap:recenter", onRecenter);
       map.remove();
       mapRef.current = null;
     };
