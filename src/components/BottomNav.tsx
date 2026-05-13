@@ -20,12 +20,13 @@ function BottomNavImpl({ hideSOS = false }: BottomNavProps) {
 
   return (
     <>
-      {/* Floating SOS — concentric rings, navy ring + emergency core */}
+      {/* Floating SOS — lateral FAB, esquina inferior derecha */}
       <button
         aria-label="Emergencia SOS"
         onClick={() => nav("/request/new?type=librador&priority=sos")}
+        style={{ bottom: "calc(5.25rem + env(safe-area-inset-bottom))" }}
         className={cn(
-          "fixed left-1/2 -translate-x-1/2 bottom-[3.05rem] z-50 h-[54px] w-[54px] rounded-full",
+          "fixed right-4 z-50 h-[54px] w-[54px] rounded-full",
           "bg-emergency text-emergency-foreground grid place-items-center",
           "shadow-emergency ring-[3px] ring-background md:hidden",
           "transition-all duration-300 motion-reduce:transition-none",
@@ -38,11 +39,11 @@ function BottomNavImpl({ hideSOS = false }: BottomNavProps) {
 
       <nav className="fixed bottom-2 inset-x-3 z-40 md:hidden pb-[env(safe-area-inset-bottom)]">
         <ul className="grid grid-cols-3 items-center surface-float rounded-full px-2 py-1.5 relative">
-          {items.map((it, i) => {
+          {items.map((it) => {
             const active = it.to === "/" ? loc.pathname === "/" : loc.pathname.startsWith(it.to);
             const Icon = it.icon;
             return (
-              <li key={it.to} className={cn(i === 1 && "ml-8", i === 0 && "mr-8")}>
+              <li key={it.to}>
                 <NavLink
                   to={it.to}
                   className={cn(
