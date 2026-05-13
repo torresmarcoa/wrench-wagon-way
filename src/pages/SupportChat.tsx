@@ -243,7 +243,7 @@ export default function SupportChat() {
           <div className="container max-w-2xl py-3 flex items-end gap-2">
             <Textarea
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => { setDraft(e.target.value); emitTyping(); }}
               placeholder="Escribe tu mensaje…"
               rows={1}
               onKeyDown={(e) => {
