@@ -224,7 +224,9 @@ function LiveMapImpl({
     if (mapRef.current) {
       try {
         mapRef.current.remove();
-      } catch {}
+      } catch {
+        /* map cleanup is best-effort */
+      }
       mapRef.current = null;
     }
 
@@ -336,7 +338,9 @@ function LiveMapImpl({
       mapReadyRef.current = false;
       try {
         map.remove();
-      } catch {}
+      } catch {
+        /* map cleanup is best-effort */
+      }
       mapRef.current = null;
       userMarkerRef.current = null;
       markerRefs.current = {};
