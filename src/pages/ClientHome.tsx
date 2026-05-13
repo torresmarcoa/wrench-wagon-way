@@ -51,7 +51,7 @@ export default function ClientHome() {
       {/* Top floating header */}
       <div className="absolute top-0 inset-x-0 z-20 p-3 pointer-events-none">
         <div className="flex items-center justify-between bg-card/90 backdrop-blur-xl rounded-full shadow-elevated px-4 py-2 pointer-events-auto border">
-          <Logo className="h-7 w-auto" />
+          <Logo size={28} />
           <button
             onClick={() => nav("/perfil")}
             aria-label="Perfil"
