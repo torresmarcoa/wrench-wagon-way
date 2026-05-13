@@ -182,9 +182,9 @@ export default function NewRequest() {
           </div>
         </Card>
 
-        <Button size="lg" className="w-full bg-gradient-emergency hover:opacity-90 text-emergency-foreground" onClick={submit} disabled={submitting || !coords}>
+        <Button size="lg" className="w-full bg-gradient-emergency hover:opacity-90 text-emergency-foreground" onClick={submit} disabled={submitting || !coords || sosBlocked}>
           {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Confirmar y despachar
+          {sosBlocked ? `Espera ${Math.ceil(cooldownMs / 1000)}s` : isSOS ? "Despachar SOS ahora" : "Confirmar y despachar"}
         </Button>
       </main>
     </div>
