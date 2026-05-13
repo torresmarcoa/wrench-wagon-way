@@ -793,7 +793,10 @@ export function LiveMap({
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">{geoError.title}</p>
             <p className="text-xs text-muted-foreground">{geoError.detail}</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">También puedes buscar o seleccionar una ubicación manualmente.</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Permiso del navegador: <span className="font-mono font-semibold">{permission}</span>
+              {" · "}También puedes seleccionar la ubicación manualmente.
+            </p>
           </div>
           <Button size="sm" variant="secondary" onClick={retryLocation} aria-label="Reintentar ubicación" className="gap-1.5 shrink-0">
             <Locate className="h-3.5 w-3.5" />
