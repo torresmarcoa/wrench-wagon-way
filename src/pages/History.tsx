@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
-import { Clock } from "lucide-react";
+import { Clock, Image as ImageIcon, ChevronRight } from "lucide-react";
 
 export default function History() {
   const { user } = useAuth();
@@ -59,6 +59,20 @@ export default function History() {
             </div>
           </div>
         </div>
+
+        <button
+          onClick={() => nav("/historial/evidencia")}
+          className="w-full bg-card rounded-2xl p-4 border border-border/40 shadow-card hover:shadow-elevated transition-smooth flex items-center gap-3"
+        >
+          <div className="h-11 w-11 rounded-2xl bg-accent-electric/10 grid place-items-center shrink-0">
+            <ImageIcon className="h-5 w-5 text-accent-electric" />
+          </div>
+          <div className="flex-1 text-left min-w-0">
+            <p className="font-semibold text-sm">Evidencia guardada</p>
+            <p className="text-[11px] text-muted-foreground">Fotos, videos y notas de voz</p>
+          </div>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </button>
 
         {list.length === 0 ? (
           <div className="bg-card rounded-2xl p-10 text-center text-muted-foreground border border-dashed">
