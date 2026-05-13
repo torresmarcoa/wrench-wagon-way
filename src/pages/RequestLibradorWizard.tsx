@@ -13,6 +13,7 @@ import {
   Building2, User as UserIcon, Phone, ChevronRight, ShieldCheck, Scale, Check,
 } from "lucide-react";
 import { reverseGeocode, MAPBOX_TOKEN } from "@/lib/mapbox";
+import { MapSearch } from "@/components/MapSearch";
 import {
   EMPTY_DRAFT, INCIDENT_OPTIONS, type LibradorDraft, type IncidentType, type ClientKind,
   buildNotes, INCIDENT_LABEL,
@@ -198,11 +199,15 @@ function StepLocation({ draft, update }: { draft: LibradorDraft; update: (p: Par
       </Button>
 
       <div className="space-y-2">
-        <Label className="text-xs text-muted-foreground">Dirección manual (opcional)</Label>
-        <Input
-          value={draft.address}
-          onChange={(e) => update({ address: e.target.value })}
-          placeholder="Escribe calle, número o referencias"
+        <Label className="text-xs text-muted-foreground">Buscar dirección</Label>
+        <MapSearch
+          proximity={draft.coords}
+          initialValue={draft.address}
+          placeholder="Escribe calle, colonia o lugar"
+          onSelect={(r) => update({
+            coords: { lat: r.lat, lng: r.lng },
+            address: r.secondary ? `${r.primary}, ${r.secondary}` : r.primary,
+          })}
         />
       </div>
 
