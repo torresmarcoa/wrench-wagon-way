@@ -36,6 +36,8 @@ const SupportAgentDesk = lazy(() => import("./pages/SupportAgentDesk"));
 const SupportLogin = lazy(() => import("./pages/SupportLogin"));
 const AdminAgents = lazy(() => import("./pages/AdminAgents"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AdminEvidence = lazy(() => import("./pages/AdminEvidence"));
+const ProviderEvidence = lazy(() => import("./pages/ProviderEvidence"));
 
 const queryClient = new QueryClient();
 
