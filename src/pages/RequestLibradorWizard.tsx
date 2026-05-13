@@ -339,10 +339,9 @@ function StepEvidence({
 }: { draft: LibradorDraft; update: (p: Partial<LibradorDraft>) => void; userId: string }) {
   const photoRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
-  const audioRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
-  async function handleFile(file: File, kind: "photo" | "video" | "audio") {
+  async function handleFile(file: File, kind: "photo" | "video" | "audio", durationSeconds?: number) {
     if (!userId) return toast.error("Inicia sesión para subir evidencia");
     setUploading(true);
     try {
@@ -352,11 +351,30 @@ function StepEvidence({
         .from("support-attachments")
         .upload(path, file, { contentType: file.type, upsert: false });
       if (upErr) throw upErr;
-      const { data, error } = await supabase.storage
+      const { data: signed, error: signErr } = await supabase.storage
         .from("support-attachments")
         .createSignedUrl(path, 60 * 60 * 24 * 30);
-      if (error || !data) throw error ?? new Error("No se pudo firmar la URL");
-      update({ evidence: [...draft.evidence, { url: data.signedUrl, type: file.type, kind }] });
+      if (signErr || !signed) throw signErr ?? new Error("No se pudo firmar la URL");
+
+      const { data: row, error: insErr } = await supabase
+        .from("evidence")
+        .insert({
+          user_id: userId,
+          kind,
+          storage_path: path,
+          mime_type: file.type,
+          duration_seconds: durationSeconds ?? null,
+        })
+        .select("id")
+        .single();
+      if (insErr) throw insErr;
+
+      update({
+        evidence: [
+          ...draft.evidence,
+          { id: row.id, path, url: signed.signedUrl, type: file.type, kind, durationSeconds },
+        ],
+      });
     } catch (e: any) {
       toast.error(e.message ?? "No se pudo subir el archivo");
     } finally {
@@ -364,7 +382,12 @@ function StepEvidence({
     }
   }
 
-  function remove(idx: number) {
+  async function remove(idx: number) {
+    const item = draft.evidence[idx];
+    if (item?.id) {
+      await supabase.from("evidence").delete().eq("id", item.id);
+      await supabase.storage.from("support-attachments").remove([item.path]);
+    }
     update({ evidence: draft.evidence.filter((_, i) => i !== idx) });
   }
 
@@ -375,18 +398,20 @@ function StepEvidence({
         <p className="text-sm text-muted-foreground mt-1">Las fotos, videos o notas de voz ayudan al abogado a entender mejor la situación.</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <EvidenceTrigger label="Fotos" icon={Camera} color="text-primary" onClick={() => photoRef.current?.click()} disabled={uploading} />
         <EvidenceTrigger label="Video" icon={Video} color="text-success" onClick={() => videoRef.current?.click()} disabled={uploading} />
-        <EvidenceTrigger label="Nota de voz" icon={Mic} color="text-accent-electric" onClick={() => audioRef.current?.click()} disabled={uploading} />
       </div>
+
+      <VoiceRecorder
+        disabled={uploading}
+        onComplete={(file, dur) => handleFile(file, "audio", dur)}
+      />
 
       <input ref={photoRef} type="file" accept="image/*" capture="environment" hidden
              onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0], "photo")} />
       <input ref={videoRef} type="file" accept="video/*" capture="environment" hidden
              onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0], "video")} />
-      <input ref={audioRef} type="file" accept="audio/*" capture hidden
-             onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0], "audio")} />
 
       {uploading && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Subiendo evidencia…</div>
