@@ -191,6 +191,41 @@ export default function ClientHome() {
     [activeRequest?.id, activeRequest?.status, activeRequest?.service_type]
   );
 
+  const bottomSheetContent = useMemo(
+    () => (
+      <ClientSheetContent
+        services={services}
+        hasGps={hasGps}
+        hasAssistancePoint={hasAssistancePoint}
+        hasSearchMarker={!!searchMarker}
+        userAddress={userAddress}
+        hasUserCoords={!!userCoords}
+        activeRequest={sheetActiveRequest}
+        isExpanded={sheetExpanded}
+        onNavigate={navigateTo}
+        onPrimary={requestAssistanceHere}
+        onActive={goToActiveRequest}
+        onRequestLocation={requestLocation}
+        onToggleExpand={toggleExpand}
+      />
+    ),
+    [
+      services,
+      hasGps,
+      hasAssistancePoint,
+      !!searchMarker,
+      userAddress,
+      !!userCoords,
+      sheetActiveRequest,
+      sheetExpanded,
+      navigateTo,
+      requestAssistanceHere,
+      goToActiveRequest,
+      requestLocation,
+      toggleExpand,
+    ]
+  );
+
   // ---------- Reusable sub-blocks ----------
 
   const servicesGrid = (
