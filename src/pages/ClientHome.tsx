@@ -89,7 +89,7 @@ export default function ClientHome() {
       <div className="pointer-events-none absolute top-0 inset-x-0 h-40 z-10 bg-gradient-to-b from-black/25 to-transparent" />
 
       {/* Top floating search (inline, stays on map) */}
-      <div className="absolute top-0 inset-x-0 z-30 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      <div className="absolute top-0 inset-x-0 z-40 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
         <MapSearch
           proximity={userCoords}
           onSelect={handleSelectLocation}
