@@ -143,6 +143,11 @@ function distanceMeters(a: LocationFix, b: LocationFix) {
   return earth * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
+function prefersReducedMotion() {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+}
+
 function createUserMarkerElement() {
   const root = document.createElement("div");
   root.setAttribute("aria-label", "Ubicación actual");
@@ -151,7 +156,9 @@ function createUserMarkerElement() {
   root.style.height = "40px";
   root.style.display = "grid";
   root.style.placeItems = "center";
-  root.style.transition = "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)";
+  root.style.transition = prefersReducedMotion()
+    ? "none"
+    : "transform 520ms cubic-bezier(0.22, 1, 0.36, 1)";
 
   const ripple = document.createElement("span");
   ripple.style.position = "absolute";
@@ -170,13 +177,15 @@ function createUserMarkerElement() {
   dot.style.border = "2px solid hsl(var(--primary-foreground))";
 
   root.append(ripple, dot);
-  ripple.animate(
-    [
-      { transform: "scale(0.65)", opacity: 0.75 },
-      { transform: "scale(1.9)", opacity: 0 },
-    ],
-    { duration: 1800, iterations: Infinity, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }
-  );
+  if (!prefersReducedMotion()) {
+    ripple.animate(
+      [
+        { transform: "scale(0.65)", opacity: 0.75 },
+        { transform: "scale(1.9)", opacity: 0 },
+      ],
+      { duration: 1800, iterations: Infinity, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }
+    );
+  }
   return root;
 }
 
@@ -295,7 +304,9 @@ export function LiveMap({
         zoom: targetZoom,
         essential: true,
       };
-      if (!initialCenteredRef.current || immediate) {
+      if (prefersReducedMotion()) {
+        activeMap.jumpTo(options);
+      } else if (!initialCenteredRef.current || immediate) {
         activeMap.flyTo({ ...options, speed: 1.15, curve: 1.35 });
       } else {
         activeMap.easeTo({
@@ -447,7 +458,22 @@ export function LiveMap({
     });
     ro.observe(containerRef.current);
 
-    const onOnline = () => setAttempt((a) => a + 1);
+    // On reconnect, prefer a soft repaint+resize over a full destroy/recreate
+    // so markers, user location, and accuracy circle survive. Only escalate
+    // to a full reinit if the initial load never succeeded.
+    const onOnline = () => {
+      if (!mapReadyRef.current) {
+        setAttempt((a) => a + 1);
+        return;
+      }
+      try {
+        mapRef.current?.resize();
+        mapRef.current?.triggerRepaint();
+      } catch (e) {
+        console.warn("[LiveMap] soft repaint failed, escalating", e);
+        setAttempt((a) => a + 1);
+      }
+    };
     window.addEventListener("online", onOnline);
 
     return () => {
