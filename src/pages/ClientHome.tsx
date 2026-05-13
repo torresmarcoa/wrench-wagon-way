@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { BottomNav } from "@/components/BottomNav";
-import { Button } from "@/components/ui/button";
-import { LiveMap } from "@/components/LiveMap";
+import { LiveMap, MapMarker } from "@/components/LiveMap";
+import { MapSearch, SearchResult } from "@/components/MapSearch";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
 import {
   AlertTriangle,
@@ -13,7 +13,6 @@ import {
   Car,
   Award,
   HelpCircle,
-  Search,
   Locate,
   User,
 } from "lucide-react";
@@ -25,6 +24,16 @@ export default function ClientHome() {
   const [activeRequest, setActiveRequest] = useState<any | null>(null);
   const [profile, setProfile] = useState<{ full_name: string | null } | null>(null);
   const [sheetExpanded, setSheetExpanded] = useState(false);
+  const [userCoords, setUserCoords] = useState<{ lng: number; lat: number } | null>(null);
+  const [searchMarker, setSearchMarker] = useState<MapMarker | null>(null);
+  const [mapCenter, setMapCenter] = useState<[number, number] | undefined>(undefined);
+  const [mapZoom, setMapZoom] = useState<number>(14);
+
+  const handleSelectLocation = (r: SearchResult) => {
+    setSearchMarker({ id: "search", lng: r.lng, lat: r.lat, color: "hsl(var(--primary))" });
+    setMapCenter([r.lng, r.lat]);
+    setMapZoom(16);
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -66,33 +75,31 @@ export default function ClientHome() {
     <div className="fixed inset-0 overflow-hidden bg-background">
       {/* Full-screen map */}
       <div className="absolute inset-0 z-0">
-        <LiveMap className="w-full h-full" showRecenter={false} />
+        <LiveMap
+          className="w-full h-full"
+          showRecenter={false}
+          center={mapCenter}
+          zoom={mapZoom}
+          markers={searchMarker ? [searchMarker] : []}
+          onUserLocation={setUserCoords}
+        />
       </div>
 
       {/* Subtle top gradient for legibility */}
       <div className="pointer-events-none absolute top-0 inset-x-0 h-40 z-10 bg-gradient-to-b from-black/25 to-transparent" />
 
-      {/* Top floating search bar */}
-      <div className="absolute top-0 inset-x-0 z-20 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => nav("/buscar")}
-            className="flex-1 h-12 flex items-center gap-3 px-4 rounded-2xl bg-card/80 backdrop-blur-xl border border-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.12)] text-left active:scale-[0.99] transition-smooth"
-            aria-label="Buscar destino"
-          >
-            <Search className="h-4 w-4 text-muted-foreground shrink-0" />
-            <span className="text-sm text-muted-foreground font-medium">
-              ¿A dónde vamos?
-            </span>
-          </button>
-          <button
-            onClick={() => nav("/perfil")}
-            aria-label="Perfil"
-            className="h-12 w-12 rounded-2xl bg-card/80 backdrop-blur-xl border border-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.12)] grid place-items-center active:scale-95 transition-smooth"
-          >
-            <User className="h-4 w-4 text-foreground" />
-          </button>
-        </div>
+      {/* Top floating search (inline, stays on map) */}
+      <div className="absolute top-0 inset-x-0 z-40 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+        <MapSearch
+          proximity={userCoords}
+          onSelect={handleSelectLocation}
+          onProfileClick={() => nav("/perfil")}
+          ProfileIcon={User}
+          placeholder="Buscar ubicación del servicio"
+        />
+        <p className="mt-1.5 px-1 text-[11px] text-white/90 drop-shadow-sm font-medium">
+          Busca la ubicación donde brindarás asistencia
+        </p>
       </div>
 
       {/* Floating recenter FAB */}
