@@ -6,6 +6,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { LiveMap, MapMarker } from "@/components/LiveMap";
 import { MapSearch, SearchResult } from "@/components/MapSearch";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
+import { useBreakpoint } from "@/hooks/use-breakpoint";
 import {
   AlertTriangle,
   MapPin,
@@ -15,12 +16,18 @@ import {
   HelpCircle,
   Locate,
   User,
+  Home as HomeIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function ClientHome() {
   const { user } = useAuth();
   const nav = useNavigate();
+  const bp = useBreakpoint();
+  const isMobile = bp === "mobile";
+  const isTablet = bp === "tablet";
+  const isDesktop = bp === "desktop";
+
   const [activeRequest, setActiveRequest] = useState<any | null>(null);
   const [profile, setProfile] = useState<{ full_name: string | null } | null>(null);
   const [sheetExpanded, setSheetExpanded] = useState(false);
@@ -94,10 +101,234 @@ export default function ClientHome() {
 
   const recenter = () => window.dispatchEvent(new CustomEvent("livemap:recenter"));
 
+  const servicesGrid = (
+    <div className={cn("grid gap-2.5", isDesktop ? "grid-cols-2" : "grid-cols-2")}>
+      {[
+        ...SERVICES.map((s) => ({
+          to: `/servicio/${s.type}`,
+          label: s.label,
+          icon: s.icon,
+          color: s.color,
+        })),
+        { to: "/vehiculos", label: "Mis Vehículos", icon: Car, color: "bg-[hsl(25_90%_55%)]" },
+        { to: "/historial", label: "Historial", icon: Clock, color: "bg-[hsl(220_10%_45%)]" },
+        { to: "/cobertura", label: "Cobertura", icon: MapPin, color: "bg-[hsl(340_82%_52%)]" },
+        { to: "/lealtad", label: "Lealtad", icon: Award, color: "bg-[hsl(260_55%_55%)]" },
+        { to: "/ayuda", label: "Ayuda", icon: HelpCircle, color: "bg-[hsl(210_85%_45%)]" },
+      ].map((s) => (
+        <button
+          key={s.label + s.to}
+          onClick={() => nav(s.to)}
+          className="flex items-center gap-2.5 bg-background/60 backdrop-blur-md rounded-full pl-1 pr-3 py-1 border border-border/40 hover:bg-background/80 hover:border-border active:scale-[0.98] transition-smooth text-left"
+        >
+          <div className={`h-9 w-9 rounded-full grid place-items-center shrink-0 ${s.color}`}>
+            <s.icon className="h-4 w-4 text-white" strokeWidth={2.2} />
+          </div>
+          <span className="font-semibold text-xs text-foreground leading-tight">{s.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  const panelContent = (
+    <>
+      <div className="mb-4">
+        <p className="text-xs text-muted-foreground tracking-wide">
+          Hola{profile?.full_name ? `,` : ""}
+        </p>
+        <h1 className={cn("font-semibold tracking-tight", isDesktop ? "text-3xl" : "text-2xl")}>
+          {profile?.full_name?.split(" ")[0] ?? "Bienvenido"}
+        </h1>
+      </div>
+
+      {activeRequest && (
+        <button
+          onClick={() => nav(`/request/${activeRequest.id}`)}
+          className="w-full mb-4 p-4 rounded-2xl bg-warning-soft/60 border border-warning/30 text-left hover:border-warning/50 active:scale-[0.99] transition-smooth"
+        >
+          <div className="flex items-center justify-between mb-1">
+            <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-warning">En curso</p>
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-warning text-warning-foreground font-semibold">
+              {REQUEST_STATUS_LABEL[activeRequest.status]}
+            </span>
+          </div>
+          <p className="font-semibold capitalize text-sm">{activeRequest.service_type}</p>
+          <p className="text-xs text-muted-foreground truncate">
+            {activeRequest.origin_address ?? "Tu ubicación"}
+          </p>
+        </button>
+      )}
+
+      <div className="mb-4 p-4 rounded-2xl bg-background/70 backdrop-blur-md border border-border/50 flex items-start gap-3">
+        <div className="h-10 w-10 rounded-full bg-primary/10 grid place-items-center shrink-0">
+          <MapPin className="h-4 w-4 text-primary" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-muted-foreground">
+            Punto de asistencia
+          </p>
+          {searchMarker ? (
+            <p className="text-sm font-semibold truncate">Ubicación seleccionada</p>
+          ) : userAddress ? (
+            <p className="text-sm font-semibold truncate">{userAddress}</p>
+          ) : userCoords ? (
+            <p className="text-sm font-semibold">Tu ubicación actual</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">Detectando ubicación…</p>
+          )}
+          {userCoords?.accuracy != null && !searchMarker && (
+            <p className="text-[11px] text-muted-foreground">
+              Precisión ±{Math.round(userCoords.accuracy)} m
+            </p>
+          )}
+        </div>
+      </div>
+
+      {!hasAssistancePoint && (
+        <div className="mb-3 rounded-2xl border border-warning/30 bg-warning-soft/60 px-4 py-3 text-xs text-muted-foreground flex items-start gap-3">
+          <p className="flex-1">
+            No pudimos confirmar tu GPS todavía. Busca la ubicación del servicio arriba o reintenta el permiso.
+          </p>
+          <button
+            onClick={() => window.dispatchEvent(new Event("livemap:request-location"))}
+            aria-label="Reintentar ubicación"
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-card border border-border/60 px-3 py-1.5 text-[11px] font-semibold text-foreground hover:bg-background active:scale-95 transition-smooth"
+          >
+            <Locate className="h-3.5 w-3.5" />
+            Reintentar ubicación
+          </button>
+        </div>
+      )}
+
+      <button
+        onClick={requestAssistanceHere}
+        disabled={!hasAssistancePoint}
+        className={cn(
+          "w-full bg-gradient-emergency text-emergency-foreground rounded-2xl flex items-center gap-3 shadow-emergency hover:shadow-[0_20px_45px_-12px_hsl(var(--emergency)/0.5)] active:scale-[0.98] transition-smooth mb-5 disabled:opacity-60 disabled:shadow-none disabled:cursor-not-allowed",
+          isDesktop ? "p-5" : "p-4"
+        )}
+      >
+        <div className={cn("rounded-full bg-white/20 grid place-items-center shrink-0", isDesktop ? "h-12 w-12" : "h-11 w-11")}>
+          <AlertTriangle className={cn(isDesktop ? "h-6 w-6" : "h-5 w-5")} strokeWidth={2.5} />
+        </div>
+        <div className="text-left flex-1">
+          <p className="text-[10px] uppercase tracking-[0.18em] opacity-90 font-semibold">Emergencia</p>
+          <p className={cn("font-bold leading-tight", isDesktop ? "text-lg" : "")}>Solicitar Asistencia</p>
+        </div>
+      </button>
+
+      <h3 className="font-semibold text-sm mb-2 text-foreground/80">Servicios</h3>
+      {servicesGrid}
+    </>
+  );
+
+  // ============== MOBILE LAYOUT ==============
+  if (isMobile) {
+    return (
+      <div className="fixed inset-0 overflow-hidden bg-background">
+        <div className="absolute inset-0 z-0">
+          <LiveMap
+            className="w-full h-full"
+            showRecenter={false}
+            center={mapCenter}
+            zoom={mapZoom}
+            markers={searchMarker ? [searchMarker] : []}
+            onUserLocation={setUserCoords}
+            onAddressResolved={setUserAddress}
+            onManualLocationSelect={handleManualMapLocation}
+          />
+        </div>
+
+        <div className="pointer-events-none absolute top-0 inset-x-0 h-40 z-10 bg-gradient-to-b from-black/25 to-transparent" />
+
+        <div className="absolute top-0 inset-x-0 z-40 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+          <MapSearch
+            proximity={userCoords}
+            onSelect={handleSelectLocation}
+            onProfileClick={() => nav("/perfil")}
+            ProfileIcon={User}
+            placeholder="Buscar ubicación del servicio"
+          />
+          <p className="mt-1.5 px-1 text-[11px] text-white/90 drop-shadow-sm font-medium">
+            Busca la ubicación donde brindarás asistencia
+          </p>
+        </div>
+
+        <button
+          onClick={recenter}
+          aria-label="Mi ubicación"
+          className={cn(
+            "absolute right-4 z-30 h-12 w-12 rounded-full bg-card/90 backdrop-blur-xl border border-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.18)] grid place-items-center active:scale-90 transition-all duration-300",
+            sheetExpanded ? "bottom-[80vh]" : "bottom-[44vh]"
+          )}
+        >
+          <Locate className="h-5 w-5 text-foreground" />
+        </button>
+
+        <div
+          className={cn(
+            "absolute inset-x-0 bottom-0 z-30 bg-card/95 backdrop-blur-2xl rounded-t-[28px] shadow-[0_-12px_40px_rgba(0,0,0,0.18)] border-t border-white/30 transition-[height] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] flex flex-col",
+            sheetExpanded ? "h-[78vh]" : "h-[42vh]"
+          )}
+        >
+          <button
+            onClick={() => setSheetExpanded((v) => !v)}
+            className="pt-3 pb-2 grid place-items-center"
+            aria-label={sheetExpanded ? "Contraer" : "Expandir"}
+          >
+            <span className="h-1.5 w-10 rounded-full bg-muted-foreground/25" />
+          </button>
+          <div className="px-5 pb-28 overflow-y-auto flex-1 overscroll-contain">{panelContent}</div>
+        </div>
+
+        <BottomNav />
+      </div>
+    );
+  }
+
+  // ============== TABLET / DESKTOP LAYOUT ==============
+  const panelWidth = isDesktop ? "w-[440px]" : "w-[380px]";
+
   return (
-    <div className="fixed inset-0 overflow-hidden bg-background">
-      {/* Full-screen map */}
-      <div className="absolute inset-0 z-0">
+    <div className="fixed inset-0 overflow-hidden bg-background flex">
+      {/* Side panel */}
+      <aside
+        className={cn(
+          "relative z-30 h-full shrink-0 bg-card/95 backdrop-blur-2xl border-r border-border/60 shadow-elevated flex flex-col",
+          panelWidth
+        )}
+      >
+        {/* Top bar with brand + nav */}
+        <div className="px-6 pt-[max(env(safe-area-inset-top),1rem)] pb-3 flex items-center justify-between border-b border-border/50">
+          <div className="flex items-center gap-2">
+            <div className="h-9 w-9 rounded-xl bg-gradient-primary grid place-items-center">
+              <HomeIcon className="h-4 w-4 text-primary-foreground" />
+            </div>
+            <span className="font-bold tracking-tight">LIORA</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => nav("/historial")}
+              aria-label="Historial"
+              className="h-9 w-9 rounded-full hover:bg-muted grid place-items-center transition-smooth"
+            >
+              <Clock className="h-4 w-4 text-foreground" />
+            </button>
+            <button
+              onClick={() => nav("/perfil")}
+              aria-label="Perfil"
+              className="h-9 w-9 rounded-full hover:bg-muted grid place-items-center transition-smooth"
+            >
+              <User className="h-4 w-4 text-foreground" />
+            </button>
+          </div>
+        </div>
+
+        <div className="px-6 py-5 overflow-y-auto flex-1">{panelContent}</div>
+      </aside>
+
+      {/* Map area */}
+      <main className="relative flex-1 h-full">
         <LiveMap
           className="w-full h-full"
           showRecenter={false}
@@ -108,182 +339,27 @@ export default function ClientHome() {
           onAddressResolved={setUserAddress}
           onManualLocationSelect={handleManualMapLocation}
         />
-      </div>
 
-      {/* Subtle top gradient for legibility */}
-      <div className="pointer-events-none absolute top-0 inset-x-0 h-40 z-10 bg-gradient-to-b from-black/25 to-transparent" />
-
-      {/* Top floating search (inline, stays on map) */}
-      <div className="absolute top-0 inset-x-0 z-40 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
-        <MapSearch
-          proximity={userCoords}
-          onSelect={handleSelectLocation}
-          onProfileClick={() => nav("/perfil")}
-          ProfileIcon={User}
-          placeholder="Buscar ubicación del servicio"
-        />
-        <p className="mt-1.5 px-1 text-[11px] text-white/90 drop-shadow-sm font-medium">
-          Busca la ubicación donde brindarás asistencia
-        </p>
-      </div>
-
-      {/* Floating recenter FAB */}
-      <button
-        onClick={recenter}
-        aria-label="Mi ubicación"
-        className={cn(
-          "absolute right-4 z-30 h-12 w-12 rounded-full bg-card/90 backdrop-blur-xl border border-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.18)] grid place-items-center active:scale-90 transition-all duration-300",
-          sheetExpanded ? "bottom-[80vh]" : "bottom-[44vh]"
-        )}
-      >
-        <Locate className="h-5 w-5 text-foreground" />
-      </button>
-
-      {/* Bottom sheet */}
-      <div
-        className={cn(
-          "absolute inset-x-0 bottom-0 z-30 bg-card/95 backdrop-blur-2xl rounded-t-[28px] shadow-[0_-12px_40px_rgba(0,0,0,0.18)] border-t border-white/30 transition-[height] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] flex flex-col",
-          sheetExpanded ? "h-[78vh]" : "h-[42vh]"
-        )}
-      >
-        <button
-          onClick={() => setSheetExpanded((v) => !v)}
-          className="pt-3 pb-2 grid place-items-center"
-          aria-label={sheetExpanded ? "Contraer" : "Expandir"}
-        >
-          <span className="h-1.5 w-10 rounded-full bg-muted-foreground/25" />
-        </button>
-
-        <div className="px-5 pb-28 overflow-y-auto flex-1 overscroll-contain">
-          {/* Greeting */}
-          <div className="mb-4">
-            <p className="text-xs text-muted-foreground tracking-wide">
-              Hola{profile?.full_name ? `,` : ""}
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {profile?.full_name?.split(" ")[0] ?? "Bienvenido"}
-            </h1>
-          </div>
-
-          {/* Active request */}
-          {activeRequest && (
-            <button
-              onClick={() => nav(`/request/${activeRequest.id}`)}
-              className="w-full mb-4 p-4 rounded-2xl bg-warning-soft/60 border border-warning/30 text-left active:scale-[0.99] transition-smooth"
-            >
-              <div className="flex items-center justify-between mb-1">
-                <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-warning">
-                  En curso
-                </p>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-warning text-warning-foreground font-semibold">
-                  {REQUEST_STATUS_LABEL[activeRequest.status]}
-                </span>
-              </div>
-              <p className="font-semibold capitalize text-sm">
-                {activeRequest.service_type}
-              </p>
-              <p className="text-xs text-muted-foreground truncate">
-                {activeRequest.origin_address ?? "Tu ubicación"}
-              </p>
-            </button>
-          )}
-
-          {/* Detected location card */}
-          <div className="mb-4 p-4 rounded-2xl bg-background/70 backdrop-blur-md border border-border/50 flex items-start gap-3">
-            <div className="h-10 w-10 rounded-full bg-primary/10 grid place-items-center shrink-0">
-              <MapPin className="h-4 w-4 text-primary" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-muted-foreground">
-                Punto de asistencia
-              </p>
-              {searchMarker ? (
-                <p className="text-sm font-semibold truncate">Ubicación seleccionada</p>
-              ) : userAddress ? (
-                <p className="text-sm font-semibold truncate">{userAddress}</p>
-              ) : userCoords ? (
-                <p className="text-sm font-semibold">Tu ubicación actual</p>
-              ) : (
-                <p className="text-sm text-muted-foreground">Detectando ubicación…</p>
-              )}
-              {userCoords?.accuracy != null && !searchMarker && (
-                <p className="text-[11px] text-muted-foreground">
-                  Precisión ±{Math.round(userCoords.accuracy)} m
-                </p>
-              )}
-            </div>
-          </div>
-
-          {!hasAssistancePoint && (
-            <div className="mb-3 rounded-2xl border border-warning/30 bg-warning-soft/60 px-4 py-3 text-xs text-muted-foreground flex items-start gap-3">
-              <p className="flex-1">
-                No pudimos confirmar tu GPS todavía. Busca la ubicación del servicio arriba o reintenta el permiso.
-              </p>
-              <button
-                onClick={() => window.dispatchEvent(new Event("livemap:request-location"))}
-                aria-label="Reintentar ubicación"
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-card border border-border/60 px-3 py-1.5 text-[11px] font-semibold text-foreground active:scale-95 transition-smooth"
-              >
-                <Locate className="h-3.5 w-3.5" />
-                Reintentar ubicación
-              </button>
-            </div>
-          )}
-
-          {/* Emergency CTA */}
-          <button
-            onClick={requestAssistanceHere}
-            disabled={!hasAssistancePoint}
-            className="w-full bg-gradient-emergency text-emergency-foreground rounded-2xl p-4 flex items-center gap-3 shadow-emergency active:scale-[0.98] transition-smooth mb-5 disabled:opacity-60 disabled:shadow-none disabled:cursor-not-allowed"
-          >
-            <div className="h-11 w-11 rounded-full bg-white/20 grid place-items-center shrink-0">
-              <AlertTriangle className="h-5 w-5" strokeWidth={2.5} />
-            </div>
-            <div className="text-left flex-1">
-              <p className="text-[10px] uppercase tracking-[0.18em] opacity-90 font-semibold">
-                Emergencia
-              </p>
-              <p className="font-bold leading-tight">Solicitar Asistencia</p>
-            </div>
-          </button>
-
-          <h3 className="font-semibold text-sm mb-2 text-foreground/80">
-            Servicios
-          </h3>
-          <div className="grid grid-cols-2 gap-2.5">
-            {[
-              ...SERVICES.map((s) => ({
-                to: `/servicio/${s.type}`,
-                label: s.label,
-                icon: s.icon,
-                color: s.color,
-              })),
-              { to: "/vehiculos", label: "Mis Vehículos", icon: Car, color: "bg-[hsl(25_90%_55%)]" },
-              { to: "/historial", label: "Historial", icon: Clock, color: "bg-[hsl(220_10%_45%)]" },
-              { to: "/cobertura", label: "Cobertura", icon: MapPin, color: "bg-[hsl(340_82%_52%)]" },
-              { to: "/lealtad", label: "Lealtad", icon: Award, color: "bg-[hsl(260_55%_55%)]" },
-              { to: "/ayuda", label: "Ayuda", icon: HelpCircle, color: "bg-[hsl(210_85%_45%)]" },
-            ].map((s) => (
-              <button
-                key={s.label + s.to}
-                onClick={() => nav(s.to)}
-                className="flex items-center gap-2.5 bg-background/60 backdrop-blur-md rounded-full pl-1 pr-3 py-1 border border-border/40 active:scale-[0.98] transition-smooth text-left"
-              >
-                <div
-                  className={`h-9 w-9 rounded-full grid place-items-center shrink-0 ${s.color}`}
-                >
-                  <s.icon className="h-4 w-4 text-white" strokeWidth={2.2} />
-                </div>
-                <span className="font-semibold text-xs text-foreground leading-tight">
-                  {s.label}
-                </span>
-              </button>
-            ))}
-          </div>
+        {/* Floating search on map */}
+        <div className={cn("absolute top-5 left-5 z-40", isDesktop ? "w-[460px]" : "w-[360px]")}>
+          <MapSearch
+            proximity={userCoords}
+            onSelect={handleSelectLocation}
+            onProfileClick={() => nav("/perfil")}
+            ProfileIcon={User}
+            placeholder="Buscar ubicación del servicio"
+          />
         </div>
-      </div>
 
-      <BottomNav />
+        {/* Recenter FAB */}
+        <button
+          onClick={recenter}
+          aria-label="Mi ubicación"
+          className="absolute right-6 bottom-6 z-30 h-14 w-14 rounded-full bg-card/95 backdrop-blur-xl border border-border/60 shadow-elevated grid place-items-center hover:scale-105 active:scale-95 transition-smooth"
+        >
+          <Locate className="h-5 w-5 text-foreground" />
+        </button>
+      </main>
     </div>
   );
 }
