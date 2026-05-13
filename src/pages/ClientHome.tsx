@@ -6,6 +6,7 @@ import { BottomNav } from "@/components/BottomNav";
 import { LiveMap, MapMarker } from "@/components/LiveMap";
 import { MapSearch, SearchResult } from "@/components/MapSearch";
 import { PageMeta } from "@/components/PageMeta";
+import { Logo } from "@/components/Logo";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
 import { useLayout } from "@/hooks/use-breakpoint";
 import { useSheetGesture } from "@/hooks/use-sheet-gesture";
