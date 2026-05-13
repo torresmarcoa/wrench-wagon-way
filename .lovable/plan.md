@@ -1,41 +1,79 @@
-# Ubicación inteligente en /request/new
+## Plan: Chat de Ayuda en vivo (cliente ↔ soporte humano)
 
-## Objetivo
-En la pantalla de nueva solicitud (especialmente en modo SOS) prellenar automáticamente la dirección de origen con la ubicación GPS detectada, y reemplazar el `<Input>` plano por un buscador con autocompletado tipo Google Maps usando Mapbox.
+Construir un chat en tiempo real dentro de la app, donde el usuario abre una conversación de soporte desde el botón "Chat Ayuda" de `/emergencia`, y un agente con rol `admin` la responde desde un panel interno. Usa la base de datos y Realtime que ya tenemos (sin servicios externos).
 
-## Cambios
+### 1. Base de datos (nueva migración)
 
-### 1. `src/lib/mapbox.ts` (helper)
-Añadir `reverseGeocode(lat, lng)`: llama a Mapbox Geocoding (`mapbox.places`) con coordenadas y devuelve el `place_name` más cercano. Maneja errores silenciosamente (devuelve `null`).
+Dos tablas nuevas:
 
-### 2. `src/pages/NewRequest.tsx`
-- Al obtener `coords` del GPS, disparar `reverseGeocode` y, si `address` está vacío, prellenarlo con el resultado. Para SOS, prellenar siempre.
-- Reemplazar el `<Input placeholder=...>` actual de "Tu ubicación" por el componente `<MapSearch>` ya existente:
-  - `proximity={coords}` para sesgar resultados a la zona del usuario.
-  - `placeholder="Confirma o ajusta tu ubicación"`.
-  - `onSelect`: actualiza `address` con `primary + secondary` y sobrescribe `coords` con `{lat, lng}` de la sugerencia.
-  - Mostrar el valor actual (la dirección detectada) dentro del buscador como texto inicial editable.
-- Añadir un pequeño badge "📍 Ubicación detectada por GPS" debajo cuando el address provenga del reverse-geocode (no de selección manual).
-- Botón "Usar mi ubicación actual" (icono crosshair) al lado del buscador para re-detectar GPS si el usuario lo cambió.
+- `support_conversations`
+  - `client_id` (uuid, dueño de la conversación)
+  - `status` ('open' | 'closed')
+  - `subject` (texto corto opcional, ej. "SOS")
+  - `last_message_at`, `created_at`
 
-### 3. Ajustes UX SOS
-- En modo SOS, mostrar la ubicación detectada en grande dentro del banner rojo: "Enviaremos al librador a: **<dirección>**". Esto refuerza confianza antes del despacho.
-- Si el GPS aún no responde y es SOS, deshabilitar el CTA con mensaje "Obteniendo tu ubicación…" en lugar de fallar al confirmar.
+- `support_messages`
+  - `conversation_id` (fk a support_conversations)
+  - `sender_id` (uuid)
+  - `sender_role` ('client' | 'agent' | 'system')
+  - `body` (texto)
+  - `read_by_client_at`, `read_by_agent_at`, `created_at`
 
-## Detalles técnicos
+RLS:
+- Cliente: ve y escribe solo en sus propias conversaciones/mensajes.
+- Admin (`has_role(auth.uid(),'admin')`): ve y escribe en todas.
+- Realtime habilitado en ambas tablas (`ALTER PUBLICATION supabase_realtime ADD TABLE ...`).
 
-```text
-Antes:
-[ Input: placeholder "Obteniendo GPS..." ]   ← usuario escribe a mano
+Índices: `(client_id, status)`, `(conversation_id, created_at)`.
 
-Después:
-┌──────────────────────────────────────────────────┐
-│ 🔍 Av. Juárez 123, Centro, CDMX            [⊕]  │ ← MapSearch con sugerencias
-└──────────────────────────────────────────────────┘
-   📍 Detectada por GPS · toca para cambiar
-```
+### 2. Pantalla cliente: `/ayuda`
 
-## Fuera de alcance
-- No tocar Mapbox token ni configuración de mapa.
-- No cambiar el flujo de submit ni el cooldown SOS (ya implementados).
-- No añadir mapa visual de selección dentro de NewRequest (solo el buscador con sugerencias).
+Nueva ruta `/ayuda` (`src/pages/SupportChat.tsx`):
+- Al entrar, busca o crea una conversación abierta del usuario.
+- Lista de mensajes (burbujas estilo iMessage, agente a la izquierda, cliente a la derecha).
+- Input fijo abajo con `Textarea` + botón enviar.
+- Suscripción Realtime a `support_messages` filtrada por `conversation_id`.
+- Indicador "Soporte está en línea" (heurística: hay admin con sesión activa o estado simple).
+- Mensaje de sistema inicial: "Hola, un agente te atenderá en breve. Promedio < 8 min."
+
+Conectar el botón **"Chat Ayuda"** de `/emergencia` para que navegue a `/ayuda`.
+
+### 3. Panel agente: `/admin/soporte`
+
+Nueva ruta protegida por rol admin (`src/pages/AdminSupport.tsx`):
+- Sidebar con conversaciones abiertas (orden por `last_message_at`).
+- Vista de detalle con los mismos componentes de mensajería.
+- Botón "Cerrar conversación".
+- Realtime para que entren conversaciones y mensajes nuevos sin recargar.
+
+Acceso desde `AdminDashboard` con un enlace nuevo "Soporte en vivo".
+
+### 4. Notificaciones
+
+- Insertar en `notifications` cuando un agente responde y el cliente no está en `/ayuda` (badge en el icono de Perfil/Chat).
+- Toast con `sonner` si llega un mensaje nuevo estando en otra ruta.
+
+### 5. Detalles UX
+
+- Auto-scroll al final al recibir mensajes.
+- Estado vacío amable cuando aún no hay agente.
+- Botón "Llamar 911" siempre visible en la cabecera del chat por seguridad.
+- Soporte para modo oscuro (usa tokens semánticos existentes).
+
+### 6. Archivos afectados
+
+Nuevos:
+- `supabase/migrations/<timestamp>_support_chat.sql`
+- `src/pages/SupportChat.tsx`
+- `src/pages/AdminSupport.tsx`
+- `src/lib/support.ts` (helpers: `getOrCreateConversation`, `sendMessage`, `subscribeMessages`)
+
+Editados:
+- `src/App.tsx` (rutas `/ayuda` y `/admin/soporte`)
+- `src/pages/Emergency.tsx` (botón Chat Ayuda → `/ayuda`)
+- `src/pages/AdminDashboard.tsx` (link al panel de soporte)
+
+### Notas
+
+- No requiere API keys externas ni costos extra.
+- Si en el futuro no hay agentes disponibles, podemos añadir un fallback con IA (Lovable AI) que responda mientras llega un humano — fácil de injertar después porque la estructura ya queda lista.
