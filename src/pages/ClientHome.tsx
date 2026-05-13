@@ -300,7 +300,7 @@ export default function ClientHome() {
 
   // ============== BOTTOM-SHEET LAYOUT (mobile + tablet portrait) ==============
   if (useBottomSheet) {
-    const sheetHeight = sheetExpanded ? expandedHeight : collapsedHeight;
+    const sheetHeight = collapsedHeight; // floating row sits above collapsed snap; fades on expand.
     const quickActions = [
       {
         id: "share",
