@@ -10,8 +10,9 @@ import { Loader2, Send, Phone, ShieldCheck, Paperclip, X as XIcon } from "lucide
 import {
   fetchMessages,
   getOrCreateConversation,
+  markConversationRead,
   sendMessage,
-  subscribeToConversation,
+  subscribeRich,
   uploadSupportPhoto,
   type SupportConversation,
   type SupportMessage,
