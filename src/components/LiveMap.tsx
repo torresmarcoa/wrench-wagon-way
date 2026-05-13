@@ -42,6 +42,8 @@ export function LiveMap({
   markers = [],
   followUser = true,
   onUserLocation,
+  onAddressResolved,
+  onPermissionChange,
   routeCoords,
   showRecenter = true,
 }: LiveMapProps) {
@@ -50,6 +52,10 @@ export function LiveMap({
   const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const markerRefs = useRef<Record<string, mapboxgl.Marker>>({});
   const [userCoords, setUserCoords] = useState<{ lng: number; lat: number } | null>(null);
+  const accuracyRef = useRef<number | null>(null);
+  const reverseGeocodedRef = useRef(false);
+  const [permission, setPermission] = useState<"prompt" | "granted" | "denied" | "unknown">("prompt");
+  const [locating, setLocating] = useState(true);
   const initialCenteredRef = useRef(false);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
