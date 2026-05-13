@@ -129,13 +129,36 @@ export function EvidenceCard({
           )}
         </div>
         {onDelete && (
-          <button
-            onClick={() => onDelete(item)}
-            aria-label="Eliminar"
-            className="h-9 w-9 rounded-full grid place-items-center text-muted-foreground hover:bg-destructive/10 hover:text-destructive shrink-0"
-          >
-            ×
-          </button>
+          isLocked ? (
+            <div
+              title="No se puede eliminar: ya está vinculada a una solicitud enviada."
+              className="h-9 px-2 rounded-full inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground bg-muted/60 shrink-0"
+            >
+              <Lock className="h-3.5 w-3.5" /> Bloqueada
+            </div>
+          ) : (
+            <ConfirmDialog
+              title="¿Eliminar esta evidencia?"
+              description={
+                <>
+                  Vas a eliminar permanentemente esta {item.kind === "photo" ? "foto" : item.kind === "video" ? "video" : "nota de voz"} subida el{" "}
+                  <span className="font-semibold">{fmtDate(item.created_at)}</span>. No se puede recuperar.
+                </>
+              }
+              confirmLabel="Sí, eliminar"
+              destructive
+              requireText={requireTextToDelete}
+              onConfirm={() => onDelete(item)}
+              trigger={
+                <button
+                  aria-label="Eliminar evidencia"
+                  className="h-9 w-9 rounded-full grid place-items-center text-muted-foreground hover:bg-destructive/10 hover:text-destructive shrink-0"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              }
+            />
+          )
         )}
       </div>
       {item.kind === "audio" && item.signedUrl && (
