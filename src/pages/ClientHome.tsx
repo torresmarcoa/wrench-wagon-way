@@ -29,10 +29,17 @@ export default function ClientHome() {
   const [searchMarker, setSearchMarker] = useState<MapMarker | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number] | undefined>(undefined);
   const [mapZoom, setMapZoom] = useState<number>(14);
+  const hasAssistancePoint = Boolean(searchMarker || userCoords);
 
   const handleSelectLocation = (r: SearchResult) => {
     setSearchMarker({ id: "search", lng: r.lng, lat: r.lat, color: "hsl(var(--primary))" });
     setMapCenter([r.lng, r.lat]);
+    setMapZoom(16);
+  };
+
+  const handleManualMapLocation = ({ lng, lat }: { lng: number; lat: number }) => {
+    setSearchMarker({ id: "manual", lng, lat, color: "hsl(var(--primary))", label: "•" });
+    setMapCenter([lng, lat]);
     setMapZoom(16);
   };
 
@@ -99,6 +106,7 @@ export default function ClientHome() {
           markers={searchMarker ? [searchMarker] : []}
           onUserLocation={setUserCoords}
           onAddressResolved={setUserAddress}
+          onManualLocationSelect={handleManualMapLocation}
         />
       </div>
 
@@ -206,10 +214,17 @@ export default function ClientHome() {
             </div>
           </div>
 
+          {!hasAssistancePoint && (
+            <div className="mb-3 rounded-2xl border border-warning/30 bg-warning-soft/60 px-4 py-3 text-xs text-muted-foreground">
+              No pudimos confirmar tu GPS todavía. Busca la ubicación del servicio arriba para continuar manualmente.
+            </div>
+          )}
+
           {/* Emergency CTA */}
           <button
             onClick={requestAssistanceHere}
-            className="w-full bg-gradient-emergency text-emergency-foreground rounded-2xl p-4 flex items-center gap-3 shadow-emergency active:scale-[0.98] transition-smooth mb-5"
+            disabled={!hasAssistancePoint}
+            className="w-full bg-gradient-emergency text-emergency-foreground rounded-2xl p-4 flex items-center gap-3 shadow-emergency active:scale-[0.98] transition-smooth mb-5 disabled:opacity-60 disabled:shadow-none disabled:cursor-not-allowed"
           >
             <div className="h-11 w-11 rounded-full bg-white/20 grid place-items-center shrink-0">
               <AlertTriangle className="h-5 w-5" strokeWidth={2.5} />
