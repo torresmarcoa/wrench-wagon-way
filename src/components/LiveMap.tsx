@@ -578,22 +578,41 @@ export function LiveMap({
       setLocating(true);
       setGeoError(null);
 
+      // iOS Safari can silently never resolve getCurrentPosition if Location
+      // Services are off system-wide or the user dismisses the prompt. Add a
+      // soft watchdog longer than LOCATION_OPTIONS.timeout so we can show a
+      // clear state instead of staying in "Detectando ubicación…" forever.
+      const silentWatchdog = window.setTimeout(() => {
+        if (!mounted || reqId !== currentRequestId || latestFixRef.current) return;
+        const ios = isIOS();
+        fail({
+          kind: "timeout",
+          title: ios ? "Sin respuesta de Safari" : "El navegador no respondió",
+          detail: ios
+            ? "iOS no entregó ubicación. Verifica Ajustes > Privacidad > Servicios de localización (activos) y Ajustes > Safari > Ubicación = Permitir, luego reintenta."
+            : "El navegador no devolvió tu ubicación. Reintenta o selecciona la ubicación manualmente.",
+        });
+      }, (LOCATION_OPTIONS.timeout ?? 15000) + 3000);
+
       try {
         navigator.geolocation.getCurrentPosition(
           (pos) => {
+            window.clearTimeout(silentWatchdog);
             if (!mounted || reqId !== currentRequestId) return;
             handlePosition(pos, true);
             startWatch();
           },
           (err) => {
+            window.clearTimeout(silentWatchdog);
             if (!mounted || reqId !== currentRequestId) return;
             const info = getGeoErrorInfo(err);
             fail(info, err);
-            if (info.kind !== "denied") startWatch();
+            if (info.kind !== "denied" && info.kind !== "insecure") startWatch();
           },
           LOCATION_OPTIONS
         );
       } catch (e) {
+        window.clearTimeout(silentWatchdog);
         fail(getGeoErrorInfo(e), e);
       }
     };
