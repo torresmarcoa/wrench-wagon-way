@@ -27,6 +27,16 @@ export default function RequestDetail() {
     return () => { supabase.removeChannel(ch); };
   }, [id]);
 
+  useEffect(() => {
+    if (!req?.provider_id) return;
+    const ch = supabase.channel(`prov-${req.provider_id}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "providers", filter: `id=eq.${req.provider_id}` }, (payload) => {
+        setProvider((prev: any) => prev ? { ...prev, ...payload.new } : prev);
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [req?.provider_id]);
+
   async function load() {
     const { data } = await supabase.from("service_requests").select("*").eq("id", id!).maybeSingle();
     setReq(data);
