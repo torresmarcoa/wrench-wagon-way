@@ -56,6 +56,23 @@ export default {
         accent: {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
+          electric: "hsl(var(--accent-electric))",
+          "electric-foreground": "hsl(var(--accent-electric-foreground))",
+          "electric-soft": "hsl(var(--accent-electric-soft))",
+        },
+        svc: {
+          emergency: "hsl(var(--svc-emergency))",
+          towing: "hsl(var(--svc-towing))",
+          mechanic: "hsl(var(--svc-mechanic))",
+          fuel: "hsl(var(--svc-fuel))",
+          medical: "hsl(var(--svc-medical))",
+          safety: "hsl(var(--svc-safety))",
+          locksmith: "hsl(var(--svc-locksmith))",
+          shop: "hsl(var(--svc-shop))",
+          history: "hsl(var(--svc-history))",
+          coverage: "hsl(var(--svc-coverage))",
+          loyalty: "hsl(var(--svc-loyalty))",
+          help: "hsl(var(--svc-help))",
         },
         popover: {
           DEFAULT: "hsl(var(--popover))",
