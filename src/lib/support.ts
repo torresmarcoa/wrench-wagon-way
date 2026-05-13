@@ -19,7 +19,9 @@ export type SupportMessage = {
   conversation_id: string;
   sender_id: string | null;
   sender_role: "client" | "agent" | "system";
-  body: string;
+  body: string | null;
+  attachment_url: string | null;
+  attachment_type: string | null;
   created_at: string;
 };
 
@@ -72,16 +74,38 @@ export async function sendMessage(
   senderId: string,
   body: string,
   role: "client" | "agent" = "client",
+  attachment?: { url: string; type: string } | null,
 ) {
   const trimmed = body.trim();
-  if (!trimmed) return;
+  if (!trimmed && !attachment) return;
   const { error } = await supabase.from("support_messages").insert({
     conversation_id: conversationId,
     sender_id: senderId,
     sender_role: role,
-    body: trimmed,
+    body: trimmed || null,
+    attachment_url: attachment?.url ?? null,
+    attachment_type: attachment?.type ?? null,
   });
   if (error) throw error;
+}
+
+/** Upload a photo to the private support-attachments bucket and return a signed URL. */
+export async function uploadSupportPhoto(
+  userId: string,
+  conversationId: string,
+  file: File,
+): Promise<{ url: string; type: string }> {
+  const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+  const path = `${userId}/${conversationId}/${Date.now()}.${ext}`;
+  const { error: upErr } = await supabase.storage
+    .from("support-attachments")
+    .upload(path, file, { contentType: file.type, upsert: false });
+  if (upErr) throw upErr;
+  const { data, error: signErr } = await supabase.storage
+    .from("support-attachments")
+    .createSignedUrl(path, 60 * 60 * 24 * 7); // 7 days
+  if (signErr || !data) throw signErr ?? new Error("No se pudo firmar la URL");
+  return { url: data.signedUrl, type: file.type || "image/jpeg" };
 }
 
 export function subscribeToConversation(
