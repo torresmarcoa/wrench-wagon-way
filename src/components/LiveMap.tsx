@@ -305,7 +305,13 @@ export function LiveMap({
   }
 
   function retryLocation() {
-    locationRequestRef.current?.();
+    setGeoError(null);
+    setLocating(true);
+    if (locationRequestRef.current) {
+      locationRequestRef.current();
+    } else {
+      window.dispatchEvent(new Event("livemap:request-location"));
+    }
   }
 
   useEffect(() => {
@@ -729,7 +735,10 @@ export function LiveMap({
             <p className="text-xs text-muted-foreground">{geoError.detail}</p>
             <p className="mt-1 text-[11px] text-muted-foreground">También puedes buscar o seleccionar una ubicación manualmente.</p>
           </div>
-          <Button size="sm" variant="secondary" onClick={retryLocation}>Reintentar</Button>
+          <Button size="sm" variant="secondary" onClick={retryLocation} aria-label="Reintentar ubicación" className="gap-1.5 shrink-0">
+            <Locate className="h-3.5 w-3.5" />
+            Reintentar ubicación
+          </Button>
         </div>
       )}
 

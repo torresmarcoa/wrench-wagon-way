@@ -215,8 +215,18 @@ export default function ClientHome() {
           </div>
 
           {!hasAssistancePoint && (
-            <div className="mb-3 rounded-2xl border border-warning/30 bg-warning-soft/60 px-4 py-3 text-xs text-muted-foreground">
-              No pudimos confirmar tu GPS todavía. Busca la ubicación del servicio arriba para continuar manualmente.
+            <div className="mb-3 rounded-2xl border border-warning/30 bg-warning-soft/60 px-4 py-3 text-xs text-muted-foreground flex items-start gap-3">
+              <p className="flex-1">
+                No pudimos confirmar tu GPS todavía. Busca la ubicación del servicio arriba o reintenta el permiso.
+              </p>
+              <button
+                onClick={() => window.dispatchEvent(new Event("livemap:request-location"))}
+                aria-label="Reintentar ubicación"
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-card border border-border/60 px-3 py-1.5 text-[11px] font-semibold text-foreground active:scale-95 transition-smooth"
+              >
+                <Locate className="h-3.5 w-3.5" />
+                Reintentar ubicación
+              </button>
             </div>
           )}
 
