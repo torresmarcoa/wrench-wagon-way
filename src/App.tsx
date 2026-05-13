@@ -22,6 +22,7 @@ const Profile = lazy(() => import("./pages/Profile"));
 const PersonalInfo = lazy(() => import("./pages/PersonalInfo"));
 const Vehicles = lazy(() => import("./pages/Vehicles"));
 const History = lazy(() => import("./pages/History"));
+const EvidenceHistory = lazy(() => import("./pages/EvidenceHistory"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Coverage = lazy(() => import("./pages/Coverage"));
