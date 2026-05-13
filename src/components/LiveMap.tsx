@@ -171,36 +171,147 @@ export function LiveMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
-  // geolocation
+  // geolocation: permission + live tracking + reverse-geocode
   useEffect(() => {
-    if (!followUser || !navigator.geolocation) return;
+    if (!followUser || !navigator.geolocation) {
+      setLocating(false);
+      return;
+    }
+
+    // probe permission state if available
+    const perms = (navigator as any).permissions;
+    if (perms?.query) {
+      perms
+        .query({ name: "geolocation" as PermissionName })
+        .then((status: PermissionStatus) => {
+          const s = status.state as "prompt" | "granted" | "denied";
+          setPermission(s);
+          onPermissionChange?.(s);
+          status.onchange = () => {
+            const ns = status.state as "prompt" | "granted" | "denied";
+            setPermission(ns);
+            onPermissionChange?.(ns);
+          };
+        })
+        .catch(() => setPermission("unknown"));
+    }
+
+    const updateAccuracyCircle = (c: { lng: number; lat: number }, accuracyMeters: number) => {
+      const map = mapRef.current;
+      if (!map || !map.isStyleLoaded()) return;
+      const metersPerPixel =
+        (40075016.686 * Math.cos((c.lat * Math.PI) / 180)) /
+        Math.pow(2, map.getZoom() + 8);
+      const radiusPx = Math.max(4, accuracyMeters / metersPerPixel);
+      const data: GeoJSON.Feature = {
+        type: "Feature",
+        properties: {},
+        geometry: { type: "Point", coordinates: [c.lng, c.lat] },
+      };
+      const src = map.getSource("user-accuracy") as mapboxgl.GeoJSONSource | undefined;
+      if (src) {
+        src.setData(data as any);
+        if (map.getLayer("user-accuracy")) {
+          map.setPaintProperty("user-accuracy", "circle-radius", radiusPx);
+        }
+      } else {
+        map.addSource("user-accuracy", { type: "geojson", data: data as any });
+        map.addLayer({
+          id: "user-accuracy",
+          type: "circle",
+          source: "user-accuracy",
+          paint: {
+            "circle-radius": radiusPx,
+            "circle-color": "hsl(220, 90%, 56%)",
+            "circle-opacity": 0.12,
+            "circle-stroke-color": "hsl(220, 90%, 56%)",
+            "circle-stroke-opacity": 0.35,
+            "circle-stroke-width": 1,
+          },
+        });
+      }
+    };
+
+    const onZoom = () => {
+      if (userCoords && accuracyRef.current) {
+        updateAccuracyCircle(userCoords, accuracyRef.current);
+      }
+    };
+    const map0 = mapRef.current;
+    map0?.on("zoom", onZoom);
+
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         const c = { lng: pos.coords.longitude, lat: pos.coords.latitude };
+        const acc = pos.coords.accuracy ?? 0;
+        accuracyRef.current = acc;
         setUserCoords(c);
-        onUserLocation?.(c);
+        setLocating(false);
+        setPermission("granted");
+        onPermissionChange?.("granted");
+        onUserLocation?.({ ...c, accuracy: acc });
+
         const map = mapRef.current;
         if (!map) return;
+
+        // pulsing user marker
         if (!userMarkerRef.current) {
           const el = document.createElement("div");
-          el.className =
-            "h-4 w-4 rounded-full bg-primary ring-4 ring-primary/30 shadow-lg";
+          el.className = "relative h-4 w-4";
+          el.innerHTML = `
+            <span class="absolute inset-0 rounded-full bg-primary/40 animate-ping"></span>
+            <span class="absolute inset-0 rounded-full bg-primary ring-4 ring-background/80 shadow-lg"></span>
+          `;
           userMarkerRef.current = new mapboxgl.Marker({ element: el })
             .setLngLat([c.lng, c.lat])
             .addTo(map);
         } else {
           userMarkerRef.current.setLngLat([c.lng, c.lat]);
         }
+
+        if (map.isStyleLoaded()) updateAccuracyCircle(c, acc);
+        else map.once("style.load", () => updateAccuracyCircle(c, acc));
+
         if (!initialCenteredRef.current && !center) {
-          map.flyTo({ center: [c.lng, c.lat], zoom: 15, essential: true });
+          map.flyTo({
+            center: [c.lng, c.lat],
+            zoom: 16,
+            essential: true,
+            speed: 1.2,
+            curve: 1.42,
+          });
           initialCenteredRef.current = true;
         }
+
+        // reverse geocode once
+        if (!reverseGeocodedRef.current && onAddressResolved) {
+          reverseGeocodedRef.current = true;
+          const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${c.lng},${c.lat}.json?access_token=${MAPBOX_TOKEN}&language=es&limit=1`;
+          fetch(url)
+            .then((r) => r.json())
+            .then((j) => {
+              const f = j?.features?.[0];
+              if (f?.place_name) onAddressResolved(f.place_name);
+            })
+            .catch((e) => console.warn("[LiveMap] reverse geocode failed", e));
+        }
       },
-      (err) => console.warn("geolocation", err),
+      (err) => {
+        console.warn("geolocation", err);
+        setLocating(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          setPermission("denied");
+          onPermissionChange?.("denied");
+        }
+      },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
     );
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, [followUser, center, onUserLocation]);
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+      map0?.off("zoom", onZoom);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [followUser, center, attempt]);
 
   // markers
   useEffect(() => {
