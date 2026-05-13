@@ -20,6 +20,7 @@ import {
 } from "@/lib/librador";
 import { quote } from "@/lib/services";
 import { PageMeta } from "@/components/PageMeta";
+import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { cn } from "@/lib/utils";
 
 const TOTAL_STEPS = 6;
