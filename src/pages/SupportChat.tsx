@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { PageMeta } from "@/components/PageMeta";
 import { toast } from "sonner";
-import { Loader2, Send, Phone, ShieldCheck, Paperclip, X as XIcon } from "lucide-react";
+import { Loader2, Send, Phone, ShieldCheck, Paperclip, X as XIcon, CheckCheck } from "lucide-react";
 import {
   fetchMessages,
   getOrCreateConversation,
+  markConversationRead,
   sendMessage,
-  subscribeToConversation,
+  subscribeRich,
   uploadSupportPhoto,
   type SupportConversation,
   type SupportMessage,
@@ -59,14 +60,49 @@ export default function SupportChat() {
     };
   }, [user, loading]);
 
-  // Realtime subscription.
+  // Realtime subscription (mensajes + typing del agente).
+  const sendTypingRef = useRef<((role: "client" | "agent", typing: boolean) => void) | null>(null);
+  const [agentTyping, setAgentTyping] = useState(false);
+  const agentTypingTimerRef = useRef<number | null>(null);
+  const typingEmitTimerRef = useRef<number | null>(null);
+
   useEffect(() => {
     if (!conv) return;
-    const unsub = subscribeToConversation(conv.id, (m) => {
-      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+    const sub = subscribeRich(conv.id, {
+      onMessage: (m) => {
+        setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+        if (m.sender_role === "agent") {
+          void markConversationRead(conv.id, "client");
+        }
+      },
+      onMessageUpdate: (m) => {
+        setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, ...m } : x)));
+      },
+      onTyping: (who, typing) => {
+        if (who !== "agent") return;
+        setAgentTyping(typing);
+        if (agentTypingTimerRef.current) window.clearTimeout(agentTypingTimerRef.current);
+        if (typing) {
+          agentTypingTimerRef.current = window.setTimeout(() => setAgentTyping(false), 4000);
+        }
+      },
     });
-    return unsub;
+    sendTypingRef.current = sub.sendTyping;
+    void markConversationRead(conv.id, "client");
+    return () => {
+      sub.unsubscribe();
+      sendTypingRef.current = null;
+    };
   }, [conv?.id]);
+
+  const emitTyping = useCallback(() => {
+    if (!sendTypingRef.current) return;
+    sendTypingRef.current("client", true);
+    if (typingEmitTimerRef.current) window.clearTimeout(typingEmitTimerRef.current);
+    typingEmitTimerRef.current = window.setTimeout(() => {
+      sendTypingRef.current?.("client", false);
+    }, 1500);
+  }, []);
 
   // Auto-scroll on new messages.
   useEffect(() => {
@@ -91,6 +127,10 @@ export default function SupportChat() {
   }, [conv, user, draft]);
 
   const groupedMessages = useMemo(() => messages, [messages]);
+  const lastClientMsg = useMemo(
+    () => [...messages].reverse().find((m) => m.sender_role === "client"),
+    [messages],
+  );
 
   if (!loading && !user) return <Navigate to="/auth" replace />;
 
@@ -164,19 +204,36 @@ export default function SupportChat() {
                           : "bg-card border border-border/60 text-foreground rounded-bl-md",
                       )}
                     >
-                      <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                      {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                      {m.attachment_url && (
+                        <a href={m.attachment_url} target="_blank" rel="noreferrer">
+                          <img src={m.attachment_url} alt="Adjunto" className="mt-1 max-h-56 rounded-lg object-cover" />
+                        </a>
+                      )}
                       <p
                         className={cn(
-                          "text-[10px] mt-1 tabular-nums",
-                          mine ? "text-accent-electric-foreground/70" : "text-muted-foreground",
+                          "text-[10px] mt-1 tabular-nums flex items-center gap-1",
+                          mine ? "text-accent-electric-foreground/70 justify-end" : "text-muted-foreground",
                         )}
                       >
                         {formatTime(m.created_at)}
+                        {mine && lastClientMsg?.id === m.id && (
+                          <CheckCheck className={cn("h-3 w-3", m.read_by_agent_at ? "opacity-100" : "opacity-50")} />
+                        )}
                       </p>
                     </div>
                   </div>
                 );
               })
+            )}
+            {agentTyping && (
+              <div className="flex justify-start">
+                <div className="bg-card border border-border/60 rounded-2xl rounded-bl-md px-3.5 py-2.5 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: "0ms" }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: "150ms" }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: "300ms" }} />
+                </div>
+              </div>
             )}
           </div>
         </div>
@@ -186,7 +243,7 @@ export default function SupportChat() {
           <div className="container max-w-2xl py-3 flex items-end gap-2">
             <Textarea
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => { setDraft(e.target.value); emitTyping(); }}
               placeholder="Escribe tu mensaje…"
               rows={1}
               onKeyDown={(e) => {
