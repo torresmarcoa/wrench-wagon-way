@@ -74,29 +74,54 @@ function isSecureGeolocationContext() {
   return window.isSecureContext || isLocalhost(window.location.hostname);
 }
 
+function isIOS() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  // iPad on iPadOS 13+ reports MacIntel + touch
+  const iPadOS =
+    navigator.platform === "MacIntel" &&
+    typeof (navigator as Navigator & { maxTouchPoints?: number }).maxTouchPoints === "number" &&
+    ((navigator as Navigator & { maxTouchPoints?: number }).maxTouchPoints ?? 0) > 1;
+  return /iPad|iPhone|iPod/.test(ua) || iPadOS;
+}
+
+function isIOSSafari() {
+  if (!isIOS()) return false;
+  const ua = navigator.userAgent || "";
+  // Exclude in-app browsers (CriOS, FxiOS, EdgiOS) which behave differently
+  return /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|GSA/.test(ua);
+}
+
 function getGeoErrorInfo(error: unknown): GeoErrorInfo {
   const code = typeof error === "object" && error && "code" in error ? Number((error as { code?: number }).code) : 0;
   const message = typeof error === "object" && error && "message" in error ? String((error as { message?: string }).message ?? "") : "";
+  const ios = isIOS();
 
   if (code === 1) {
     return {
       kind: "denied",
       title: "Activa tu ubicación",
-      detail: "Location access is required to request roadside assistance.",
+      detail: ios
+        ? "Permiso bloqueado en Safari. Ve a Ajustes > Safari > Ubicación, o Ajustes > Privacidad > Servicios de localización > Safari y selecciona “Permitir”."
+        : "Permiso de ubicación denegado. Habilita la ubicación para este sitio en los ajustes del navegador.",
     };
   }
   if (code === 2) {
     return {
       kind: "unavailable",
       title: "GPS no disponible",
-      detail: "No pudimos leer tu señal GPS. Revisa ubicación, señal o permisos del navegador.",
+      detail: ios
+        ? "Servicios de localización podrían estar desactivados. Activa Ajustes > Privacidad > Servicios de localización y vuelve a intentar."
+        : "No pudimos leer tu señal GPS. Verifica que la ubicación del sistema esté activa y haya señal.",
     };
   }
   if (code === 3) {
     return {
       kind: "timeout",
       title: "La ubicación tardó demasiado",
-      detail: "Intenta de nuevo en un lugar con mejor señal o activa la ubicación precisa.",
+      detail: ios
+        ? "Safari no respondió a tiempo. Sal y reabre la pestaña, o muévete a un lugar con mejor señal y reintenta."
+        : "Intenta de nuevo en un lugar con mejor señal o activa la ubicación precisa.",
     };
   }
   return {
@@ -481,10 +506,13 @@ export function LiveMap({
     }
 
     if (!isSecureGeolocationContext()) {
+      const ios = isIOS();
       fail({
         kind: "insecure",
-        title: "Geolocation requires HTTPS.",
-        detail: "Abre la app en HTTPS o localhost para permitir la detección de ubicación.",
+        title: ios ? "Safari requiere HTTPS para GPS" : "Geolocation requires HTTPS",
+        detail: ios
+          ? "Safari de iOS solo entrega ubicación en sitios HTTPS. Abre la app en su dominio HTTPS (no http://) o usa localhost."
+          : "Abre la app en HTTPS o localhost para permitir la detección de ubicación.",
       });
       locationRequestRef.current = null;
       return;
@@ -550,22 +578,41 @@ export function LiveMap({
       setLocating(true);
       setGeoError(null);
 
+      // iOS Safari can silently never resolve getCurrentPosition if Location
+      // Services are off system-wide or the user dismisses the prompt. Add a
+      // soft watchdog longer than LOCATION_OPTIONS.timeout so we can show a
+      // clear state instead of staying in "Detectando ubicación…" forever.
+      const silentWatchdog = window.setTimeout(() => {
+        if (!mounted || reqId !== currentRequestId || latestFixRef.current) return;
+        const ios = isIOS();
+        fail({
+          kind: "timeout",
+          title: ios ? "Sin respuesta de Safari" : "El navegador no respondió",
+          detail: ios
+            ? "iOS no entregó ubicación. Verifica Ajustes > Privacidad > Servicios de localización (activos) y Ajustes > Safari > Ubicación = Permitir, luego reintenta."
+            : "El navegador no devolvió tu ubicación. Reintenta o selecciona la ubicación manualmente.",
+        });
+      }, (LOCATION_OPTIONS.timeout ?? 15000) + 3000);
+
       try {
         navigator.geolocation.getCurrentPosition(
           (pos) => {
+            window.clearTimeout(silentWatchdog);
             if (!mounted || reqId !== currentRequestId) return;
             handlePosition(pos, true);
             startWatch();
           },
           (err) => {
+            window.clearTimeout(silentWatchdog);
             if (!mounted || reqId !== currentRequestId) return;
             const info = getGeoErrorInfo(err);
             fail(info, err);
-            if (info.kind !== "denied") startWatch();
+            if (info.kind !== "denied" && info.kind !== "insecure") startWatch();
           },
           LOCATION_OPTIONS
         );
       } catch (e) {
+        window.clearTimeout(silentWatchdog);
         fail(getGeoErrorInfo(e), e);
       }
     };
@@ -760,12 +807,14 @@ export function LiveMap({
           <div>lat: {userCoords ? userCoords.lat.toFixed(6) : "—"}</div>
           <div>lng: {userCoords ? userCoords.lng.toFixed(6) : "—"}</div>
           <div>accuracy: {userCoords?.accuracy != null ? `±${Math.round(userCoords.accuracy)}m` : "—"}</div>
+          <div>fix ts: {userCoords?.timestamp ? new Date(userCoords.timestamp).toISOString().slice(11, 19) + "Z" : "—"}</div>
           <div>permission: {permission}</div>
           <div>gps loading: {locating ? "yes" : "no"}</div>
           <div>watch: {watchActive ? "active" : "inactive"}</div>
           <div>last gps: {debugLastGps}</div>
           <div>error: {geoError?.kind ?? "none"}</div>
-          <div>secure: {isSecureGeolocationContext() ? "yes" : "no"}</div>
+          <div>secure (HTTPS): {isSecureGeolocationContext() ? "yes" : "no"}</div>
+          <div>iOS: {isIOS() ? (isIOSSafari() ? "Safari" : "in-app") : "no"}</div>
           <div>supported: {typeof navigator !== "undefined" && "geolocation" in navigator ? "yes" : "no"}</div>
           <div>map: {loadState} / ready {mapReadyRef.current ? "yes" : "no"}</div>
           <div>size: {debugInfo.w}×{debugInfo.h}px</div>
