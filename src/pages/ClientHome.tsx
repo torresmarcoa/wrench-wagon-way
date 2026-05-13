@@ -10,6 +10,8 @@ import { Logo } from "@/components/Logo";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
 import { useLayout } from "@/hooks/use-breakpoint";
 import { useSheetGesture } from "@/hooks/use-sheet-gesture";
+import { useActiveRequest } from "@/hooks/use-active-request";
+import { SUPPORT_HREF } from "@/lib/support";
 import {
   AlertTriangle,
   MapPin,
@@ -19,7 +21,7 @@ import {
   HelpCircle,
   Locate,
   User,
-  Home as HomeIcon,
+  Phone,
   ArrowRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
