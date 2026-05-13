@@ -62,23 +62,23 @@ export default function ClientHome() {
     if (prefersSidePanel) setSheetSnap("collapsed");
   }, [prefersSidePanel]);
 
-  const handleSelectLocation = (r: SearchResult) => {
+  const handleSelectLocation = useCallback((r: SearchResult) => {
     setSearchMarker({ id: "search", lng: r.lng, lat: r.lat, color: "hsl(var(--accent-electric))" });
     setMapCenter([r.lng, r.lat]);
     setMapZoom(16);
-  };
+  }, []);
 
-  const handleManualMapLocation = ({ lng, lat }: { lng: number; lat: number }) => {
+  const handleManualMapLocation = useCallback(({ lng, lat }: { lng: number; lat: number }) => {
     setSearchMarker({ id: "manual", lng, lat, color: "hsl(var(--accent-electric))", label: "•" });
     setMapCenter([lng, lat]);
     setMapZoom(16);
-  };
+  }, []);
 
-  const goToActiveRequest = () => {
+  const goToActiveRequest = useCallback(() => {
     if (activeRequest) nav(`/request/${activeRequest.id}`);
-  };
+  }, [activeRequest, nav]);
 
-  const requestAssistanceHere = () => {
+  const requestAssistanceHere = useCallback(() => {
     const params = new URLSearchParams();
     const target = searchMarker
       ? { lng: searchMarker.lng, lat: searchMarker.lat, address: undefined as string | undefined }
@@ -91,7 +91,7 @@ export default function ClientHome() {
       if (target.address) params.set("address", target.address);
     }
     nav(`/request/new?${params.toString()}`);
-  };
+  }, [searchMarker, userCoords, userAddress, nav]);
 
   useEffect(() => {
     if (!user) return;
@@ -106,9 +106,15 @@ export default function ClientHome() {
       });
   }, [user]);
 
-  const recenter = () => window.dispatchEvent(new CustomEvent("livemap:recenter"));
+  const recenter = useCallback(() => {
+    window.dispatchEvent(new CustomEvent("livemap:recenter"));
+  }, []);
 
-  const shareLocation = async () => {
+  const requestLocation = useCallback(() => {
+    window.dispatchEvent(new Event("livemap:request-location"));
+  }, []);
+
+  const shareLocation = useCallback(async () => {
     if (!userCoords) {
       window.dispatchEvent(new Event("livemap:request-location"));
       return;
@@ -122,7 +128,13 @@ export default function ClientHome() {
     } else if (navigator.clipboard) {
       await navigator.clipboard.writeText(url);
     }
-  };
+  }, [userCoords]);
+
+  const navigateTo = useCallback((to: string) => nav(to), [nav]);
+  const toggleExpand = useCallback(
+    () => setSheetSnap((s) => (s === "expanded" ? "collapsed" : "expanded")),
+    []
+  );
 
   const services = useMemo(
     () => [
