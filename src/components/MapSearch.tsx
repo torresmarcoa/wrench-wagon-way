@@ -135,7 +135,7 @@ export function MapSearch({
             aria-label="Perfil"
             className="h-11 w-11 rounded-full bg-card/85 backdrop-blur-2xl border border-white/30 shadow-[0_4px_14px_rgba(0,0,0,0.08)] grid place-items-center active:scale-95 transition-smooth"
           >
-            <ProfileIcon className="h-4 w-4 text-foreground/80" strokeWidth={2.2} />
+            <ProfileIcon className="h-4 w-4 text-foreground/80" />
           </button>
         )}
       </div>
