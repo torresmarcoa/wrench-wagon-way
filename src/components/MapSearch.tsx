@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Search, MapPin, X, Loader2 } from "lucide-react";
 import { MAPBOX_TOKEN } from "@/lib/mapbox";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ interface MapSearchProps {
   placeholder?: string;
 }
 
-export function MapSearch({
+function MapSearchImpl({
   proximity,
   onSelect,
   onProfileClick,
