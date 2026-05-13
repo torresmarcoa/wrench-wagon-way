@@ -1,0 +1,198 @@
+import { useEffect, useRef, useState } from "react";
+import mapboxgl from "mapbox-gl";
+import "mapbox-gl/dist/mapbox-gl.css";
+import { MAPBOX_TOKEN, MAP_STYLE_DARK, MAP_STYLE_LIGHT } from "@/lib/mapbox";
+import { Button } from "@/components/ui/button";
+import { Locate } from "lucide-react";
+
+mapboxgl.accessToken = MAPBOX_TOKEN;
+
+export type MapMarker = {
+  id: string;
+  lng: number;
+  lat: number;
+  color?: string;
+  label?: string;
+};
+
+interface LiveMapProps {
+  className?: string;
+  center?: [number, number];
+  zoom?: number;
+  markers?: MapMarker[];
+  followUser?: boolean;
+  onUserLocation?: (coords: { lng: number; lat: number }) => void;
+  routeCoords?: [number, number][];
+  showRecenter?: boolean;
+}
+
+function getPreferredStyle() {
+  if (typeof window === "undefined") return MAP_STYLE_LIGHT;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? MAP_STYLE_DARK
+    : MAP_STYLE_LIGHT;
+}
+
+export function LiveMap({
+  className,
+  center,
+  zoom = 14,
+  markers = [],
+  followUser = true,
+  onUserLocation,
+  routeCoords,
+  showRecenter = true,
+}: LiveMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
+  const markerRefs = useRef<Record<string, mapboxgl.Marker>>({});
+  const [userCoords, setUserCoords] = useState<{ lng: number; lat: number } | null>(null);
+  const initialCenteredRef = useRef(false);
+
+  // init map
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+    const map = new mapboxgl.Map({
+      container: containerRef.current,
+      style: getPreferredStyle(),
+      center: center ?? [-99.1332, 19.4326],
+      zoom,
+      attributionControl: false,
+    });
+    map.addControl(new mapboxgl.AttributionControl({ compact: true }), "bottom-right");
+    mapRef.current = map;
+
+    // theme switcher
+    const mql = window.matchMedia("(prefers-color-scheme: dark)");
+    const onTheme = () => map.setStyle(getPreferredStyle());
+    mql.addEventListener("change", onTheme);
+
+    return () => {
+      mql.removeEventListener("change", onTheme);
+      map.remove();
+      mapRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // geolocation
+  useEffect(() => {
+    if (!followUser || !navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const c = { lng: pos.coords.longitude, lat: pos.coords.latitude };
+        setUserCoords(c);
+        onUserLocation?.(c);
+        const map = mapRef.current;
+        if (!map) return;
+        if (!userMarkerRef.current) {
+          const el = document.createElement("div");
+          el.className =
+            "h-4 w-4 rounded-full bg-primary ring-4 ring-primary/30 shadow-lg";
+          userMarkerRef.current = new mapboxgl.Marker({ element: el })
+            .setLngLat([c.lng, c.lat])
+            .addTo(map);
+        } else {
+          userMarkerRef.current.setLngLat([c.lng, c.lat]);
+        }
+        if (!initialCenteredRef.current && !center) {
+          map.flyTo({ center: [c.lng, c.lat], zoom: 15, essential: true });
+          initialCenteredRef.current = true;
+        }
+      },
+      (err) => console.warn("geolocation", err),
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [followUser, center, onUserLocation]);
+
+  // markers
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const seen = new Set<string>();
+    markers.forEach((m) => {
+      seen.add(m.id);
+      const existing = markerRefs.current[m.id];
+      if (existing) {
+        existing.setLngLat([m.lng, m.lat]);
+      } else {
+        const el = document.createElement("div");
+        el.className =
+          "h-7 w-7 rounded-full grid place-items-center text-[10px] font-bold text-white shadow-lg ring-2 ring-white";
+        el.style.background = m.color ?? "hsl(var(--primary))";
+        if (m.label) el.textContent = m.label;
+        markerRefs.current[m.id] = new mapboxgl.Marker({ element: el })
+          .setLngLat([m.lng, m.lat])
+          .addTo(map);
+      }
+    });
+    Object.keys(markerRefs.current).forEach((k) => {
+      if (!seen.has(k)) {
+        markerRefs.current[k].remove();
+        delete markerRefs.current[k];
+      }
+    });
+  }, [markers]);
+
+  // route line
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => {
+      if (!routeCoords || routeCoords.length < 2) {
+        if (map.getLayer("route")) map.removeLayer("route");
+        if (map.getSource("route")) map.removeSource("route");
+        return;
+      }
+      const data: GeoJSON.Feature = {
+        type: "Feature",
+        properties: {},
+        geometry: { type: "LineString", coordinates: routeCoords },
+      };
+      const src = map.getSource("route") as mapboxgl.GeoJSONSource | undefined;
+      if (src) {
+        src.setData(data as any);
+      } else {
+        map.addSource("route", { type: "geojson", data: data as any });
+        map.addLayer({
+          id: "route",
+          type: "line",
+          source: "route",
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": "hsl(220, 90%, 56%)",
+            "line-width": 4,
+            "line-opacity": 0.85,
+          },
+        });
+      }
+    };
+    if (map.isStyleLoaded()) apply();
+    else map.once("style.load", apply);
+  }, [routeCoords]);
+
+  function recenter() {
+    const map = mapRef.current;
+    if (!map || !userCoords) return;
+    map.flyTo({ center: [userCoords.lng, userCoords.lat], zoom: 15, essential: true });
+  }
+
+  return (
+    <div className={className} style={{ position: "relative" }}>
+      <div ref={containerRef} className="absolute inset-0" />
+      {showRecenter && (
+        <Button
+          size="icon"
+          variant="secondary"
+          onClick={recenter}
+          className="absolute right-3 top-3 rounded-full shadow-elevated z-10"
+          aria-label="Centrar en mi ubicación"
+        >
+          <Locate className="h-4 w-4" />
+        </Button>
+      )}
+    </div>
+  );
+}
