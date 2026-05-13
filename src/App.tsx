@@ -69,6 +69,7 @@ const App = () => (
                 <Route path="/perfil/info" element={<PersonalInfo />} />
                 <Route path="/vehiculos" element={<Vehicles />} />
                 <Route path="/historial" element={<History />} />
+                <Route path="/historial/evidencia" element={<EvidenceHistory />} />
                 <Route path="/cobertura" element={<Coverage />} />
                 <Route path="/lealtad" element={<Loyalty />} />
                 <Route path="/perfil/config" element={<Settings />} />
