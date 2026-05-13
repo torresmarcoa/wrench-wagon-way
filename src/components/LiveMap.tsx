@@ -49,10 +49,19 @@ export function LiveMap({
   const markerRefs = useRef<Record<string, mapboxgl.Marker>>({});
   const [userCoords, setUserCoords] = useState<{ lng: number; lat: number } | null>(null);
   const initialCenteredRef = useRef(false);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
+  const [attempt, setAttempt] = useState(0);
 
-  // init map
+  // init map (re-runs on `attempt` change to retry)
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    if (!containerRef.current) return;
+    // tear down any previous instance before retrying
+    if (mapRef.current) {
+      try { mapRef.current.remove(); } catch {} 
+      mapRef.current = null;
+    }
+    setLoadState("loading");
+
     const map = new mapboxgl.Map({
       container: containerRef.current,
       style: getPreferredStyle(),
@@ -62,6 +71,31 @@ export function LiveMap({
     });
     map.addControl(new mapboxgl.AttributionControl({ compact: true }), "bottom-right");
     mapRef.current = map;
+
+    // watchdog: if tiles/style don't load in time, retry up to 3 times then fail
+    const TIMEOUT_MS = 8000;
+    const MAX_ATTEMPTS = 3;
+    let settled = false;
+    const watchdog = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      if (attempt < MAX_ATTEMPTS - 1) {
+        console.warn(`[LiveMap] tiles timeout, retrying (attempt ${attempt + 2}/${MAX_ATTEMPTS})`);
+        setAttempt((a) => a + 1);
+      } else {
+        console.error("[LiveMap] failed to load tiles after retries");
+        setLoadState("failed");
+      }
+    }, TIMEOUT_MS);
+
+    map.once("load", () => {
+      settled = true;
+      clearTimeout(watchdog);
+      setLoadState("ready");
+    });
+    map.on("error", (e) => {
+      console.warn("[LiveMap] map error", e?.error?.message ?? e);
+    });
 
     // theme switcher
     const mql = window.matchMedia("(prefers-color-scheme: dark)");
@@ -76,15 +110,23 @@ export function LiveMap({
     });
     ro.observe(containerRef.current);
 
+    // online recovery: if connection comes back while failed, auto-retry
+    const onOnline = () => {
+      if (loadState === "failed") setAttempt((a) => a + 1);
+    };
+    window.addEventListener("online", onOnline);
+
     return () => {
+      clearTimeout(watchdog);
       cancelAnimationFrame(rafId);
       ro.disconnect();
       mql.removeEventListener("change", onTheme);
-      map.remove();
+      window.removeEventListener("online", onOnline);
+      try { map.remove(); } catch {}
       mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [attempt]);
 
   // geolocation
   useEffect(() => {
@@ -204,6 +246,28 @@ export function LiveMap({
           Mapa no disponible (token faltante)
         </div>
       )}
+
+      {/* Loading skeleton */}
+      {loadState === "loading" && MAPBOX_TOKEN && (
+        <div className="absolute inset-0 z-[5] grid place-items-center bg-gradient-to-br from-muted to-background pointer-events-none">
+          <div className="flex flex-col items-center gap-2">
+            <div className="h-8 w-8 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
+            <span className="text-xs text-muted-foreground">Cargando mapa…</span>
+          </div>
+        </div>
+      )}
+
+      {/* Failed state with manual retry */}
+      {loadState === "failed" && (
+        <div className="absolute inset-0 z-[5] grid place-items-center bg-background/95 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-3 text-center px-6">
+            <span className="text-sm font-medium">No se pudo cargar el mapa</span>
+            <span className="text-xs text-muted-foreground">Verifica tu conexión e intenta de nuevo.</span>
+            <Button size="sm" onClick={() => setAttempt((a) => a + 1)}>Reintentar</Button>
+          </div>
+        </div>
+      )}
+
       {showRecenter && (
         <Button
           size="icon"
