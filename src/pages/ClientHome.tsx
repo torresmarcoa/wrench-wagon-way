@@ -180,9 +180,35 @@ export default function ClientHome() {
             </button>
           )}
 
+          {/* Detected location card */}
+          <div className="mb-4 p-4 rounded-2xl bg-background/70 backdrop-blur-md border border-border/50 flex items-start gap-3">
+            <div className="h-10 w-10 rounded-full bg-primary/10 grid place-items-center shrink-0">
+              <MapPin className="h-4 w-4 text-primary" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-muted-foreground">
+                Punto de asistencia
+              </p>
+              {searchMarker ? (
+                <p className="text-sm font-semibold truncate">Ubicación seleccionada</p>
+              ) : userAddress ? (
+                <p className="text-sm font-semibold truncate">{userAddress}</p>
+              ) : userCoords ? (
+                <p className="text-sm font-semibold">Tu ubicación actual</p>
+              ) : (
+                <p className="text-sm text-muted-foreground">Detectando ubicación…</p>
+              )}
+              {userCoords?.accuracy != null && !searchMarker && (
+                <p className="text-[11px] text-muted-foreground">
+                  Precisión ±{Math.round(userCoords.accuracy)} m
+                </p>
+              )}
+            </div>
+          </div>
+
           {/* Emergency CTA */}
           <button
-            onClick={() => nav("/request/new?type=librador")}
+            onClick={requestAssistanceHere}
             className="w-full bg-gradient-emergency text-emergency-foreground rounded-2xl p-4 flex items-center gap-3 shadow-emergency active:scale-[0.98] transition-smooth mb-5"
           >
             <div className="h-11 w-11 rounded-full bg-white/20 grid place-items-center shrink-0">
