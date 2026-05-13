@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
 import { toast } from "sonner";
-import { MapPin, Clock } from "lucide-react";
+import { MapPin, Clock, Image as ImageIcon } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export default function ProviderDashboard() {
   const { user } = useAuth();
