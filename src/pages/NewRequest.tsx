@@ -276,6 +276,19 @@ export default function NewRequest() {
           onClick={() => {
             if (!coords) return toast.error("Esperando ubicación...");
             if (paymentMethod === "mutualidad" && !certificateId) return toast.error("Selecciona tu cobertura");
+            // Freeze a deep-copied snapshot of the user's choices.
+            setSnapshot(Object.freeze({
+              serviceType,
+              coords: { lat: coords.lat, lng: coords.lng },
+              address,
+              destination,
+              distanceKm,
+              notes,
+              paymentMethod,
+              certificateId,
+              price,
+              isCovered: !!isCovered,
+            }) as DispatchSnapshot);
             setConfirmOpen(true);
           }}
           disabled={submitting || !coords || sosBlocked || (isSOS && locating)}
