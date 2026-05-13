@@ -88,7 +88,7 @@ function BottomNavImpl({ hideSOS = false }: BottomNavProps) {
       </button>
 
       <nav className="fixed bottom-2 inset-x-3 z-40 md:hidden pb-[env(safe-area-inset-bottom)]">
-        <ul className="grid grid-cols-3 items-center surface-float rounded-full px-2 py-1.5 relative">
+        <ul className="grid grid-cols-4 items-center surface-float rounded-full px-2 py-1.5 relative">
           {items.map((it) => {
             const active = it.to === "/" ? loc.pathname === "/" : loc.pathname.startsWith(it.to);
             const Icon = it.icon;
