@@ -6,9 +6,14 @@ export function Logo({ size = 32, withText = true }: { size?: number; withText?:
       <img
         src={logoLibra}
         alt="LIBRA"
+        width={size}
+        height={size}
         style={{ width: size, height: size }}
         className="object-contain select-none"
         draggable={false}
+        loading="eager"
+        fetchPriority="high"
+        decoding="async"
       />
       {withText && (
         <span className="font-semibold text-base tracking-[0.18em] text-foreground">
