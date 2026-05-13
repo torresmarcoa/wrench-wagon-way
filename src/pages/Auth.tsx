@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Logo } from "@/components/Logo";
+import { PageMeta } from "@/components/PageMeta";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
