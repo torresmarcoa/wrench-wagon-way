@@ -37,6 +37,12 @@ export default function ClientHome() {
     setMapZoom(16);
   };
 
+  const handleManualMapLocation = ({ lng, lat }: { lng: number; lat: number }) => {
+    setSearchMarker({ id: "manual", lng, lat, color: "hsl(var(--primary))", label: "•" });
+    setMapCenter([lng, lat]);
+    setMapZoom(16);
+  };
+
   const requestAssistanceHere = () => {
     const params = new URLSearchParams();
     const target = searchMarker
@@ -100,6 +106,7 @@ export default function ClientHome() {
           markers={searchMarker ? [searchMarker] : []}
           onUserLocation={setUserCoords}
           onAddressResolved={setUserAddress}
+          onManualLocationSelect={handleManualMapLocation}
         />
       </div>
 
