@@ -19,7 +19,9 @@ export type SupportMessage = {
   conversation_id: string;
   sender_id: string | null;
   sender_role: "client" | "agent" | "system";
-  body: string;
+  body: string | null;
+  attachment_url: string | null;
+  attachment_type: string | null;
   created_at: string;
 };
 
