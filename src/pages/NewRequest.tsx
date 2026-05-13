@@ -54,7 +54,7 @@ export default function NewRequest() {
     isCovered: boolean;
   };
   const [snapshot, setSnapshot] = useState<DispatchSnapshot | null>(null);
-  const [favTick, setFavTick] = useState(0);
+  const [, setFavTick] = useState(0);
 
   // Live cooldown countdown
   useEffect(() => {
