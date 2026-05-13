@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Image as ImageIcon, Mic, Video as VideoIcon, ExternalLink, FileText } from "lucide-react";
+import { Image as ImageIcon, Mic, Video as VideoIcon, ExternalLink, FileText, Trash2, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 export type EvidenceItem = {
   id: string;
