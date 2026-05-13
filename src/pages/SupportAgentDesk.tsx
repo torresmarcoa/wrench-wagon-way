@@ -208,7 +208,7 @@ export default function SupportAgentDesk() {
 
   if (loading) return null;
   if (!user) return <Navigate to="/auth" replace />;
-  if (role !== "admin") return <Navigate to="/" replace />;
+  if (role !== "admin" && role !== "agente") return <Navigate to="/soporte/login" replace />;
 
   return (
     <>
