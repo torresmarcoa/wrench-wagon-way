@@ -130,11 +130,17 @@ export default function NewRequest() {
             <div className="h-10 w-10 rounded-full bg-emergency text-emergency-foreground grid place-items-center shrink-0">
               <AlertTriangle className="h-5 w-5" strokeWidth={2.4} />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="font-semibold text-emergency">Modo SOS activado</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Hemos prellenado tu solicitud con prioridad máxima. Revisa los datos y confirma para despachar al librador más cercano.
+                Hemos prellenado tu solicitud con prioridad máxima. Confirma para despachar al librador más cercano.
               </p>
+              <div className="mt-2 rounded-lg bg-card/60 border border-border/40 px-3 py-2">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Enviaremos al librador a</p>
+                <p className="text-sm font-medium text-foreground truncate">
+                  {locating ? "Obteniendo tu ubicación…" : address || "Sin dirección detectada"}
+                </p>
+              </div>
               {cooldownMs > 0 && (
                 <p className="text-xs font-medium text-emergency mt-1.5 tabular-nums">
                   Cooldown activo: {Math.ceil(cooldownMs / 1000)}s
