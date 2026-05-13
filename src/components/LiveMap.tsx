@@ -422,6 +422,44 @@ export function LiveMap({
         </div>
       )}
 
+      {/* Locating pill */}
+      {loadState === "ready" && locating && permission !== "denied" && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[8] flex items-center gap-2 px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-xl border border-white/40 shadow-lg pointer-events-none animate-in fade-in slide-in-from-top-2">
+          <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+          <span className="text-xs font-medium text-foreground">Detectando ubicación…</span>
+        </div>
+      )}
+
+      {/* Permission denied banner */}
+      {permission === "denied" && loadState === "ready" && (
+        <div className="absolute top-3 inset-x-3 z-[8] rounded-2xl bg-card/95 backdrop-blur-xl border border-destructive/30 shadow-lg p-3 flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
+          <div className="h-9 w-9 rounded-full bg-destructive/10 grid place-items-center shrink-0">
+            <Locate className="h-4 w-4 text-destructive" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Activa tu ubicación</p>
+            <p className="text-xs text-muted-foreground">
+              La necesitamos para enviar asistencia a tu posición exacta.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              setLocating(true);
+              setPermission("prompt");
+              navigator.geolocation?.getCurrentPosition(
+                () => setAttempt((a) => a + 1),
+                () => setPermission("denied"),
+                { enableHighAccuracy: true, timeout: 15000 }
+              );
+            }}
+          >
+            Reintentar
+          </Button>
+        </div>
+      )}
+
       {showRecenter && (
         <Button
           size="icon"
