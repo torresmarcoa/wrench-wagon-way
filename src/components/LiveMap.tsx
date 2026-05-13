@@ -68,7 +68,17 @@ export function LiveMap({
     const onTheme = () => map.setStyle(getPreferredStyle());
     mql.addEventListener("change", onTheme);
 
+    // resize observer: keep canvas in sync when parent (e.g. bottom sheet) animates
+    let rafId = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => map.resize());
+    });
+    ro.observe(containerRef.current);
+
     return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
       mql.removeEventListener("change", onTheme);
       map.remove();
       mapRef.current = null;
