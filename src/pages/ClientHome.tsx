@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { BottomNav } from "@/components/BottomNav";
-import { Button } from "@/components/ui/button";
-import { LiveMap } from "@/components/LiveMap";
+import { LiveMap, MapMarker } from "@/components/LiveMap";
+import { MapSearch, SearchResult } from "@/components/MapSearch";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
 import {
   AlertTriangle,
@@ -13,7 +13,6 @@ import {
   Car,
   Award,
   HelpCircle,
-  Search,
   Locate,
   User,
 } from "lucide-react";
