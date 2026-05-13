@@ -434,16 +434,38 @@ function StepEvidence({
       {draft.evidence.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
           {draft.evidence.map((e, i) => (
-            <div key={i} className="relative aspect-square rounded-xl overflow-hidden border border-border bg-muted">
-              {e.kind === "photo" ? (
-                <img src={e.url} alt={`Evidencia ${i + 1}`} className="w-full h-full object-cover" />
-              ) : e.kind === "video" ? (
-                <video src={e.url} className="w-full h-full object-cover" muted />
-              ) : (
-                <div className="w-full h-full grid place-items-center bg-accent-electric/10">
-                  <Mic className="h-8 w-8 text-accent-electric" />
-                </div>
-              )}
+            <div key={i} className="relative aspect-square rounded-xl overflow-hidden border border-border bg-muted group">
+              <EvidencePreviewDialog
+                item={e}
+                caption={`Evidencia ${i + 1} · ${e.kind === "photo" ? "Foto" : e.kind === "video" ? "Video" : "Nota de voz"}`}
+                trigger={
+                  <button
+                    type="button"
+                    aria-label={`Ver ${e.kind === "photo" ? "foto" : e.kind === "video" ? "video" : "nota de voz"} ${i + 1}`}
+                    className="absolute inset-0 w-full h-full focus:outline-none focus:ring-2 focus:ring-primary"
+                  >
+                    {e.kind === "photo" ? (
+                      <img src={e.url} alt={`Evidencia ${i + 1}`} className="w-full h-full object-cover" />
+                    ) : e.kind === "video" ? (
+                      <>
+                        <video src={e.url} className="w-full h-full object-cover pointer-events-none" muted />
+                        <span className="absolute inset-0 grid place-items-center bg-black/30">
+                          <span className="h-9 w-9 rounded-full bg-background/90 grid place-items-center">
+                            <Video className="h-4 w-4 text-foreground" />
+                          </span>
+                        </span>
+                      </>
+                    ) : (
+                      <div className="w-full h-full grid place-items-center bg-accent-electric/10">
+                        <Mic className="h-8 w-8 text-accent-electric" />
+                        <span className="absolute bottom-1 left-1 text-[10px] font-semibold text-accent-electric bg-background/80 rounded px-1.5">
+                          {e.durationSeconds ? `${Math.floor(e.durationSeconds / 60)}:${String(e.durationSeconds % 60).padStart(2, "0")}` : "Voz"}
+                        </span>
+                      </div>
+                    )}
+                  </button>
+                }
+              />
               <ConfirmDialog
                 title="¿Quitar esta evidencia?"
                 description={
@@ -457,8 +479,9 @@ function StepEvidence({
                 onConfirm={() => remove(i)}
                 trigger={
                   <button
+                    type="button"
                     aria-label="Quitar evidencia"
-                    className="absolute top-1 right-1 h-6 w-6 rounded-full bg-foreground/70 text-background grid place-items-center hover:bg-destructive transition"
+                    className="absolute top-1 right-1 z-10 h-6 w-6 rounded-full bg-foreground/70 text-background grid place-items-center hover:bg-destructive transition"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
