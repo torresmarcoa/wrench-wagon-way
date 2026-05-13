@@ -484,22 +484,21 @@ export default function ClientHome() {
 
           {/* ===== Bottom Sheet ===== */}
           <BottomSheet snap={sheetSnap} onSnapChange={setSheetSnap}>
-            {assistancePointRow}
-            {noGpsBanner}
-            {primaryCta}
-
-            <div className="flex items-center justify-between mb-2.5 mt-1 px-1">
-              <h3 className="font-semibold text-[13px] text-foreground/85 tracking-wide">
-                Servicios
-              </h3>
-              <button
-                onClick={() => setSheetSnap(sheetSnap === "expanded" ? "collapsed" : "expanded")}
-                className="text-[11px] font-medium text-accent-electric"
-              >
-                {sheetSnap === "expanded" ? "Ocultar" : "Ver todos"}
-              </button>
-            </div>
-            {servicesGrid}
+            <ClientSheetContent
+              services={services}
+              hasGps={hasGps}
+              hasAssistancePoint={hasAssistancePoint}
+              hasSearchMarker={!!searchMarker}
+              userAddress={userAddress}
+              hasUserCoords={!!userCoords}
+              activeRequest={sheetActiveRequest}
+              isExpanded={sheetExpanded}
+              onNavigate={navigateTo}
+              onPrimary={requestAssistanceHere}
+              onActive={goToActiveRequest}
+              onRequestLocation={requestLocation}
+              onToggleExpand={toggleExpand}
+            />
           </BottomSheet>
 
           <BottomNav hideSOS={sheetExpanded} />
