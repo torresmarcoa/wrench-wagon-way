@@ -130,6 +130,10 @@ export default function ProviderDashboard() {
           </div>
         </Card>
 
+        <Button asChild variant="outline" className="w-full">
+          <Link to="/proveedor/evidencia"><ImageIcon className="h-4 w-4 mr-2" />Evidencia de mis servicios</Link>
+        </Button>
+
         <h3 className="font-semibold pt-2">Solicitudes</h3>
         {requests.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No hay solicitudes en este momento.</p>}
         {requests.map((r) => {
