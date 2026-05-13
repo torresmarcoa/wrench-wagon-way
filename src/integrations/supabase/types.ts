@@ -361,6 +361,77 @@ export type Database = {
           },
         ]
       }
+      support_conversations: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          last_message_at: string
+          status: Database["public"]["Enums"]["support_conv_status"]
+          subject: string | null
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          status?: Database["public"]["Enums"]["support_conv_status"]
+          subject?: string | null
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          status?: Database["public"]["Enums"]["support_conv_status"]
+          subject?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      support_messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          read_by_agent_at: string | null
+          read_by_client_at: string | null
+          sender_id: string | null
+          sender_role: Database["public"]["Enums"]["support_sender_role"]
+        }
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          read_by_agent_at?: string | null
+          read_by_client_at?: string | null
+          sender_id?: string | null
+          sender_role: Database["public"]["Enums"]["support_sender_role"]
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          read_by_agent_at?: string | null
+          read_by_client_at?: string | null
+          sender_id?: string | null
+          sender_role?: Database["public"]["Enums"]["support_sender_role"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "support_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -454,6 +525,8 @@ export type Database = {
         | "in_progress"
         | "completed"
         | "cancelled"
+      support_conv_status: "open" | "closed"
+      support_sender_role: "client" | "agent" | "system"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -605,6 +678,8 @@ export const Constants = {
         "completed",
         "cancelled",
       ],
+      support_conv_status: ["open", "closed"],
+      support_sender_role: ["client", "agent", "system"],
     },
   },
 } as const

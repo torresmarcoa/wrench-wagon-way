@@ -5,7 +5,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { CheckCircle2, XCircle, MapPin } from "lucide-react";
+import { CheckCircle2, XCircle, MapPin, MessageSquare } from "lucide-react";
+import { Link } from "react-router-dom";
 import { REQUEST_STATUS_LABEL } from "@/lib/services";
 
 export default function AdminDashboard() {
@@ -53,7 +54,12 @@ export default function AdminDashboard() {
     <div className="min-h-screen bg-background">
       <AppHeader />
       <main className="container py-6 space-y-6">
-        <h1 className="text-2xl font-bold">Panel de administración</h1>
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h1 className="text-2xl font-bold">Panel de administración</h1>
+          <Button asChild variant="outline">
+            <Link to="/admin/soporte"><MessageSquare className="h-4 w-4 mr-2" />Soporte en vivo</Link>
+          </Button>
+        </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Card className="p-4"><p className="text-xs text-muted-foreground">Pendientes</p><p className="text-2xl font-bold text-emergency">{stats.pending}</p></Card>
