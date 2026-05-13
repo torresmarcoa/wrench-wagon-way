@@ -73,10 +73,21 @@ export default function RequestLibradorWizard() {
         status: "pending",
       }).select().single();
       if (error) throw error;
-      // Vincula la evidencia subida a esta solicitud para el historial
+      // Vincula TODA la evidencia subida (foto, video, voz) a esta solicitud
       const evidenceIds = draft.evidence.map((e) => e.id).filter((x): x is string => !!x);
       if (evidenceIds.length) {
-        await supabase.from("evidence").update({ request_id: data.id }).in("id", evidenceIds);
+        const { data: linked, error: linkErr } = await supabase
+          .from("evidence")
+          .update({ request_id: data.id })
+          .in("id", evidenceIds)
+          .select("id");
+        if (linkErr) {
+          console.error("[wizard] error vinculando evidencia", linkErr);
+          toast.warning("La solicitud se envió, pero no pudimos vincular toda la evidencia.");
+        } else if ((linked?.length ?? 0) !== evidenceIds.length) {
+          console.warn("[wizard] evidencia vinculada parcial", { esperado: evidenceIds.length, vinculado: linked?.length });
+          toast.warning(`Solo se vincularon ${linked?.length ?? 0} de ${evidenceIds.length} evidencias.`);
+        }
       }
       sessionStorage.removeItem(DRAFT_KEY);
       nav(`/request/${data.id}/asignado`, { replace: true });
