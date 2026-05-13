@@ -41,8 +41,8 @@ export default function ClientHome() {
   const hasAssistancePoint = Boolean(searchMarker || userCoords);
 
   // Sheet snap heights (px) — adapt to viewport + tablet portrait gets a taller collapsed state.
-  const collapsedRatio = isTablet ? 0.36 : 0.42;
-  const expandedRatio = isTablet ? 0.7 : 0.78;
+  const collapsedRatio = isTablet ? 0.34 : 0.32;
+  const expandedRatio = isTablet ? 0.7 : 0.82;
   const collapsedHeight = Math.round((vh || window.innerHeight || 700) * collapsedRatio);
   const expandedHeight = Math.round((vh || window.innerHeight || 700) * expandedRatio);
 
