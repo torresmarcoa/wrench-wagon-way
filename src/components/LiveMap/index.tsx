@@ -358,6 +358,34 @@ function LiveMapImpl({
     });
   }, [center, zoom]);
 
+  // Bottom-sheet gestures temporarily own vertical touch movement. Disable the
+  // map's mobile pan/rotate recognizers while the sheet is actively dragging so
+  // Safari/Mapbox do not compete for the same touch stream.
+  useEffect(() => {
+    const setMapGestureEnabled = (enabled: boolean) => {
+      const map = mapRef.current;
+      if (!map) return;
+      if (enabled) {
+        map.dragPan.enable();
+        map.touchZoomRotate.enable();
+        return;
+      }
+      map.dragPan.disable();
+      map.touchZoomRotate.disable();
+    };
+
+    const onSheetGesture = (event: Event) => {
+      const active = Boolean((event as CustomEvent<{ active?: boolean }>).detail?.active);
+      setMapGestureEnabled(!active);
+    };
+
+    window.addEventListener("libra:bottom-sheet-gesture", onSheetGesture);
+    return () => {
+      window.removeEventListener("libra:bottom-sheet-gesture", onSheetGesture);
+      setMapGestureEnabled(true);
+    };
+  }, []);
+
   // geolocation: request + watch + permission tracking
   useEffect(() => {
     if (!followUser) {
