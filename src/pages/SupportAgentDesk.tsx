@@ -31,7 +31,7 @@ function formatTime(iso: string) {
   try { return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch { return ""; }
 }
 
-export default function AdminSupport() {
+export default function SupportAgentDesk() {
   const { user, role, loading } = useAuth();
   const [convs, setConvs] = useState<SupportConversation[]>([]);
   const [profiles, setProfiles] = useState<Record<string, { full_name: string | null; phone: string | null }>>({});
@@ -76,7 +76,7 @@ export default function AdminSupport() {
   }, []);
 
   useEffect(() => {
-    if (loading || role !== "admin") return;
+    if (loading || (role !== "admin" && role !== "agente")) return;
     loadConvs();
     // Feed global: cualquier mensaje entrante en cualquier conversación → sonido/badge/notif si no es la activa.
     const ch = supabase
@@ -208,13 +208,19 @@ export default function AdminSupport() {
 
   if (loading) return null;
   if (!user) return <Navigate to="/auth" replace />;
-  if (role !== "admin") return <Navigate to="/" replace />;
+  if (role !== "admin" && role !== "agente") return <Navigate to="/soporte/login" replace />;
 
   return (
     <>
       <PageMeta title="Soporte en vivo · Admin" description="Atiende a usuarios en tiempo real." />
       <div className="min-h-screen flex flex-col bg-background">
-        <AppHeader back="/admin" title="Soporte en vivo" />
+        <AppHeader title="Soporte en vivo" />
+        <div className="border-b border-border/60 bg-card/40">
+          <div className="container max-w-6xl flex items-center justify-end gap-3 py-1.5 text-xs text-muted-foreground">
+            <span className="truncate">Sesión: {user.email}</span>
+            <button onClick={() => { void supabase.auth.signOut().then(() => window.location.assign("/soporte/login")); }} className="underline hover:text-foreground">Cerrar sesión</button>
+          </div>
+        </div>
 
         <main className="flex-1 container max-w-6xl py-4">
           {notifPerm !== "granted" && (

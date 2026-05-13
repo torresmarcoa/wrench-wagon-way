@@ -29,7 +29,9 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 const Emergency = lazy(() => import("./pages/Emergency"));
 const SupportChat = lazy(() => import("./pages/SupportChat"));
-const AdminSupport = lazy(() => import("./pages/AdminSupport"));
+const SupportAgentDesk = lazy(() => import("./pages/SupportAgentDesk"));
+const SupportLogin = lazy(() => import("./pages/SupportLogin"));
+const AdminAgents = lazy(() => import("./pages/AdminAgents"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 
 const queryClient = new QueryClient();
@@ -53,7 +55,9 @@ const App = () => (
                 <Route path="/emergencia" element={<Emergency />} />
                 <Route path="/ayuda" element={<SupportChat />} />
                 <Route path="/admin" element={<AdminDashboard />} />
-                <Route path="/admin/soporte" element={<AdminSupport />} />
+                <Route path="/admin/agentes" element={<AdminAgents />} />
+                <Route path="/soporte" element={<SupportAgentDesk />} />
+                <Route path="/soporte/login" element={<SupportLogin />} />
                 <Route path="/request/new" element={<NewRequest />} />
                 <Route path="/request/:id" element={<RequestDetail />} />
                 <Route path="/perfil" element={<Profile />} />
