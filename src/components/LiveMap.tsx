@@ -111,6 +111,7 @@ export function LiveMap({
       settled = true;
       clearTimeout(watchdog);
       setLoadState("ready");
+      setDebugInfo((d) => ({ ...d, tilesLoaded: true }));
     });
     map.on("error", (e) => {
       console.warn("[LiveMap] map error", e?.error?.message ?? e);
@@ -123,9 +124,24 @@ export function LiveMap({
 
     // resize observer: keep canvas in sync when parent (e.g. bottom sheet) animates
     let rafId = 0;
-    const ro = new ResizeObserver(() => {
+    const ro = new ResizeObserver((entries) => {
       cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => map.resize());
+      rafId = requestAnimationFrame(() => {
+        map.resize();
+        const el = containerRef.current;
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          const cs = window.getComputedStyle(el);
+          setDebugInfo((d) => ({
+            ...d,
+            w: Math.round(rect.width),
+            h: Math.round(rect.height),
+            zIndex: cs.zIndex,
+            resizes: d.resizes + 1,
+            lastResize: Date.now(),
+          }));
+        }
+      });
     });
     ro.observe(containerRef.current);
 
