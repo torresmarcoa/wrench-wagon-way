@@ -57,7 +57,7 @@ export default function AdminDashboard() {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h1 className="text-2xl font-bold">Panel de administración</h1>
           <Button asChild variant="outline">
-            <Link to="/admin/soporte"><MessageSquare className="h-4 w-4 mr-2" />Soporte en vivo</Link>
+            <Link to="/admin/agentes"><Headphones className="h-4 w-4 mr-2" />Equipo de soporte</Link>
           </Button>
         </div>
 
