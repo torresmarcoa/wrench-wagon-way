@@ -57,6 +57,7 @@ export default function History() {
               <p className="text-2xl font-bold">{stats.rating || "—"}</p>
               <p className="text-[11px] opacity-80">Calificación</p>
             </div>
+          </div>
         </div>
 
         <button
