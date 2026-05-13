@@ -29,7 +29,7 @@ export default function Settings() {
                 <p className="font-semibold text-sm">{it.title}</p>
                 <p className="text-xs text-muted-foreground">{it.desc}</p>
               </div>
-              <Switch checked={prefs[it.key]} onCheckedChange={(v) => setPrefs((p) => ({ ...p, [it.key]: v }))} />
+              <Switch checked={it.checked} onCheckedChange={it.onChange} />
             </div>
           ))}
         </div>
