@@ -56,9 +56,14 @@ export default function AdminDashboard() {
       <main className="container py-6 space-y-6">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h1 className="text-2xl font-bold">Panel de administración</h1>
-          <Button asChild variant="outline">
-            <Link to="/admin/agentes"><Headphones className="h-4 w-4 mr-2" />Equipo de soporte</Link>
-          </Button>
+          <div className="flex gap-2 flex-wrap">
+            <Button asChild variant="outline">
+              <Link to="/admin/agentes"><Headphones className="h-4 w-4 mr-2" />Equipo de soporte</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/admin/evidencia"><ImageIcon className="h-4 w-4 mr-2" />Evidencia</Link>
+            </Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
