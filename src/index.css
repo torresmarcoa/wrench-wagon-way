@@ -176,4 +176,7 @@
     50% { box-shadow: 0 0 0 14px hsl(var(--accent-electric) / 0); }
   }
   .animate-electric-pulse { animation: electric-pulse 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+
+  .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
 }
