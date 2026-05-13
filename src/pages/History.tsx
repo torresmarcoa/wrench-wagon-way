@@ -36,7 +36,7 @@ export default function History() {
 
   return (
     <div className="min-h-screen bg-background pb-32">
-      <AppHeader />
+      <AppHeader back title="Historial" />
       <main className="container max-w-2xl py-6 space-y-5">
         <div>
           <h1 className="text-2xl font-bold">Historial</h1>

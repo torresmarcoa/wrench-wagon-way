@@ -12,7 +12,7 @@ export default function ServiceDetail() {
   if (!service) {
     return (
       <div className="min-h-screen bg-background">
-        <AppHeader />
+        <AppHeader back />
         <main className="container max-w-2xl py-10 text-center">
           <p className="text-muted-foreground">Servicio no encontrado.</p>
           <Button className="mt-4 rounded-full" onClick={() => nav("/")}>Volver</Button>
@@ -27,7 +27,7 @@ export default function ServiceDetail() {
 
   return (
     <div className="min-h-screen bg-background pb-32">
-      <AppHeader />
+      <AppHeader back />
       <main className="container max-w-2xl py-6 space-y-5">
         <button onClick={() => nav(-1)} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-smooth">
           <ArrowLeft className="h-4 w-4" /> Atrás

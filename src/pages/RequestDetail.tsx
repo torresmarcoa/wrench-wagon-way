@@ -72,7 +72,7 @@ export default function RequestDetail() {
 
   return (
     <div className="min-h-screen bg-background">
-      <AppHeader />
+      <AppHeader back title="Detalle de solicitud" />
       <main className="container max-w-2xl py-6 space-y-4">
         <Card className="p-6">
           <div className="flex items-center justify-between mb-4">
