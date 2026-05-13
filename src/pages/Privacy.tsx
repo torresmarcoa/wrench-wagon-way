@@ -73,5 +73,6 @@ export default function Privacy() {
         en: <a className="text-primary font-medium" href="mailto:libra-asistencia-vial.com">libra-asistencia-vial.com</a>
       </Section>
     </InfoPage>
+    </>
   );
 }
