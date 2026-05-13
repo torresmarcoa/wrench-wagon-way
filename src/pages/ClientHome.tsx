@@ -253,8 +253,8 @@ export default function ClientHome() {
       </div>
 
       {!hasAssistancePoint && (
-        <div className="mb-3 rounded-2xl bg-warning-soft/40 px-3.5 py-2.5 text-[12px] text-muted-foreground flex items-center gap-2.5">
-          <p className="flex-1">Aún sin GPS confirmado.</p>
+        <div className="mb-3 rounded-2xl bg-warning-soft/40 px-3.5 py-2.5 text-[12px] text-muted-foreground flex items-center gap-2 flex-wrap">
+          <p className="flex-1 min-w-[140px]">Aún sin GPS confirmado.</p>
           <button
             onClick={() => window.dispatchEvent(new Event("livemap:request-location"))}
             aria-label="Reintentar ubicación"
@@ -263,6 +263,14 @@ export default function ClientHome() {
             <Locate className="h-3 w-3" />
             Reintentar
           </button>
+          <a
+            href={SUPPORT_HREF}
+            aria-label="Llamar a soporte 24/7"
+            className="shrink-0 inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2.5 py-1 text-[11px] font-medium active:scale-95 transition-smooth motion-reduce:transition-none touch-manipulation"
+          >
+            <Phone className="h-3 w-3" />
+            Soporte
+          </a>
         </div>
       )}
 
