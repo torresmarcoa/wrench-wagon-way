@@ -71,15 +71,21 @@ export function EvidenceCard({
   onDelete,
   showRequestLink = true,
   showClient = false,
+  requireTextToDelete,
 }: {
   item: EvidenceItem;
-  onDelete?: (item: EvidenceItem) => void;
+  /** Si se omite, no se muestra el botón eliminar. Si la evidencia ya está vinculada a un request_id, el borrado queda bloqueado aunque se pase. */
+  onDelete?: (item: EvidenceItem) => void | Promise<void>;
   showRequestLink?: boolean;
   showClient?: boolean;
+  /** Si se define, el usuario debe tipear este texto para confirmar el borrado. */
+  requireTextToDelete?: string;
 }) {
   const Icon = item.kind === "photo" ? ImageIcon : item.kind === "video" ? VideoIcon : Mic;
   const accent =
     item.kind === "photo" ? "text-primary" : item.kind === "video" ? "text-success" : "text-accent-electric";
+  const isLocked = !!item.request_id;
+  const canDelete = !!onDelete && !isLocked;
 
   return (
     <div className="bg-card rounded-2xl border border-border/40 shadow-card overflow-hidden">
