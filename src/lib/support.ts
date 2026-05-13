@@ -108,12 +108,25 @@ export async function uploadSupportPhoto(
   return { url: data.signedUrl, type: file.type || "image/jpeg" };
 }
 
-export function subscribeToConversation(
+type SubscribeOpts = {
+  onMessage: (m: SupportMessage) => void;
+  onTyping?: (who: "client" | "agent", typing: boolean) => void;
+  onMessageUpdate?: (m: SupportMessage) => void;
+};
+
+/**
+ * Suscripción enriquecida: mensajes nuevos + actualizaciones (read receipts) + typing broadcast.
+ * Devuelve un unsuscribe y una función para emitir "typing".
+ */
+export function subscribeRich(
   conversationId: string,
-  onMessage: (m: SupportMessage) => void,
-) {
-  const channel = supabase
-    .channel(`support:${conversationId}`)
+  opts: SubscribeOpts,
+): { unsubscribe: () => void; sendTyping: (role: "client" | "agent", typing: boolean) => void } {
+  const channel = supabase.channel(`support:${conversationId}`, {
+    config: { broadcast: { self: false } },
+  });
+
+  channel
     .on(
       "postgres_changes",
       {
@@ -122,12 +135,60 @@ export function subscribeToConversation(
         table: "support_messages",
         filter: `conversation_id=eq.${conversationId}`,
       },
-      (payload) => onMessage(payload.new as SupportMessage),
+      (payload) => opts.onMessage(payload.new as SupportMessage),
     )
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: "support_messages",
+        filter: `conversation_id=eq.${conversationId}`,
+      },
+      (payload) => opts.onMessageUpdate?.(payload.new as SupportMessage),
+    )
+    .on("broadcast", { event: "typing" }, (payload) => {
+      const { role, typing } = (payload.payload ?? {}) as {
+        role: "client" | "agent";
+        typing: boolean;
+      };
+      if (role) opts.onTyping?.(role, !!typing);
+    })
     .subscribe();
-  return () => {
-    supabase.removeChannel(channel);
+
+  const sendTyping = (role: "client" | "agent", typing: boolean) => {
+    void channel.send({ type: "broadcast", event: "typing", payload: { role, typing } });
   };
+  return {
+    unsubscribe: () => {
+      supabase.removeChannel(channel);
+    },
+    sendTyping,
+  };
+}
+
+// Compat: versión simple para clientes que sólo quieren mensajes.
+export function subscribeToConversation(
+  conversationId: string,
+  onMessage: (m: SupportMessage) => void,
+) {
+  const { unsubscribe } = subscribeRich(conversationId, { onMessage });
+  return unsubscribe;
+}
+
+/** Marca todos los mensajes de la conversación como leídos por el rol indicado. */
+export async function markConversationRead(
+  conversationId: string,
+  role: "client" | "agent",
+) {
+  const col = role === "agent" ? "read_by_agent_at" : "read_by_client_at";
+  const otherRole = role === "agent" ? "client" : "agent";
+  await supabase
+    .from("support_messages")
+    .update({ [col]: new Date().toISOString() } as any)
+    .eq("conversation_id", conversationId)
+    .eq("sender_role", otherRole)
+    .is(col, null);
 }
 
 export async function closeConversation(conversationId: string) {
