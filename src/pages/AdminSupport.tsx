@@ -7,15 +7,24 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { PageMeta } from "@/components/PageMeta";
 import { toast } from "sonner";
-import { Loader2, Send, MessageSquare, CheckCheck } from "lucide-react";
+import { Loader2, Send, MessageSquare, CheckCheck, Bell, BellOff, Zap } from "lucide-react";
 import {
   closeConversation,
   fetchMessages,
+  markConversationRead,
   sendMessage,
-  subscribeToConversation,
+  subscribeRich,
   type SupportConversation,
   type SupportMessage,
 } from "@/lib/support";
+import { SUPPORT_TEMPLATES } from "@/lib/support-templates";
+import {
+  bumpBadge,
+  clearBadge,
+  ensureNotificationPermission,
+  notifyAgent,
+  playDing,
+} from "@/lib/notifier";
 import { cn } from "@/lib/utils";
 
 function formatTime(iso: string) {
@@ -31,7 +40,19 @@ export default function AdminSupport() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [loadingList, setLoadingList] = useState(true);
+  const [clientTyping, setClientTyping] = useState(false);
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission>(
+    typeof Notification !== "undefined" ? Notification.permission : "denied"
+  );
+  const [unread, setUnread] = useState<Record<string, number>>({});
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const sendTypingRef = useRef<((role: "client" | "agent", typing: boolean) => void) | null>(null);
+  const typingTimerRef = useRef<number | null>(null);
+  const clientTypingTimerRef = useRef<number | null>(null);
+  const activeIdRef = useRef<string | null>(null);
+
+  useEffect(() => { activeIdRef.current = activeId; }, [activeId]);
+  useEffect(() => () => { clearBadge(); }, []);
 
   const loadConvs = useCallback(async () => {
     const { data } = await supabase
@@ -57,42 +78,105 @@ export default function AdminSupport() {
   useEffect(() => {
     if (loading || role !== "admin") return;
     loadConvs();
+    // Feed global: cualquier mensaje entrante en cualquier conversación → sonido/badge/notif si no es la activa.
     const ch = supabase
       .channel("admin-support-feed")
       .on("postgres_changes", { event: "*", schema: "public", table: "support_conversations" }, () => loadConvs())
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages" }, () => loadConvs())
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "support_messages" },
+        (payload) => {
+          const m = payload.new as SupportMessage;
+          loadConvs();
+          if (m.sender_role !== "client") return;
+          const isActive =
+            activeIdRef.current === m.conversation_id &&
+            document.visibilityState === "visible" &&
+            document.hasFocus();
+          if (isActive) return;
+          playDing();
+          bumpBadge();
+          setUnread((u) => ({ ...u, [m.conversation_id]: (u[m.conversation_id] ?? 0) + 1 }));
+          notifyAgent("Nuevo mensaje de soporte", m.body ?? "📷 Foto recibida", `support-${m.conversation_id}`);
+        },
+      )
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [role, loading, loadConvs]);
 
-  // Load messages when active conversation changes.
+  // Mensajes + typing de la conversación activa.
   useEffect(() => {
-    if (!activeId) { setMessages([]); return; }
+    if (!activeId) { setMessages([]); setClientTyping(false); return; }
     let alive = true;
-    fetchMessages(activeId).then((m) => { if (alive) setMessages(m); });
-    const unsub = subscribeToConversation(activeId, (m) => {
-      setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+    fetchMessages(activeId).then((m) => {
+      if (!alive) return;
+      setMessages(m);
+      void markConversationRead(activeId, "agent");
     });
-    return () => { alive = false; unsub(); };
+    const sub = subscribeRich(activeId, {
+      onMessage: (m) => {
+        setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+        if (m.sender_role === "client") {
+          void markConversationRead(activeId, "agent");
+        }
+      },
+      onMessageUpdate: (m) => {
+        setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, ...m } : x)));
+      },
+      onTyping: (who, typing) => {
+        if (who !== "client") return;
+        setClientTyping(typing);
+        if (clientTypingTimerRef.current) window.clearTimeout(clientTypingTimerRef.current);
+        if (typing) {
+          clientTypingTimerRef.current = window.setTimeout(() => setClientTyping(false), 4000);
+        }
+      },
+    });
+    sendTypingRef.current = sub.sendTyping;
+    // Limpia unread y badge para esta conv.
+    setUnread((u) => {
+      const total = Object.entries(u).reduce((acc, [k, v]) => acc + (k === activeId ? 0 : v), 0);
+      clearBadge();
+      if (total > 0) {
+        // Re-añadir el resto (Chrome) — usamos setBadge mediante bumpBadge en N.
+        for (let i = 0; i < total; i++) bumpBadge();
+      }
+      return { ...u, [activeId]: 0 };
+    });
+    return () => {
+      alive = false;
+      sub.unsubscribe();
+      sendTypingRef.current = null;
+    };
   }, [activeId]);
 
   useEffect(() => {
     const el = scrollerRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [messages.length]);
+  }, [messages.length, clientTyping]);
 
   const active = useMemo(() => convs.find((c) => c.id === activeId) ?? null, [convs, activeId]);
 
-  const handleSend = useCallback(async () => {
-    if (!active || !user || !draft.trim()) return;
+  const emitTyping = useCallback(() => {
+    if (!sendTypingRef.current) return;
+    sendTypingRef.current("agent", true);
+    if (typingTimerRef.current) window.clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = window.setTimeout(() => {
+      sendTypingRef.current?.("agent", false);
+    }, 1500);
+  }, []);
+
+  const handleSend = useCallback(async (text?: string) => {
+    const body = (text ?? draft).trim();
+    if (!active || !user || !body) return;
     setSending(true);
-    const body = draft.trim();
-    setDraft("");
+    if (text === undefined) setDraft("");
     try {
       await sendMessage(active.id, user.id, body, "agent");
+      sendTypingRef.current?.("agent", false);
     } catch (e: any) {
       toast.error(e.message ?? "Error al enviar");
-      setDraft(body);
+      if (text === undefined) setDraft(body);
     } finally {
       setSending(false);
     }
@@ -109,6 +193,19 @@ export default function AdminSupport() {
     }
   }, [active, loadConvs]);
 
+  const handleEnableNotifs = useCallback(async () => {
+    const perm = await ensureNotificationPermission();
+    setNotifPerm(perm);
+    if (perm === "granted") toast.success("Notificaciones activadas");
+    else toast.error("Permiso denegado por el navegador");
+  }, []);
+
+  // Último mensaje del agente — para mostrar "Visto" si el cliente lo leyó.
+  const lastAgentMsg = useMemo(
+    () => [...messages].reverse().find((m) => m.sender_role === "agent"),
+    [messages],
+  );
+
   if (loading) return null;
   if (!user) return <Navigate to="/auth" replace />;
   if (role !== "admin") return <Navigate to="/" replace />;
@@ -120,6 +217,20 @@ export default function AdminSupport() {
         <AppHeader back="/admin" title="Soporte en vivo" />
 
         <main className="flex-1 container max-w-6xl py-4">
+          {notifPerm !== "granted" && (
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-card px-3 py-2 text-sm">
+              <div className="flex items-center gap-2 min-w-0">
+                <BellOff className="h-4 w-4 text-muted-foreground shrink-0" />
+                <span className="truncate">
+                  Activa las notificaciones del navegador para recibir mensajes aunque no estés en esta pestaña.
+                </span>
+              </div>
+              <Button size="sm" variant="outline" onClick={handleEnableNotifs}>
+                <Bell className="h-4 w-4 mr-1" /> Activar
+              </Button>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-4 h-[calc(100vh-9rem)]">
             {/* List */}
             <aside className="rounded-2xl border border-border/60 bg-card overflow-hidden flex flex-col">
@@ -134,6 +245,7 @@ export default function AdminSupport() {
                 ) : convs.map((c) => {
                   const p = profiles[c.client_id];
                   const sel = c.id === activeId;
+                  const u = unread[c.id] ?? 0;
                   return (
                     <button
                       key={c.id}
@@ -145,10 +257,17 @@ export default function AdminSupport() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-medium text-sm truncate">{p?.full_name ?? "Cliente"}</p>
-                        <span className={cn(
-                          "text-[10px] px-2 py-0.5 rounded-full font-semibold",
-                          c.status === "open" ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"
-                        )}>{c.status === "open" ? "Abierta" : "Cerrada"}</span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {u > 0 && (
+                            <span className="text-[10px] min-w-5 h-5 px-1.5 rounded-full bg-emergency text-emergency-foreground font-bold grid place-items-center">
+                              {u}
+                            </span>
+                          )}
+                          <span className={cn(
+                            "text-[10px] px-2 py-0.5 rounded-full font-semibold",
+                            c.status === "open" ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"
+                          )}>{c.status === "open" ? "Abierta" : "Cerrada"}</span>
+                        </div>
                       </div>
                       <p className="text-[11px] text-muted-foreground truncate mt-0.5">
                         {c.subject ?? "Chat de ayuda"} · {formatTime(c.last_message_at)}
@@ -195,50 +314,95 @@ export default function AdminSupport() {
                           </div>
                         );
                       }
+                      const isLastAgent = mine && lastAgentMsg?.id === m.id;
+                      const seen = isLastAgent && !!m.read_by_client_at;
                       return (
                         <div key={m.id} className={cn("flex w-full", mine ? "justify-end" : "justify-start")}>
-                          <div
-                            className={cn(
-                              "max-w-[78%] rounded-2xl px-3.5 py-2 text-[14px] leading-snug shadow-sm",
-                              mine
-                                ? "bg-accent-electric text-accent-electric-foreground rounded-br-md"
-                                : "bg-muted text-foreground rounded-bl-md",
+                          <div className={cn("max-w-[78%] flex flex-col", mine ? "items-end" : "items-start")}>
+                            <div
+                              className={cn(
+                                "rounded-2xl px-3.5 py-2 text-[14px] leading-snug shadow-sm",
+                                mine
+                                  ? "bg-accent-electric text-accent-electric-foreground rounded-br-md"
+                                  : "bg-muted text-foreground rounded-bl-md",
+                              )}
+                            >
+                              {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                              {m.attachment_url && (
+                                <a href={m.attachment_url} target="_blank" rel="noreferrer">
+                                  <img
+                                    src={m.attachment_url}
+                                    alt="Adjunto"
+                                    className="mt-1 max-h-48 rounded-lg object-cover"
+                                  />
+                                </a>
+                              )}
+                              <p className={cn("text-[10px] mt-1 tabular-nums flex items-center gap-1", mine ? "text-accent-electric-foreground/70 justify-end" : "text-muted-foreground")}>
+                                {formatTime(m.created_at)}
+                                {mine && (
+                                  <CheckCheck className={cn("h-3 w-3", seen ? "opacity-100" : "opacity-50")} />
+                                )}
+                              </p>
+                            </div>
+                            {isLastAgent && seen && (
+                              <span className="text-[10px] text-muted-foreground mt-0.5 mr-1">Visto</span>
                             )}
-                          >
-                            <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                            <p className={cn("text-[10px] mt-1 tabular-nums", mine ? "text-accent-electric-foreground/70" : "text-muted-foreground")}>
-                              {formatTime(m.created_at)}
-                            </p>
                           </div>
                         </div>
                       );
                     })}
+                    {clientTyping && (
+                      <div className="flex justify-start">
+                        <div className="bg-muted rounded-2xl rounded-bl-md px-3.5 py-2.5 flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: "0ms" }} />
+                          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: "150ms" }} />
+                          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/70 animate-bounce" style={{ animationDelay: "300ms" }} />
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {active.status === "open" ? (
-                    <div className="border-t border-border/60 p-3 flex items-end gap-2">
-                      <Textarea
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        rows={1}
-                        placeholder="Responder al cliente…"
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
-                        }}
-                        className="min-h-[44px] max-h-32 resize-none rounded-2xl"
-                        disabled={sending}
-                      />
-                      <Button
-                        type="button"
-                        size="icon"
-                        onClick={handleSend}
-                        disabled={sending || !draft.trim()}
-                        className="h-11 w-11 rounded-full shrink-0 bg-accent-electric text-accent-electric-foreground hover:bg-accent-electric/90"
-                        aria-label="Enviar"
-                      >
-                        {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                      </Button>
-                    </div>
+                    <>
+                      {/* Plantillas */}
+                      <div className="border-t border-border/60 px-3 py-2 flex items-center gap-2 overflow-x-auto bg-muted/30">
+                        <Zap className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        {SUPPORT_TEMPLATES.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setDraft((d) => (d ? d + " " + t.body : t.body))}
+                            title={t.body}
+                            className="shrink-0 text-[11px] px-2.5 py-1 rounded-full border border-border/60 bg-card hover:bg-accent transition-colors whitespace-nowrap"
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="border-t border-border/60 p-3 flex items-end gap-2">
+                        <Textarea
+                          value={draft}
+                          onChange={(e) => { setDraft(e.target.value); emitTyping(); }}
+                          rows={1}
+                          placeholder="Responder al cliente…"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
+                          }}
+                          className="min-h-[44px] max-h-32 resize-none rounded-2xl"
+                          disabled={sending}
+                        />
+                        <Button
+                          type="button"
+                          size="icon"
+                          onClick={() => handleSend()}
+                          disabled={sending || !draft.trim()}
+                          className="h-11 w-11 rounded-full shrink-0 bg-accent-electric text-accent-electric-foreground hover:bg-accent-electric/90"
+                          aria-label="Enviar"
+                        >
+                          {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                        </Button>
+                      </div>
+                    </>
                   ) : (
                     <div className="border-t border-border/60 p-3 text-center text-xs text-muted-foreground">
                       Esta conversación está cerrada.
