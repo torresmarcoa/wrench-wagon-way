@@ -21,7 +21,9 @@ interface LiveMapProps {
   zoom?: number;
   markers?: MapMarker[];
   followUser?: boolean;
-  onUserLocation?: (coords: { lng: number; lat: number }) => void;
+  onUserLocation?: (coords: { lng: number; lat: number; accuracy?: number }) => void;
+  onAddressResolved?: (address: string) => void;
+  onPermissionChange?: (state: "prompt" | "granted" | "denied" | "unknown") => void;
   routeCoords?: [number, number][];
   showRecenter?: boolean;
 }
@@ -40,6 +42,8 @@ export function LiveMap({
   markers = [],
   followUser = true,
   onUserLocation,
+  onAddressResolved,
+  onPermissionChange,
   routeCoords,
   showRecenter = true,
 }: LiveMapProps) {
@@ -48,6 +52,10 @@ export function LiveMap({
   const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const markerRefs = useRef<Record<string, mapboxgl.Marker>>({});
   const [userCoords, setUserCoords] = useState<{ lng: number; lat: number } | null>(null);
+  const accuracyRef = useRef<number | null>(null);
+  const reverseGeocodedRef = useRef(false);
+  const [permission, setPermission] = useState<"prompt" | "granted" | "denied" | "unknown">("prompt");
+  const [locating, setLocating] = useState(true);
   const initialCenteredRef = useRef(false);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -163,36 +171,147 @@ export function LiveMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt]);
 
-  // geolocation
+  // geolocation: permission + live tracking + reverse-geocode
   useEffect(() => {
-    if (!followUser || !navigator.geolocation) return;
+    if (!followUser || !navigator.geolocation) {
+      setLocating(false);
+      return;
+    }
+
+    // probe permission state if available
+    const perms = (navigator as any).permissions;
+    if (perms?.query) {
+      perms
+        .query({ name: "geolocation" as PermissionName })
+        .then((status: PermissionStatus) => {
+          const s = status.state as "prompt" | "granted" | "denied";
+          setPermission(s);
+          onPermissionChange?.(s);
+          status.onchange = () => {
+            const ns = status.state as "prompt" | "granted" | "denied";
+            setPermission(ns);
+            onPermissionChange?.(ns);
+          };
+        })
+        .catch(() => setPermission("unknown"));
+    }
+
+    const updateAccuracyCircle = (c: { lng: number; lat: number }, accuracyMeters: number) => {
+      const map = mapRef.current;
+      if (!map || !map.isStyleLoaded()) return;
+      const metersPerPixel =
+        (40075016.686 * Math.cos((c.lat * Math.PI) / 180)) /
+        Math.pow(2, map.getZoom() + 8);
+      const radiusPx = Math.max(4, accuracyMeters / metersPerPixel);
+      const data: GeoJSON.Feature = {
+        type: "Feature",
+        properties: {},
+        geometry: { type: "Point", coordinates: [c.lng, c.lat] },
+      };
+      const src = map.getSource("user-accuracy") as mapboxgl.GeoJSONSource | undefined;
+      if (src) {
+        src.setData(data as any);
+        if (map.getLayer("user-accuracy")) {
+          map.setPaintProperty("user-accuracy", "circle-radius", radiusPx);
+        }
+      } else {
+        map.addSource("user-accuracy", { type: "geojson", data: data as any });
+        map.addLayer({
+          id: "user-accuracy",
+          type: "circle",
+          source: "user-accuracy",
+          paint: {
+            "circle-radius": radiusPx,
+            "circle-color": "hsl(220, 90%, 56%)",
+            "circle-opacity": 0.12,
+            "circle-stroke-color": "hsl(220, 90%, 56%)",
+            "circle-stroke-opacity": 0.35,
+            "circle-stroke-width": 1,
+          },
+        });
+      }
+    };
+
+    const onZoom = () => {
+      if (userCoords && accuracyRef.current) {
+        updateAccuracyCircle(userCoords, accuracyRef.current);
+      }
+    };
+    const map0 = mapRef.current;
+    map0?.on("zoom", onZoom);
+
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         const c = { lng: pos.coords.longitude, lat: pos.coords.latitude };
+        const acc = pos.coords.accuracy ?? 0;
+        accuracyRef.current = acc;
         setUserCoords(c);
-        onUserLocation?.(c);
+        setLocating(false);
+        setPermission("granted");
+        onPermissionChange?.("granted");
+        onUserLocation?.({ ...c, accuracy: acc });
+
         const map = mapRef.current;
         if (!map) return;
+
+        // pulsing user marker
         if (!userMarkerRef.current) {
           const el = document.createElement("div");
-          el.className =
-            "h-4 w-4 rounded-full bg-primary ring-4 ring-primary/30 shadow-lg";
+          el.className = "relative h-4 w-4";
+          el.innerHTML = `
+            <span class="absolute inset-0 rounded-full bg-primary/40 animate-ping"></span>
+            <span class="absolute inset-0 rounded-full bg-primary ring-4 ring-background/80 shadow-lg"></span>
+          `;
           userMarkerRef.current = new mapboxgl.Marker({ element: el })
             .setLngLat([c.lng, c.lat])
             .addTo(map);
         } else {
           userMarkerRef.current.setLngLat([c.lng, c.lat]);
         }
+
+        if (map.isStyleLoaded()) updateAccuracyCircle(c, acc);
+        else map.once("style.load", () => updateAccuracyCircle(c, acc));
+
         if (!initialCenteredRef.current && !center) {
-          map.flyTo({ center: [c.lng, c.lat], zoom: 15, essential: true });
+          map.flyTo({
+            center: [c.lng, c.lat],
+            zoom: 16,
+            essential: true,
+            speed: 1.2,
+            curve: 1.42,
+          });
           initialCenteredRef.current = true;
         }
+
+        // reverse geocode once
+        if (!reverseGeocodedRef.current && onAddressResolved) {
+          reverseGeocodedRef.current = true;
+          const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${c.lng},${c.lat}.json?access_token=${MAPBOX_TOKEN}&language=es&limit=1`;
+          fetch(url)
+            .then((r) => r.json())
+            .then((j) => {
+              const f = j?.features?.[0];
+              if (f?.place_name) onAddressResolved(f.place_name);
+            })
+            .catch((e) => console.warn("[LiveMap] reverse geocode failed", e));
+        }
       },
-      (err) => console.warn("geolocation", err),
+      (err) => {
+        console.warn("geolocation", err);
+        setLocating(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          setPermission("denied");
+          onPermissionChange?.("denied");
+        }
+      },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
     );
-    return () => navigator.geolocation.clearWatch(watchId);
-  }, [followUser, center, onUserLocation]);
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+      map0?.off("zoom", onZoom);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [followUser, center, attempt]);
 
   // markers
   useEffect(() => {
@@ -300,6 +419,44 @@ export function LiveMap({
             <span className="text-xs text-muted-foreground">Verifica tu conexión e intenta de nuevo.</span>
             <Button size="sm" onClick={() => setAttempt((a) => a + 1)}>Reintentar</Button>
           </div>
+        </div>
+      )}
+
+      {/* Locating pill */}
+      {loadState === "ready" && locating && permission !== "denied" && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[8] flex items-center gap-2 px-3 py-1.5 rounded-full bg-card/90 backdrop-blur-xl border border-white/40 shadow-lg pointer-events-none animate-in fade-in slide-in-from-top-2">
+          <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+          <span className="text-xs font-medium text-foreground">Detectando ubicación…</span>
+        </div>
+      )}
+
+      {/* Permission denied banner */}
+      {permission === "denied" && loadState === "ready" && (
+        <div className="absolute top-3 inset-x-3 z-[8] rounded-2xl bg-card/95 backdrop-blur-xl border border-destructive/30 shadow-lg p-3 flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
+          <div className="h-9 w-9 rounded-full bg-destructive/10 grid place-items-center shrink-0">
+            <Locate className="h-4 w-4 text-destructive" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Activa tu ubicación</p>
+            <p className="text-xs text-muted-foreground">
+              La necesitamos para enviar asistencia a tu posición exacta.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              setLocating(true);
+              setPermission("prompt");
+              navigator.geolocation?.getCurrentPosition(
+                () => setAttempt((a) => a + 1),
+                () => setPermission("denied"),
+                { enableHighAccuracy: true, timeout: 15000 }
+              );
+            }}
+          >
+            Reintentar
+          </Button>
         </div>
       )}
 
