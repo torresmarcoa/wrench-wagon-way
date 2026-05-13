@@ -990,3 +990,6 @@ function LiveMapImpl({
     </div>
   );
 }
+
+export const LiveMap = memo(LiveMapImpl);
+
