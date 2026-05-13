@@ -64,6 +64,7 @@ const App = () => (
         </BrowserRouter>
       </ErrorBoundary>
     </TooltipProvider>
+    </ThemeProvider>
   </QueryClientProvider>
 );
 
