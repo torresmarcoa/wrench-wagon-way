@@ -3,7 +3,7 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { MAPBOX_TOKEN, MAP_STYLE_DARK, MAP_STYLE_LIGHT } from "@/lib/mapbox";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Locate } from "lucide-react";
+import { AlertTriangle, Locate, CheckCircle2, X } from "lucide-react";
 
 mapboxgl.accessToken = MAPBOX_TOKEN;
 
