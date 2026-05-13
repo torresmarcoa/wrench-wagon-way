@@ -1,8 +1,15 @@
 import { Shield } from "lucide-react";
 import { InfoPage, Section } from "@/components/InfoPage";
+import { PageMeta } from "@/components/PageMeta";
 
 export default function Privacy() {
   return (
+    <>
+    <PageMeta
+      title="Política de Privacidad — LIBRA"
+      description="Cómo LIBRA recopila, usa y protege tus datos personales, ubicación y pagos al solicitar asistencia vial."
+      canonicalPath="/privacidad"
+    />
     <InfoPage title="Política de Privacidad" icon={Shield} updated="9 de marzo, 2026">
       <Section n={1} title="Información que Recopilamos">
         Recopilamos información personal que usted nos proporciona directamente como nombre, correo
