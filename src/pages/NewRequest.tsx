@@ -12,11 +12,11 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { SERVICES, ServiceType, quote } from "@/lib/services";
 import { toast } from "sonner";
-import { Loader2, MapPin, AlertTriangle, Crosshair } from "lucide-react";
+import { Loader2, MapPin, AlertTriangle, Crosshair, Star } from "lucide-react";
 import { markSosSent, getSosRemainingMs } from "@/lib/sos-cooldown";
 import { MapSearch } from "@/components/MapSearch";
-import { reverseGeocode } from "@/lib/mapbox";
-import { saveRecentLocation } from "@/lib/recent-locations";
+import { reverseGeocode, MAPBOX_TOKEN } from "@/lib/mapbox";
+import { saveRecentLocation, toggleFavoriteLocation, isFavoriteLocation } from "@/lib/recent-locations";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 export default function NewRequest() {
