@@ -216,7 +216,7 @@ export function LiveMap({
   const [attempt, setAttempt] = useState(0);
 
   // Temporary debug panel. Hide with the panel button or localStorage.setItem('livemap:debug','0').
-  const [debug, setDebug] = useState(true);
+  const [debug, setDebug] = useState(false);
   const [debugInfo, setDebugInfo] = useState({
     w: 0,
     h: 0,
