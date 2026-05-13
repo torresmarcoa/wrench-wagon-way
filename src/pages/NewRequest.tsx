@@ -16,6 +16,8 @@ import { Loader2, MapPin, AlertTriangle, Crosshair } from "lucide-react";
 import { markSosSent, getSosRemainingMs } from "@/lib/sos-cooldown";
 import { MapSearch } from "@/components/MapSearch";
 import { reverseGeocode } from "@/lib/mapbox";
+import { saveRecentLocation } from "@/lib/recent-locations";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 export default function NewRequest() {
   const { user } = useAuth();
