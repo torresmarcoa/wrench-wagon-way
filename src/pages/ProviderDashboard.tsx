@@ -11,7 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
 import { toast } from "sonner";
-import { MapPin, Clock } from "lucide-react";
+import { MapPin, Clock, Image as ImageIcon } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export default function ProviderDashboard() {
   const { user } = useAuth();
@@ -128,6 +129,10 @@ export default function ProviderDashboard() {
             <Switch id="online" checked={provider.is_online} onCheckedChange={toggleOnline} />
           </div>
         </Card>
+
+        <Button asChild variant="outline" className="w-full">
+          <Link to="/proveedor/evidencia"><ImageIcon className="h-4 w-4 mr-2" />Evidencia de mis servicios</Link>
+        </Button>
 
         <h3 className="font-semibold pt-2">Solicitudes</h3>
         {requests.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No hay solicitudes en este momento.</p>}

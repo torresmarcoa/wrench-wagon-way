@@ -36,6 +36,8 @@ const SupportAgentDesk = lazy(() => import("./pages/SupportAgentDesk"));
 const SupportLogin = lazy(() => import("./pages/SupportLogin"));
 const AdminAgents = lazy(() => import("./pages/AdminAgents"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AdminEvidence = lazy(() => import("./pages/AdminEvidence"));
+const ProviderEvidence = lazy(() => import("./pages/ProviderEvidence"));
 
 const queryClient = new QueryClient();
 
@@ -59,6 +61,8 @@ const App = () => (
                 <Route path="/ayuda" element={<SupportChat />} />
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/agentes" element={<AdminAgents />} />
+                <Route path="/admin/evidencia" element={<AdminEvidence />} />
+                <Route path="/proveedor/evidencia" element={<ProviderEvidence />} />
                 <Route path="/soporte" element={<SupportAgentDesk />} />
                 <Route path="/soporte/login" element={<SupportLogin />} />
                 <Route path="/request/new" element={<NewRequest />} />
