@@ -216,7 +216,7 @@ export function LiveMap({
   const [attempt, setAttempt] = useState(0);
 
   // Temporary debug panel. Hide with the panel button or localStorage.setItem('livemap:debug','0').
-  const [debug, setDebug] = useState(true);
+  const [debug, setDebug] = useState(false);
   const [debugInfo, setDebugInfo] = useState({
     w: 0,
     h: 0,
@@ -355,7 +355,7 @@ export function LiveMap({
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const stored = localStorage.getItem("livemap:debug");
-    setDebug(stored === "0" ? false : params.get("debug") === "map" || stored === "1" || true);
+    setDebug(stored === "1" || params.get("debug") === "map");
   }, []);
 
   // init map (re-runs on `attempt` change to retry tile loading)
