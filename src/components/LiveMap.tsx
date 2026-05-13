@@ -506,10 +506,13 @@ export function LiveMap({
     }
 
     if (!isSecureGeolocationContext()) {
+      const ios = isIOS();
       fail({
         kind: "insecure",
-        title: "Geolocation requires HTTPS.",
-        detail: "Abre la app en HTTPS o localhost para permitir la detección de ubicación.",
+        title: ios ? "Safari requiere HTTPS para GPS" : "Geolocation requires HTTPS",
+        detail: ios
+          ? "Safari de iOS solo entrega ubicación en sitios HTTPS. Abre la app en su dominio HTTPS (no http://) o usa localhost."
+          : "Abre la app en HTTPS o localhost para permitir la detección de ubicación.",
       });
       locationRequestRef.current = null;
       return;
