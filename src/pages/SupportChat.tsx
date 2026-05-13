@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { PageMeta } from "@/components/PageMeta";
 import { toast } from "sonner";
-import { Loader2, Send, Phone, ShieldCheck } from "lucide-react";
+import { Loader2, Send, Phone, ShieldCheck, Paperclip, X as XIcon } from "lucide-react";
 import {
   fetchMessages,
   getOrCreateConversation,
   sendMessage,
   subscribeToConversation,
+  uploadSupportPhoto,
   type SupportConversation,
   type SupportMessage,
 } from "@/lib/support";
