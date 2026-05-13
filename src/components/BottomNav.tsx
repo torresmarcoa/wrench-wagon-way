@@ -8,17 +8,25 @@ const items = [
   { to: "/perfil", label: "Perfil", icon: User },
 ];
 
-export function BottomNav() {
+interface BottomNavProps {
+  /** When true, hide the floating SOS button (e.g. when a bottom sheet is fully expanded). */
+  hideSOS?: boolean;
+}
+
+export function BottomNav({ hideSOS = false }: BottomNavProps) {
   const loc = useLocation();
   const nav = useNavigate();
 
   return (
     <>
-      {/* Floating SOS — slimmer, integrated */}
+      {/* Floating SOS — hidden when overlapping content (expanded sheet) */}
       <button
         aria-label="Emergencia"
-        onClick={() => nav("/request/new?type=librador")}
-        className="fixed left-1/2 -translate-x-1/2 bottom-[3.25rem] z-50 h-12 w-12 rounded-full bg-emergency text-emergency-foreground grid place-items-center shadow-[0_8px_24px_-6px_hsl(var(--emergency)/0.55)] hover:scale-105 active:scale-95 transition-smooth md:hidden ring-4 ring-background/95"
+        onClick={() => nav("/request/new?type=librador&priority=sos")}
+        className={cn(
+          "fixed left-1/2 -translate-x-1/2 bottom-[3.25rem] z-50 h-12 w-12 rounded-full bg-emergency text-emergency-foreground grid place-items-center shadow-[0_8px_24px_-6px_hsl(var(--emergency)/0.55)] hover:scale-105 active:scale-95 transition-all duration-300 md:hidden ring-4 ring-background/95 motion-reduce:transition-none",
+          hideSOS && "opacity-0 pointer-events-none translate-y-3 scale-90"
+        )}
       >
         <AlertTriangle className="h-5 w-5" strokeWidth={2.2} />
       </button>
@@ -33,12 +41,12 @@ export function BottomNav() {
                 <NavLink
                   to={it.to}
                   className={cn(
-                    "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-[10px] font-medium transition-all duration-200",
+                    "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-full text-[10px] font-medium transition-all duration-200 motion-reduce:transition-none",
                     active ? "text-primary" : "text-muted-foreground/70"
                   )}
                 >
                   <Icon
-                    className={cn("h-[18px] w-[18px] transition-transform", active && "scale-105")}
+                    className={cn("h-[18px] w-[18px] transition-transform motion-reduce:transition-none", active && "scale-105")}
                     strokeWidth={active ? 2.2 : 1.8}
                   />
                   <span className="tracking-wide">{it.label}</span>
