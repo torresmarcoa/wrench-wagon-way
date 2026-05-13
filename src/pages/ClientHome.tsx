@@ -273,11 +273,11 @@ export default function ClientHome() {
           />
         </div>
 
-        <div className="pointer-events-none absolute top-0 inset-x-0 h-40 z-10 bg-gradient-to-b from-black/25 to-transparent" />
+        <div className="pointer-events-none absolute top-0 inset-x-0 h-28 z-10 bg-gradient-to-b from-black/15 to-transparent" />
 
         <div
           className={cn(
-            "absolute top-0 inset-x-0 z-40 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]",
+            "absolute top-0 inset-x-0 z-40 px-3.5 pt-[max(env(safe-area-inset-top),0.625rem)]",
             isTablet && "max-w-2xl mx-auto"
           )}
         >
@@ -286,20 +286,17 @@ export default function ClientHome() {
             onSelect={handleSelectLocation}
             onProfileClick={() => nav("/perfil")}
             ProfileIcon={User}
-            placeholder="Buscar ubicación del servicio"
+            placeholder="¿Dónde brindarás el servicio?"
           />
-          <p className="mt-1.5 px-1 text-[11px] text-white/90 drop-shadow-sm font-medium">
-            Busca la ubicación donde brindarás asistencia
-          </p>
         </div>
 
         <button
           onClick={recenter}
           aria-label="Mi ubicación"
-          style={{ bottom: sheetHeight + 16 }}
-          className="absolute right-4 z-30 h-12 w-12 rounded-full bg-card/90 backdrop-blur-xl border border-white/40 shadow-[0_8px_24px_rgba(0,0,0,0.18)] grid place-items-center active:scale-90 transition-[bottom] duration-300 touch-manipulation"
+          style={{ bottom: sheetHeight + 14 }}
+          className="absolute right-3.5 z-30 h-11 w-11 rounded-full bg-card/85 backdrop-blur-2xl border border-white/30 shadow-[0_4px_14px_rgba(0,0,0,0.10)] grid place-items-center active:scale-90 transition-[bottom] duration-300 touch-manipulation"
         >
-          <Locate className="h-5 w-5 text-foreground" />
+          <Locate className="h-[18px] w-[18px] text-foreground/80" strokeWidth={2} />
         </button>
 
         <div
@@ -308,7 +305,7 @@ export default function ClientHome() {
             transform,
             transition: dragging ? "none" : "height 380ms cubic-bezier(0.32,0.72,0,1), transform 320ms cubic-bezier(0.32,0.72,0,1)",
           }}
-          className="absolute inset-x-0 bottom-0 z-30 bg-card/95 backdrop-blur-2xl rounded-t-[28px] shadow-[0_-12px_40px_rgba(0,0,0,0.18)] border-t border-white/30 flex flex-col will-change-transform"
+          className="absolute inset-x-0 bottom-0 z-30 bg-card/92 backdrop-blur-2xl rounded-t-[32px] shadow-[0_-8px_28px_rgba(0,0,0,0.10)] border-t border-white/40 flex flex-col will-change-transform"
         >
           {/* Drag handle: tap to toggle, drag to expand/collapse */}
           <div
