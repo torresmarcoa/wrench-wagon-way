@@ -24,6 +24,7 @@ interface LiveMapProps {
   onUserLocation?: (coords: { lng: number; lat: number; accuracy?: number }) => void;
   onAddressResolved?: (address: string) => void;
   onPermissionChange?: (state: "prompt" | "granted" | "denied" | "unknown") => void;
+  onManualLocationSelect?: (coords: { lng: number; lat: number }) => void;
   routeCoords?: [number, number][];
   showRecenter?: boolean;
 }
@@ -163,6 +164,7 @@ export function LiveMap({
   onUserLocation,
   onAddressResolved,
   onPermissionChange,
+  onManualLocationSelect,
   routeCoords,
   showRecenter = true,
 }: LiveMapProps) {
@@ -370,6 +372,9 @@ export function LiveMap({
     });
     map.on("zoom", () => {
       if (latestFixRef.current) updateAccuracyCircle(latestFixRef.current);
+    });
+    map.on("click", (e) => {
+      onManualLocationSelect?.({ lng: e.lngLat.lng, lat: e.lngLat.lat });
     });
 
     const mql = window.matchMedia("(prefers-color-scheme: dark)");
