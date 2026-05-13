@@ -180,3 +180,5 @@ function MapSearchImpl({
     </div>
   );
 }
+
+export const MapSearch = memo(MapSearchImpl);
