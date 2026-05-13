@@ -1,9 +1,31 @@
 import { FileText, Mail, Phone } from "lucide-react";
 import { InfoPage, Section } from "@/components/InfoPage";
 import { Button } from "@/components/ui/button";
+import { PageMeta } from "@/components/PageMeta";
+
+const TERMS_LD = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: "Libra Asistencia Vial",
+  url: "https://wrench-wagon-way.lovable.app/",
+  telephone: "+52-55-4227-0891",
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: "Av. Samuel Gompers 7",
+    addressLocality: "Ciudad de México",
+    addressCountry: "MX",
+  },
+};
 
 export default function Terms() {
   return (
+    <>
+    <PageMeta
+      title="Términos y Condiciones — LIBRA"
+      description="Términos de uso de LIBRA: registro, tarifas, cancelaciones y responsabilidades del servicio de asistencia vial."
+      canonicalPath="/terminos"
+    />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(TERMS_LD) }} />
     <InfoPage title="Términos y Condiciones" icon={FileText} updated="05 de abril de 2025">
       <div className="bg-primary-soft border border-primary/10 rounded-2xl p-4 text-sm">
         <p className="font-semibold text-primary mb-1">Importante</p>
