@@ -184,7 +184,7 @@ export default function RequestLibradorWizard() {
               <ServicePaymentCheckout
                 serviceKey="librador_crucero"
                 requestId={checkoutRequestId}
-                returnUrl={`${window.location.origin}/checkout/return?request_id=${checkoutRequestId}&session_id={CHECKOUT_SESSION_ID}`}
+                returnUrl={`${window.location.origin}/pago/exitoso/${checkoutRequestId}`}
               />
             )}
           </div>
