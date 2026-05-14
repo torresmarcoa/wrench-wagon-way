@@ -23,8 +23,7 @@ import {
 } from "@/lib/provider";
 import { getService, REQUEST_STATUS_LABEL, type ServiceType } from "@/lib/services";
 import { cn } from "@/lib/utils";
-import { ProviderRegisterForm } from "@/components/provider/ProviderRegisterForm";
-import { ProviderPendingScreen } from "@/components/provider/ProviderPendingScreen";
+import { ProviderStatusChecklist } from "@/components/provider/ProviderStatusChecklist";
 
 export default function ProviderHome() {
   const { user } = useAuth();
