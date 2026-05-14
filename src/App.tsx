@@ -35,10 +35,21 @@ const SupportChat = lazy(() => import("./pages/SupportChat"));
 const SupportAgentDesk = lazy(() => import("./pages/SupportAgentDesk"));
 const SupportLogin = lazy(() => import("./pages/SupportLogin"));
 const AdminAgents = lazy(() => import("./pages/AdminAgents"));
-const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const AdminDashboardLegacy = lazy(() => import("./pages/AdminDashboard"));
 const AdminEvidence = lazy(() => import("./pages/AdminEvidence"));
 const AdminPayments = lazy(() => import("./pages/AdminPayments"));
 const AdminWebhooks = lazy(() => import("./pages/AdminWebhooks"));
+// New Super Admin shell (foundation only)
+const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
+const AdminHome = lazy(() => import("./pages/admin/AdminHome"));
+const AdminDispatch = lazy(() => import("./pages/admin/AdminDispatch"));
+const AdminServices = lazy(() => import("./pages/admin/AdminServices"));
+const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminProviders = lazy(() => import("./pages/admin/AdminProviders"));
+const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics"));
+const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
+const AdminMemberships = lazy(() => import("./pages/admin/AdminMemberships"));
+const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
 const ProviderEvidence = lazy(() => import("./pages/ProviderEvidence"));
 const CheckoutReturn = lazy(() => import("./pages/CheckoutReturn"));
 
@@ -62,11 +73,23 @@ const App = () => (
                 <Route path="/servicio/:type" element={<ServiceDetail />} />
                 <Route path="/emergencia" element={<Emergency />} />
                 <Route path="/ayuda" element={<SupportChat />} />
-                <Route path="/admin" element={<AdminDashboard />} />
-                <Route path="/admin/agentes" element={<AdminAgents />} />
-                <Route path="/admin/evidencia" element={<AdminEvidence />} />
-<Route path="/admin/pagos" element={<AdminPayments />} />
-<Route path="/admin/webhooks" element={<AdminWebhooks />} />
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<AdminHome />} />
+                  <Route path="dispatch" element={<AdminDispatch />} />
+                  <Route path="servicios" element={<AdminServices />} />
+                  <Route path="usuarios" element={<AdminUsers />} />
+                  <Route path="proveedores" element={<AdminProviders />} />
+                  <Route path="pagos" element={<AdminPayments />} />
+                  <Route path="webhooks" element={<AdminWebhooks />} />
+                  <Route path="analiticas" element={<AdminAnalytics />} />
+                  <Route path="soporte" element={<AdminSupport />} />
+                  <Route path="membresias" element={<AdminMemberships />} />
+                  <Route path="ajustes" element={<AdminSettings />} />
+                  {/* Legacy admin pages (preserved) */}
+                  <Route path="legacy" element={<AdminDashboardLegacy />} />
+                  <Route path="agentes" element={<AdminAgents />} />
+                  <Route path="evidencia" element={<AdminEvidence />} />
+                </Route>
                 <Route path="/proveedor/evidencia" element={<ProviderEvidence />} />
                 <Route path="/soporte" element={<SupportAgentDesk />} />
                 <Route path="/soporte/login" element={<SupportLogin />} />
