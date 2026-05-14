@@ -38,6 +38,7 @@ const AdminAgents = lazy(() => import("./pages/AdminAgents"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminEvidence = lazy(() => import("./pages/AdminEvidence"));
 const ProviderEvidence = lazy(() => import("./pages/ProviderEvidence"));
+const CheckoutReturn = lazy(() => import("./pages/CheckoutReturn"));
 
 const queryClient = new QueryClient();
 
@@ -79,6 +80,7 @@ const App = () => (
                 <Route path="/perfil/config" element={<Settings />} />
                 <Route path="/privacidad" element={<Privacy />} />
                 <Route path="/terminos" element={<Terms />} />
+                <Route path="/checkout/return" element={<CheckoutReturn />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

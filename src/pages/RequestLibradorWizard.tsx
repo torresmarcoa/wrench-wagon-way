@@ -24,6 +24,9 @@ import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EvidencePreviewDialog } from "@/components/EvidencePreviewDialog";
 import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ServicePaymentCheckout } from "@/components/ServicePaymentCheckout";
+import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 
 const TOTAL_STEPS = 6;
 const DRAFT_KEY = "librador-wizard-draft";
@@ -39,6 +42,7 @@ export default function RequestLibradorWizard() {
     return EMPTY_DRAFT;
   });
   const [submitting, setSubmitting] = useState(false);
+  const [checkoutRequestId, setCheckoutRequestId] = useState<string | null>(null);
 
   // persist draft
   useEffect(() => {
@@ -62,6 +66,11 @@ export default function RequestLibradorWizard() {
     if (!user || !draft.coords || !draft.incident || !draft.acceptedTerms) return;
     setSubmitting(true);
     try {
+      // 1) Sync client_type to profile so backend pricing uses the correct splits/discounts.
+      const profileClientType = draft.clientKind === "moral" ? "persona_moral" : "persona_fisica";
+      await supabase.from("profiles").update({ client_type: profileClientType }).eq("id", user.id);
+
+      // 2) Create the service request.
       const { data, error } = await supabase.from("service_requests").insert({
         client_id: user.id,
         service_type: "librador",
@@ -75,7 +84,8 @@ export default function RequestLibradorWizard() {
         status: "pending",
       }).select().single();
       if (error) throw error;
-      // Vincula TODA la evidencia subida (foto, video, voz) a esta solicitud
+
+      // 3) Link evidence.
       const evidenceIds = draft.evidence.map((e) => e.id).filter((x): x is string => !!x);
       if (evidenceIds.length) {
         const { data: linked, error: linkErr } = await supabase
@@ -87,12 +97,14 @@ export default function RequestLibradorWizard() {
           console.error("[wizard] error vinculando evidencia", linkErr);
           toast.warning("La solicitud se envió, pero no pudimos vincular toda la evidencia.");
         } else if ((linked?.length ?? 0) !== evidenceIds.length) {
-          console.warn("[wizard] evidencia vinculada parcial", { esperado: evidenceIds.length, vinculado: linked?.length });
           toast.warning(`Solo se vincularon ${linked?.length ?? 0} de ${evidenceIds.length} evidencias.`);
         }
       }
+
       sessionStorage.removeItem(DRAFT_KEY);
-      nav(`/request/${data.id}/asignado`, { replace: true });
+
+      // 4) Open the embedded checkout for the first stage.
+      setCheckoutRequestId(data.id);
     } catch (e: any) {
       toast.error(e.message ?? "No pudimos enviar la solicitud");
     } finally {
@@ -160,6 +172,24 @@ export default function RequestLibradorWizard() {
           </div>
         </div>
       </div>
+
+      <Dialog open={!!checkoutRequestId} onOpenChange={(o) => { if (!o) setCheckoutRequestId(null); }}>
+        <DialogContent className="max-w-lg p-0 overflow-hidden">
+          <DialogHeader className="px-4 pt-4">
+            <DialogTitle>Confirma el pago de tu servicio</DialogTitle>
+          </DialogHeader>
+          <PaymentTestModeBanner />
+          <div className="max-h-[80vh] overflow-y-auto">
+            {checkoutRequestId && (
+              <ServicePaymentCheckout
+                serviceKey="librador_crucero"
+                requestId={checkoutRequestId}
+                returnUrl={`${window.location.origin}/checkout/return?request_id=${checkoutRequestId}&session_id={CHECKOUT_SESSION_ID}`}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

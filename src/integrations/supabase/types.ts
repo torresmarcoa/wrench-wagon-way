@@ -52,6 +52,39 @@ export type Database = {
           },
         ]
       }
+      discount_rules: {
+        Row: {
+          active: boolean
+          applies_to: string
+          client_type: Database["public"]["Enums"]["client_type"] | null
+          created_at: string
+          discount_pct: number
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          applies_to: string
+          client_type?: Database["public"]["Enums"]["client_type"] | null
+          created_at?: string
+          discount_pct?: number
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          applies_to?: string
+          client_type?: Database["public"]["Enums"]["client_type"] | null
+          created_at?: string
+          discount_pct?: number
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       evidence: {
         Row: {
           created_at: string
@@ -153,27 +186,251 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_methods: {
+        Row: {
+          brand: string | null
+          created_at: string
+          environment: string
+          exp_month: number | null
+          exp_year: number | null
+          id: string
+          is_default: boolean
+          last4: string | null
+          stripe_customer_id: string
+          stripe_payment_method_id: string
+          user_id: string
+        }
+        Insert: {
+          brand?: string | null
+          created_at?: string
+          environment?: string
+          exp_month?: number | null
+          exp_year?: number | null
+          id?: string
+          is_default?: boolean
+          last4?: string | null
+          stripe_customer_id: string
+          stripe_payment_method_id: string
+          user_id: string
+        }
+        Update: {
+          brand?: string | null
+          created_at?: string
+          environment?: string
+          exp_month?: number | null
+          exp_year?: number | null
+          id?: string
+          is_default?: boolean
+          last4?: string | null
+          stripe_customer_id?: string
+          stripe_payment_method_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payment_stages: {
+        Row: {
+          amount_cents: number
+          captured_at: string | null
+          created_at: string
+          failure_reason: string | null
+          id: string
+          payment_id: string
+          stage_label: string
+          stage_number: number
+          status: string
+          stripe_payment_intent_id: string | null
+          trigger_event: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount_cents: number
+          captured_at?: string | null
+          created_at?: string
+          failure_reason?: string | null
+          id?: string
+          payment_id: string
+          stage_label: string
+          stage_number: number
+          status?: string
+          stripe_payment_intent_id?: string | null
+          trigger_event?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          captured_at?: string | null
+          created_at?: string
+          failure_reason?: string | null
+          id?: string
+          payment_id?: string
+          stage_label?: string
+          stage_number?: number
+          status?: string
+          stripe_payment_intent_id?: string | null
+          trigger_event?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_stages_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          client_id: string
+          client_type: Database["public"]["Enums"]["client_type"]
+          commission_cents: number
+          commission_pct: number
+          created_at: string
+          currency: string
+          discount_cents: number
+          environment: string
+          id: string
+          metadata: Json | null
+          provider_id: string | null
+          request_id: string | null
+          service_key: string
+          status: string
+          stripe_customer_id: string | null
+          total_amount_cents: number
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          client_type: Database["public"]["Enums"]["client_type"]
+          commission_cents?: number
+          commission_pct?: number
+          created_at?: string
+          currency?: string
+          discount_cents?: number
+          environment?: string
+          id?: string
+          metadata?: Json | null
+          provider_id?: string | null
+          request_id?: string | null
+          service_key: string
+          status?: string
+          stripe_customer_id?: string | null
+          total_amount_cents: number
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          client_type?: Database["public"]["Enums"]["client_type"]
+          commission_cents?: number
+          commission_pct?: number
+          created_at?: string
+          currency?: string
+          discount_cents?: number
+          environment?: string
+          id?: string
+          metadata?: Json | null
+          provider_id?: string | null
+          request_id?: string | null
+          service_key?: string
+          status?: string
+          stripe_customer_id?: string | null
+          total_amount_cents?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      pricing_config: {
+        Row: {
+          active: boolean
+          base_price_cents: number
+          created_at: string
+          currency: string
+          description: string | null
+          id: string
+          service_key: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          base_price_cents: number
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          service_key: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          base_price_cents?: number
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          service_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
+          client_type: Database["public"]["Enums"]["client_type"]
           created_at: string
           full_name: string | null
           id: string
           phone: string | null
+          stripe_customer_id: string | null
           updated_at: string
         }
         Insert: {
+          client_type?: Database["public"]["Enums"]["client_type"]
           created_at?: string
           full_name?: string | null
           id: string
           phone?: string | null
+          stripe_customer_id?: string | null
           updated_at?: string
         }
         Update: {
+          client_type?: Database["public"]["Enums"]["client_type"]
           created_at?: string
           full_name?: string | null
           id?: string
           phone?: string | null
+          stripe_customer_id?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      provider_commissions: {
+        Row: {
+          commission_pct: number
+          created_at: string
+          created_by: string | null
+          effective_from: string
+          id: string
+          note: string | null
+          provider_id: string
+        }
+        Insert: {
+          commission_pct: number
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          id?: string
+          note?: string | null
+          provider_id: string
+        }
+        Update: {
+          commission_pct?: number
+          created_at?: string
+          created_by?: string | null
+          effective_from?: string
+          id?: string
+          note?: string | null
+          provider_id?: string
         }
         Relationships: []
       }
@@ -181,6 +438,7 @@ export type Database = {
         Row: {
           base_fee: number | null
           business_name: string
+          commission_pct: number
           created_at: string
           current_lat: number | null
           current_lng: number | null
@@ -199,6 +457,7 @@ export type Database = {
         Insert: {
           base_fee?: number | null
           business_name: string
+          commission_pct?: number
           created_at?: string
           current_lat?: number | null
           current_lng?: number | null
@@ -217,6 +476,7 @@ export type Database = {
         Update: {
           base_fee?: number | null
           business_name?: string
+          commission_pct?: number
           created_at?: string
           current_lat?: number | null
           current_lng?: number | null
@@ -328,6 +588,7 @@ export type Database = {
           origin_address: string | null
           origin_lat: number
           origin_lng: number
+          payment_id: string | null
           payment_method: Database["public"]["Enums"]["payment_method"]
           provider_id: string | null
           quoted_price: number | null
@@ -353,6 +614,7 @@ export type Database = {
           origin_address?: string | null
           origin_lat: number
           origin_lng: number
+          payment_id?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
           provider_id?: string | null
           quoted_price?: number | null
@@ -378,6 +640,7 @@ export type Database = {
           origin_address?: string | null
           origin_lat?: number
           origin_lng?: number
+          payment_id?: string | null
           payment_method?: Database["public"]["Enums"]["payment_method"]
           provider_id?: string | null
           quoted_price?: number | null
@@ -391,6 +654,13 @@ export type Database = {
             columns: ["certificate_id"]
             isOneToOne: false
             referencedRelation: "certificates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_requests_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
             referencedColumns: ["id"]
           },
           {
@@ -551,8 +821,9 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "cliente" | "proveedor" | "admin" | "agente"
+      app_role: "cliente" | "proveedor" | "admin" | "agente" | "super_admin"
       cert_status: "active" | "suspended" | "cancelled"
+      client_type: "persona_fisica" | "persona_moral"
       payment_method: "card" | "mutualidad"
       provider_status: "pending" | "approved" | "suspended" | "rejected"
       provider_type:
@@ -702,8 +973,9 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["cliente", "proveedor", "admin", "agente"],
+      app_role: ["cliente", "proveedor", "admin", "agente", "super_admin"],
       cert_status: ["active", "suspended", "cancelled"],
+      client_type: ["persona_fisica", "persona_moral"],
       payment_method: ["card", "mutualidad"],
       provider_status: ["pending", "approved", "suspended", "rejected"],
       provider_type: [
