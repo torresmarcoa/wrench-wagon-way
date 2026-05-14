@@ -125,7 +125,7 @@ export default function ProviderDashboard() {
   if (!provider) {
     return (
       <div className="min-h-screen bg-background">
-        <AppHeader back={false} />
+        <AppHeader />
         <main className="container max-w-md py-6">
           <Card className="p-6 space-y-4">
             <h2 className="text-xl font-bold">Registra tu negocio</h2>
@@ -150,7 +150,7 @@ export default function ProviderDashboard() {
   if (provider.status !== "approved") {
     return (
       <div className="min-h-screen bg-background">
-        <AppHeader back={false} />
+        <AppHeader />
         <main className="container max-w-md py-12 text-center">
           <Card className="p-8">
             <Clock className="h-12 w-12 mx-auto text-warning mb-4" />
@@ -164,7 +164,7 @@ export default function ProviderDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      <AppHeader back={false} />
+      <AppHeader />
       <main className="container max-w-2xl py-6 space-y-4">
         <Card className="p-4 flex items-center justify-between">
           <div>

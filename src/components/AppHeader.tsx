@@ -12,11 +12,10 @@ interface AppHeaderProps {
   title?: string;
 }
 
-export function AppHeader({ back = true, title }: AppHeaderProps = {}) {
+export function AppHeader({ back, title }: AppHeaderProps = {}) {
   const { user, role } = useAuth();
   const nav = useNavigate();
   const label = role === "admin" ? "Admin" : role === "proveedor" ? "Proveedor" : "Cliente";
-  const showBack = back !== false;
 
   const handleBack = () => {
     if (typeof back === "string") nav(back);
@@ -28,7 +27,7 @@ export function AppHeader({ back = true, title }: AppHeaderProps = {}) {
     <header className="bg-background/80 backdrop-blur-xl sticky top-0 z-40 border-b border-border/60">
       <div className="container flex h-16 items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          {showBack && (
+          {back && (
             <Button
               variant="ghost"
               size="icon"
