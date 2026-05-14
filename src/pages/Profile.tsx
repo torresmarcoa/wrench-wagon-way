@@ -20,11 +20,13 @@ const items = [
 ];
 
 export default function Profile() {
-  const { user, signOut } = useAuth();
+  const { user, roles, signOut } = useAuth();
   const nav = useNavigate();
   const [profile, setProfile] = useState<{ full_name: string | null; phone: string | null } | null>(null);
   const [stats, setStats] = useState({ completed: 0, rating: 0 });
+  const [providerStatus, setProviderStatus] = useState<string | null | "none">(null);
   const initials = profile?.full_name?.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase() ?? "U";
+  const isProvider = roles.includes("proveedor");
 
   useEffect(() => {
     if (!user) return;
@@ -33,6 +35,8 @@ export default function Profile() {
     supabase.from("service_requests").select("id", { count: "exact", head: true })
       .eq("client_id", user.id).eq("status", "completed")
       .then(({ count }) => setStats((s) => ({ ...s, completed: count ?? 0 })));
+    supabase.from("providers").select("status").eq("user_id", user.id).maybeSingle()
+      .then(({ data }) => setProviderStatus(data?.status ?? "none"));
   }, [user]);
 
   return (
