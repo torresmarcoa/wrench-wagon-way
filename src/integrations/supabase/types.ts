@@ -52,6 +52,39 @@ export type Database = {
           },
         ]
       }
+      coverage_zones: {
+        Row: {
+          active: boolean
+          created_at: string
+          geometry: Json
+          id: string
+          name: string
+          notes: string | null
+          priority: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          geometry?: Json
+          id?: string
+          name: string
+          notes?: string | null
+          priority?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          geometry?: Json
+          id?: string
+          name?: string
+          notes?: string | null
+          priority?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       discount_rules: {
         Row: {
           active: boolean
@@ -122,6 +155,182 @@ export type Database = {
             columns: ["request_id"]
             isOneToOne: false
             referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      family_accounts: {
+        Row: {
+          created_at: string
+          id: string
+          member_email: string | null
+          member_id: string | null
+          member_name: string | null
+          owner_id: string
+          relation: string | null
+          remote_assistance: boolean
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          member_email?: string | null
+          member_id?: string | null
+          member_name?: string | null
+          owner_id: string
+          relation?: string | null
+          remote_assistance?: boolean
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_email?: string | null
+          member_id?: string | null
+          member_name?: string | null
+          owner_id?: string
+          relation?: string | null
+          remote_assistance?: boolean
+        }
+        Relationships: []
+      }
+      incidents: {
+        Row: {
+          assigned_to: string | null
+          created_at: string
+          description: string | null
+          id: string
+          kind: string
+          metadata: Json | null
+          request_id: string | null
+          resolved_at: string | null
+          severity: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind?: string
+          metadata?: Json | null
+          request_id?: string | null
+          resolved_at?: string | null
+          severity?: string
+          status?: string
+          title: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind?: string
+          metadata?: Json | null
+          request_id?: string | null
+          resolved_at?: string | null
+          severity?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      membership_plans: {
+        Row: {
+          active: boolean
+          benefits: Json
+          billing_cycle: string
+          created_at: string
+          currency: string
+          description: string | null
+          id: string
+          key: string
+          name: string
+          price_cents: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          benefits?: Json
+          billing_cycle?: string
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          key: string
+          name: string
+          price_cents: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          benefits?: Json
+          billing_cycle?: string
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          key?: string
+          name?: string
+          price_cents?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      memberships: {
+        Row: {
+          cancelled_at: string | null
+          complimentary: boolean
+          created_at: string
+          current_period_end: string | null
+          granted_by: string | null
+          id: string
+          notes: string | null
+          plan_id: string
+          started_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          cancelled_at?: string | null
+          complimentary?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          granted_by?: string | null
+          id?: string
+          notes?: string | null
+          plan_id: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          complimentary?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          granted_by?: string | null
+          id?: string
+          notes?: string | null
+          plan_id?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memberships_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "membership_plans"
             referencedColumns: ["id"]
           },
         ]
@@ -431,6 +640,63 @@ export type Database = {
           id?: string
           note?: string | null
           provider_id?: string
+        }
+        Relationships: []
+      }
+      provider_payouts: {
+        Row: {
+          commission_cents: number
+          created_at: string
+          currency: string
+          gross_cents: number
+          id: string
+          net_cents: number
+          notes: string | null
+          paid_at: string | null
+          paid_by: string | null
+          payment_method: string | null
+          period_end: string
+          period_start: string
+          provider_id: string
+          reference: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          commission_cents?: number
+          created_at?: string
+          currency?: string
+          gross_cents?: number
+          id?: string
+          net_cents?: number
+          notes?: string | null
+          paid_at?: string | null
+          paid_by?: string | null
+          payment_method?: string | null
+          period_end: string
+          period_start: string
+          provider_id: string
+          reference?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          commission_cents?: number
+          created_at?: string
+          currency?: string
+          gross_cents?: number
+          id?: string
+          net_cents?: number
+          notes?: string | null
+          paid_at?: string | null
+          paid_by?: string | null
+          payment_method?: string | null
+          period_end?: string
+          period_start?: string
+          provider_id?: string
+          reference?: string | null
+          status?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -857,7 +1123,16 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "cliente" | "proveedor" | "admin" | "agente" | "super_admin"
+      app_role:
+        | "cliente"
+        | "proveedor"
+        | "admin"
+        | "agente"
+        | "super_admin"
+        | "operator"
+        | "support"
+        | "finance"
+        | "provider_manager"
       cert_status: "active" | "suspended" | "cancelled"
       client_type: "persona_fisica" | "persona_moral"
       payment_method: "card" | "mutualidad"
@@ -1009,7 +1284,17 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["cliente", "proveedor", "admin", "agente", "super_admin"],
+      app_role: [
+        "cliente",
+        "proveedor",
+        "admin",
+        "agente",
+        "super_admin",
+        "operator",
+        "support",
+        "finance",
+        "provider_manager",
+      ],
       cert_status: ["active", "suspended", "cancelled"],
       client_type: ["persona_fisica", "persona_moral"],
       payment_method: ["card", "mutualidad"],
