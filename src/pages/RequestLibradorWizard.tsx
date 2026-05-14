@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import {
   ArrowLeft, MapPin, Crosshair, Camera, Video, Mic, Plus, X, Loader2,
-  Building2, User as UserIcon, Phone, ChevronRight, ShieldCheck, Scale, Check,
+  Building2, User as UserIcon, Phone, ChevronRight, ShieldCheck, Scale, Check, AlertTriangle,
 } from "lucide-react";
 import { reverseGeocode, MAPBOX_TOKEN } from "@/lib/mapbox";
 import { MapSearch } from "@/components/MapSearch";
@@ -29,11 +29,11 @@ import { ServicePaymentCheckout } from "@/components/ServicePaymentCheckout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 
 const TOTAL_STEPS = 6;
-const DRAFT_KEY = "librador-wizard-draft";
 
-export default function RequestLibradorWizard() {
+export default function RequestLibradorWizard({ emergency = false }: { emergency?: boolean } = {}) {
   const { user } = useAuth();
   const nav = useNavigate();
+  const DRAFT_KEY = emergency ? "emergencia-wizard-draft" : "librador-wizard-draft";
   const [draft, setDraft] = useState<LibradorDraft>(() => {
     try {
       const raw = sessionStorage.getItem(DRAFT_KEY);
@@ -80,7 +80,7 @@ export default function RequestLibradorWizard() {
         estimated_distance_km: 0,
         quoted_price: quote("librador", 0),
         payment_method: "card",
-        notes: buildNotes(draft),
+        notes: emergency ? `[EMERGENCIA][priority=sos]\n${buildNotes(draft)}` : buildNotes(draft),
         status: "pending",
       }).select().single();
       if (error) throw error;
@@ -121,17 +121,31 @@ export default function RequestLibradorWizard() {
 
   return (
     <>
-      <PageMeta title="Solicitar Abogado · Libra" description="Pide un Librador en sitio paso a paso." />
+      <PageMeta
+        title={emergency ? "Emergencia · Libra" : "Solicitar Abogado · Libra"}
+        description={emergency ? "Solicita asistencia de emergencia paso a paso." : "Pide un Librador en sitio paso a paso."}
+      />
       <div className="min-h-screen bg-background">
         {/* Header con progreso */}
-        <header className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border/60 pt-[env(safe-area-inset-top)]">
+        <header className={cn(
+          "sticky top-0 z-30 backdrop-blur border-b pt-[env(safe-area-inset-top)]",
+          emergency ? "bg-emergency/10 border-emergency/30" : "bg-background/95 border-border/60",
+        )}>
           <div className="max-w-md mx-auto px-4 h-14 flex items-center gap-3">
             <button onClick={back} aria-label="Atrás" className="-ml-2 h-10 w-10 grid place-items-center rounded-full hover:bg-muted/60">
               <ArrowLeft className="h-5 w-5" />
             </button>
+            {emergency && (
+              <span className="text-xs font-extrabold tracking-wide text-emergency uppercase flex items-center gap-1">
+                <AlertTriangle className="h-3.5 w-3.5" /> Emergencia
+              </span>
+            )}
             <div className="flex-1">
               <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                <div className="h-full bg-primary transition-all" style={{ width: `${(draft.step / TOTAL_STEPS) * 100}%` }} />
+                <div
+                  className={cn("h-full transition-all", emergency ? "bg-emergency" : "bg-primary")}
+                  style={{ width: `${(draft.step / TOTAL_STEPS) * 100}%` }}
+                />
               </div>
             </div>
             <span className="text-xs text-muted-foreground tabular-nums">Paso {draft.step} de {TOTAL_STEPS}</span>
@@ -147,22 +161,45 @@ export default function RequestLibradorWizard() {
           {draft.step === 6 && <StepConfirm draft={draft} update={update} />}
         </main>
 
+        {/* 911 FAB visible en modo emergencia */}
+        {emergency && (
+          <a
+            href="tel:911"
+            aria-label="Llamar al 911"
+            className="fixed right-4 z-40 h-14 w-14 rounded-full bg-emergency text-emergency-foreground shadow-lg grid place-items-center hover:scale-105 active:scale-95 transition"
+            style={{ bottom: "calc(env(safe-area-inset-bottom) + 6.5rem)" }}
+          >
+            <Phone className="h-6 w-6" strokeWidth={2.6} />
+          </a>
+        )}
+
         <div className="fixed bottom-0 inset-x-0 z-30 bg-background/95 backdrop-blur border-t border-border/60 pb-[env(safe-area-inset-bottom)]">
           <div className="max-w-md mx-auto px-4 py-3 space-y-2">
             {draft.step < TOTAL_STEPS ? (
-              <Button size="lg" className="w-full h-12 rounded-full font-semibold" disabled={!canNext} onClick={next}>
+              <Button
+                size="lg"
+                className={cn(
+                  "w-full h-12 rounded-full font-semibold",
+                  emergency && "bg-emergency text-emergency-foreground hover:bg-emergency/90",
+                )}
+                disabled={!canNext}
+                onClick={next}
+              >
                 Continuar
               </Button>
             ) : (
               <>
                 <Button
                   size="lg"
-                  className="w-full h-12 rounded-full font-semibold"
+                  className={cn(
+                    "w-full h-12 rounded-full font-semibold",
+                    emergency && "bg-emergency text-emergency-foreground hover:bg-emergency/90",
+                  )}
                   disabled={!draft.acceptedTerms || submitting}
                   onClick={submit}
                 >
                   {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Solicitar Abogado
+                  {emergency ? "Solicitar ayuda urgente" : "Solicitar Abogado"}
                 </Button>
                 <Button variant="outline" size="lg" className="w-full h-12 rounded-full" onClick={() => nav(-1)} disabled={submitting}>
                   Cancelar
