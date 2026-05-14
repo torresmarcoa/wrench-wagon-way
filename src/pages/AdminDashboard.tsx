@@ -66,6 +66,9 @@ export default function AdminDashboard() {
             <Button asChild variant="outline">
               <Link to="/admin/pagos"><DollarSign className="h-4 w-4 mr-2" />Pagos</Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link to="/admin/webhooks"><Webhook className="h-4 w-4 mr-2" />Webhooks</Link>
+            </Button>
           </div>
         </div>
 
