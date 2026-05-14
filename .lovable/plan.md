@@ -1,39 +1,56 @@
-Haré estos cambios, manteniendo el alcance donde corresponde:
+# Plan: Registro y aprobación de proveedor
 
-1. Corregir `/proveedor` para que el proveedor vea el nuevo panel móvil
-- El problema actual es que cuando el proveedor no tiene registro o no está aprobado, `ProviderHome` cae al panel viejo `ProviderDashboard`, por eso sigues viendo “Registra tu negocio”.
-- Reemplazaré ese fallback por pantallas nuevas dentro de `src/pages/provider/ProviderHome.tsx`:
-  - registro de proveedor alineado con Fase 1+2,
-  - estado de cuenta pendiente/suspendida,
-  - acceso claro a servicios, radio de cobertura y navegación inferior,
-  - sin usar el dashboard viejo.
+## 1. Puntos de entrada (CTA "Conviértete en proveedor")
+- **ClientHome**: banner discreto sobre la lista de servicios.
+- **Perfil** (`/perfil`): tarjeta "Activar cuenta de proveedor".
+- **Auth/Signup**: ya existe el toggle "Soy proveedor" → tras crear cuenta, redirige directo al wizard.
+- Los tres CTAs llevan a `/proveedor/registro`.
 
-2. Completar el registro del proveedor con los campos nuevos
-- La pantalla de registro guardará:
-  - nombre del negocio,
-  - tipo/servicios base,
-  - banderazo,
-  - costo por km,
-  - radio de cobertura en km,
-  - estado `pending`.
-- Después de crear el proveedor, insertará/activará su servicio inicial en `provider_services`.
+## 2. Wizard de registro (`/proveedor/registro`)
+Reemplaza el `ProviderRegisterForm` actual con un wizard de 3 pasos (mobile-first, barra de progreso arriba):
 
-3. Mantener la experiencia Fase 1+2 para proveedores aprobados
-- Para proveedores aprobados se conserva el home nuevo ya creado:
-  - mapa full-screen,
-  - toggle online/offline,
-  - solicitudes cercanas,
-  - overlay de solicitud entrante con sonido/vibración y ETA,
-  - bottom nav proveedor.
+**Paso 1 — Negocio y servicios**
+- Nombre comercial, teléfono de contacto.
+- Selector múltiple de servicios (`ServicesPicker` ya existe).
 
-4. Ajustar `/admin/proveedores` para que el admin gestione aprobaciones
-- Mantendré el panel admin nuevo ya creado y revisaré que permita ver proveedores pendientes, aprobar/suspender/reactivar y editar comisión.
-- No tocaré customer app, mapas de cliente, pagos Stripe, navegación cliente, admin dispatch ni estilos globales.
+**Paso 2 — Tarifas y cobertura**
+- Tarifa base (MXN), tarifa por km, radio de cobertura (km).
 
-Archivos previstos:
-- `src/pages/provider/ProviderHome.tsx`
-- posiblemente `src/pages/admin/AdminProviders.tsx` y componentes admin relacionados solo si detecto un detalle que impida aprobar/ver proveedores.
+**Paso 3 — Verificación de documentos** (obligatorio)
+- Subida de **licencia de conducir** (imagen/PDF) → `provider-docs/{user_id}/license.*`
+- Subida de **INE** (imagen/PDF) → `provider-docs/{user_id}/ine.*`
+- Al finalizar: insert en `providers` con `status='pending'` + URLs en `license_url`/`ine_url`, insert en `provider_services`.
 
-Resultado esperado:
-- Si estás con rol Proveedor en `/` o `/proveedor`, ya no deberías ver el panel viejo de “Registra tu negocio”.
-- Si entras como Admin a `/admin/proveedores`, verás el gestor de proveedores para aprobar y administrar registros.
+## 3. Pantalla de estado (reemplaza `ProviderPendingScreen`)
+Checklist visual que se muestra mientras `status != 'approved'`:
+
+```text
+[✓] Datos del negocio
+[✓] Servicios seleccionados
+[✓] Documentos subidos
+[⏳] Aprobación del administrador  — revisamos en menos de 24h
+```
+
+- Si falta algún documento, muestra botón "Completar" que abre el paso correspondiente.
+- Si `status='suspended'`, banner rojo con motivo y CTA a soporte.
+
+## 4. Aprobación manual + notificación
+- Admin aprueba/suspende desde `/admin/proveedores` (ya construido).
+- Al cambiar `status` a `approved`, insertar fila en `notifications` (`type='provider_approved'`, título "¡Cuenta aprobada!").
+- En `ProviderHome`, suscripción Realtime a `providers` por `user_id`: cuando `status` cambie a `approved`, refresca y muestra el panel operativo (mapa + online/offline) sin recargar.
+
+## 5. Backend / cambios técnicos
+- **Storage**: crear bucket `provider-docs` (privado) + RLS:
+  - Proveedor sube/lee solo `{auth.uid()}/...`
+  - Admin lee todo.
+- **Notifications**: trigger en `providers` AFTER UPDATE OF status → si pasa a `approved` o `suspended`, inserta notificación al `user_id`.
+- No se tocan: cliente, mapas de cliente, Stripe, dispatch admin, estilos globales.
+
+## Archivos a tocar
+- `src/pages/provider/ProviderRegistration.tsx` (nuevo wizard, ruta `/proveedor/registro`)
+- `src/components/provider/wizard/Step1Business.tsx`, `Step2Pricing.tsx`, `Step3Documents.tsx` (nuevos)
+- `src/components/provider/ProviderStatusChecklist.tsx` (reemplaza `ProviderPendingScreen`)
+- `src/pages/provider/ProviderHome.tsx` (rutea a wizard / checklist / panel según status + Realtime)
+- `src/pages/client/ClientHome.tsx` y `src/pages/Profile.tsx` (banner CTA)
+- `src/App.tsx` (ruta `/proveedor/registro`)
+- Migración SQL: bucket `provider-docs` + policies + trigger de notificación.
