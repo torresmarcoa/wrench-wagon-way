@@ -63,6 +63,9 @@ export default function AdminDashboard() {
             <Button asChild variant="outline">
               <Link to="/admin/evidencia"><ImageIcon className="h-4 w-4 mr-2" />Evidencia</Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link to="/admin/pagos"><DollarSign className="h-4 w-4 mr-2" />Pagos</Link>
+            </Button>
           </div>
         </div>
 
