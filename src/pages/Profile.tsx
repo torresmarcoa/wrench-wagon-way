@@ -71,6 +71,29 @@ export default function Profile() {
           </div>
         </div>
 
+        {/* Become a provider CTA */}
+        {providerStatus !== null && (providerStatus === "none" || (isProvider && providerStatus !== "approved")) && (
+          <Link
+            to="/proveedor/registro"
+            className="flex items-center gap-3 p-4 rounded-2xl bg-gradient-primary text-primary-foreground shadow-glow hover:opacity-95 transition-smooth"
+          >
+            <div className="h-11 w-11 rounded-xl bg-white/15 grid place-items-center shrink-0">
+              <Briefcase className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-sm">
+                {providerStatus === "none" ? "Conviértete en proveedor" : "Continúa tu registro de proveedor"}
+              </p>
+              <p className="text-xs opacity-90 truncate">
+                {providerStatus === "none"
+                  ? "Recibe solicitudes y genera ingresos en tu zona."
+                  : "Te falta poco para ser aprobado."}
+              </p>
+            </div>
+            <ChevronRight className="h-4 w-4" />
+          </Link>
+        )}
+
         {/* Menu */}
         <div className="bg-card rounded-2xl border border-border/40 shadow-card overflow-hidden divide-y divide-border/40">
           {items.map((it) => (
