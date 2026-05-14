@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, MapPin, Truck, Car, Clock, Loader2, ShieldCheck, ChevronDown } from "lucide-react";
+import { ArrowLeft, MapPin, Truck, Car, Clock, Loader2, ShieldCheck, ChevronDown, LocateFixed } from "lucide-react";
+import { reverseGeocode } from "@/lib/mapbox";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -30,17 +31,63 @@ export default function RequestGruaWizard() {
   const { user } = useAuth();
   const nav = useNavigate();
   const [origin, setOrigin] = useState("");
+  const [originCoords, setOriginCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
   const [destination, setDestination] = useState("");
   const [truck, setTruck] = useState<TruckKind>("plataforma");
   const [vehicle, setVehicle] = useState<VehicleKind>("auto");
   const [service, setService] = useState<ServiceKind>("accidente_leve");
-  const [schedule, setSchedule] = useState<Schedule>("diurno");
+  // Auto-detección de horario (22:00–06:00 = nocturno) con override manual
+  const [schedule, setSchedule] = useState<Schedule>(() => {
+    const h = new Date().getHours();
+    return h >= 22 || h < 6 ? "nocturno" : "diurno";
+  });
+  const [scheduleAuto, setScheduleAuto] = useState(true);
   const [model, setModel] = useState("");
   const [distanceKm, setDistanceKm] = useState(12);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [checkoutId, setCheckoutId] = useState<string | null>(null);
   const [showBreakdown, setShowBreakdown] = useState(true);
+
+  // Auto-localización al montar
+  useEffect(() => {
+    detectLocation(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Re-evaluar horario cada minuto si está en modo automático
+  useEffect(() => {
+    if (!scheduleAuto) return;
+    const id = setInterval(() => {
+      const h = new Date().getHours();
+      setSchedule(h >= 22 || h < 6 ? "nocturno" : "diurno");
+    }, 60_000);
+    return () => clearInterval(id);
+  }, [scheduleAuto]);
+
+  function detectLocation(silent = false) {
+    if (!("geolocation" in navigator)) {
+      if (!silent) toast.error("Geolocalización no disponible");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        setOriginCoords({ lat, lng });
+        const addr = await reverseGeocode(lat, lng);
+        setOrigin(addr ?? `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+        setLocating(false);
+        if (!silent) toast.success("Ubicación detectada");
+      },
+      () => {
+        setLocating(false);
+        if (!silent) toast.error("No se pudo obtener tu ubicación");
+      },
+      { enableHighAccuracy: true, timeout: 10_000 }
+    );
+  }
 
   const breakdown = useMemo(() => {
     const base = 900;
@@ -62,8 +109,8 @@ export default function RequestGruaWizard() {
       const { data, error } = await supabase.from("service_requests").insert({
         client_id: user.id,
         service_type: "grua",
-        origin_lat: 0,
-        origin_lng: 0,
+        origin_lat: originCoords?.lat ?? 0,
+        origin_lng: originCoords?.lng ?? 0,
         origin_address: origin,
         destination_address: destination,
         estimated_distance_km: distanceKm,
@@ -100,8 +147,20 @@ export default function RequestGruaWizard() {
           {/* Origen / destino */}
           <Card className="p-4 space-y-3">
             <div className="space-y-1">
-              <Label className="text-xs uppercase text-svc-towing flex items-center gap-1"><MapPin className="h-3 w-3" />Origen</Label>
-              <Input value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Av. Insurgentes Sur 1234, CDMX" />
+              <div className="flex items-center justify-between">
+                <Label className="text-xs uppercase text-svc-towing flex items-center gap-1"><MapPin className="h-3 w-3" />Origen</Label>
+                <button
+                  type="button"
+                  onClick={() => detectLocation(false)}
+                  disabled={locating}
+                  className="text-[11px] text-primary flex items-center gap-1 hover:underline disabled:opacity-50"
+                >
+                  {locating ? <Loader2 className="h-3 w-3 animate-spin" /> : <LocateFixed className="h-3 w-3" />}
+                  {locating ? "Detectando…" : "Usar mi ubicación"}
+                </button>
+              </div>
+              <Input value={origin} onChange={(e) => { setOrigin(e.target.value); setOriginCoords(null); }} placeholder="Detectando tu ubicación…" />
+              {originCoords && <p className="text-[10px] text-muted-foreground">📍 GPS detectado · puedes editarlo</p>}
             </div>
             <div className="space-y-1">
               <Label className="text-xs uppercase text-success flex items-center gap-1"><MapPin className="h-3 w-3" />Destino</Label>
@@ -140,11 +199,14 @@ export default function RequestGruaWizard() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Horario">
-              <Select value={schedule} onValueChange={(v) => setSchedule(v as Schedule)}>
+            <Field label={`Horario ${scheduleAuto ? "(automático)" : "(manual)"}`}>
+              <Select
+                value={schedule}
+                onValueChange={(v) => { setSchedule(v as Schedule); setScheduleAuto(false); }}
+              >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="diurno">Diurno</SelectItem>
+                  <SelectItem value="diurno">Diurno (06:00 – 22:00)</SelectItem>
                   <SelectItem value="nocturno">Nocturno (22:00 – 06:00)</SelectItem>
                 </SelectContent>
               </Select>
