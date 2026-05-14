@@ -24,6 +24,9 @@ import { VoiceRecorder } from "@/components/VoiceRecorder";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EvidencePreviewDialog } from "@/components/EvidencePreviewDialog";
 import { cn } from "@/lib/utils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ServicePaymentCheckout } from "@/components/ServicePaymentCheckout";
+import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 
 const TOTAL_STEPS = 6;
 const DRAFT_KEY = "librador-wizard-draft";
@@ -39,6 +42,7 @@ export default function RequestLibradorWizard() {
     return EMPTY_DRAFT;
   });
   const [submitting, setSubmitting] = useState(false);
+  const [checkoutRequestId, setCheckoutRequestId] = useState<string | null>(null);
 
   // persist draft
   useEffect(() => {
