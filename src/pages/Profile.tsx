@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star } from "lucide-react";
+import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star, Briefcase } from "lucide-react";
 
 const items = [
   { to: "/perfil/info", label: "Información Personal", icon: User },
