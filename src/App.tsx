@@ -31,6 +31,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 const Emergency = lazy(() => import("./pages/Emergency"));
+const EmergencyWizard = lazy(() => import("./pages/EmergencyWizard"));
 const SupportChat = lazy(() => import("./pages/SupportChat"));
 const SupportAgentDesk = lazy(() => import("./pages/SupportAgentDesk"));
 const SupportLogin = lazy(() => import("./pages/SupportLogin"));
@@ -78,6 +79,7 @@ const App = () => (
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/servicio/:type" element={<ServiceDetail />} />
                 <Route path="/emergencia" element={<Emergency />} />
+                <Route path="/emergencia/wizard" element={<EmergencyWizard />} />
                 <Route path="/ayuda" element={<SupportChat />} />
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<AdminHome />} />
