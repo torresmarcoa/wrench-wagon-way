@@ -12,10 +12,11 @@ interface AppHeaderProps {
   title?: string;
 }
 
-export function AppHeader({ back, title }: AppHeaderProps = {}) {
+export function AppHeader({ back = true, title }: AppHeaderProps = {}) {
   const { user, role } = useAuth();
   const nav = useNavigate();
   const label = role === "admin" ? "Admin" : role === "proveedor" ? "Proveedor" : "Cliente";
+  const showBack = back !== false;
 
   const handleBack = () => {
     if (typeof back === "string") nav(back);
