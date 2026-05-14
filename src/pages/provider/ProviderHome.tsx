@@ -23,7 +23,8 @@ import {
 } from "@/lib/provider";
 import { getService, REQUEST_STATUS_LABEL, type ServiceType } from "@/lib/services";
 import { cn } from "@/lib/utils";
-import LegacyProviderDashboard from "@/pages/ProviderDashboard";
+import { ProviderRegisterForm } from "@/components/provider/ProviderRegisterForm";
+import { ProviderPendingScreen } from "@/components/provider/ProviderPendingScreen";
 
 export default function ProviderHome() {
   const { user } = useAuth();
@@ -438,8 +439,8 @@ function nextStatus(s: string): { value: string; label: string } | null {
 }
 
 function UnregisteredView() {
-  return <LegacyProviderDashboard />;
+  return <ProviderRegisterForm />;
 }
 function PendingApprovalView({ status }: { status: string }) {
-  return <LegacyProviderDashboard key={status} />;
+  return <ProviderPendingScreen status={status} />;
 }
