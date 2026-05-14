@@ -1,63 +1,118 @@
-# Solicitar Librador (Abogado en sitio) — flujo guiado en 6 pasos
 
-Las imágenes describen un flujo paso-a-paso para pedir un Librador tras un incidente vial, con captura de evidencia y una pantalla de éxito con el abogado asignado. Hoy `NewRequest.tsx` resuelve todo en una sola pantalla, suficiente para servicios como grúa o combustible, pero no transmite la guía/seguridad que muestran los mockups para un caso legal.
+# Sistema de cobros LIBRA — Librador, Grúa, Ambulancia
 
-Propongo añadir un **flujo dedicado** para `librador` sin romper el flujo actual del resto de servicios.
+## Resumen
+- **Sin productos fijos** en el catálogo de Stripe. Todo el pricing es dinámico (`price_data`) calculado server-side por etapa de servicio.
+- **Pre-autorización al confirmar** + **captura fragmentada en 2 o 4 etapas** según tipo de cliente.
+- **LIBRA cobra 100%**, retiene comisión configurable por proveedor, paga al proveedor en lote (registro contable; el payout real será manual por ahora).
+- **Descuentos dinámicos** según tipo de cliente (Persona Física / Moral) y reglas de cancelación.
 
-## Qué se construye
+---
 
-### 1. Nueva ruta `/request/librador` (wizard de 6 pasos)
-Componente `RequestLibradorWizard.tsx` con header de progreso (`Paso X de 6`) y botón ←:
+## Decisiones técnicas clave (importante)
 
-1. **Ubicación** — mapa + "Usar mi ubicación actual", dirección manual y referencias del lugar (imagen 3).
-2. **¿Qué está pasando?** — lista de incidentes seleccionables: Choque leve, Choque fuerte, Con lesionados, Problema con autoridad, Discusión con otro conductor (imagen 4).
-3. **Tus datos** — Persona Física / Persona Moral + nombre + teléfono con código de país (imagen 5). Prellenado desde `profiles`.
-4. **Evidencia (opcional)** — botones Fotos / Video / Nota de voz, miniaturas con eliminar, "Agregar más" (imagen 6). Subida al bucket `support-attachments` reusando patrón existente.
-5. **Sub-flujo "Grabar video"** — pantallas dedicadas (imágenes 1 y 2): consentimiento con checklist + checkbox "Acepto el uso de video como evidencia" → pantalla de grabación con duración, calidad, dirección, controles de zoom/linterna/cambiar cámara y miniaturas de evidencias del servicio.
-6. **Confirma tu solicitud** — resumen (ubicación, incidente, cliente, servicio), bloque "Información importante" con reglas de cargos, checkbox "He leído y acepto los términos", botones **Solicitar Abogado** / **Cancelar** (imagen 7).
+**Stripe NO permite múltiples capturas parciales sobre un mismo PaymentIntent.** Solo permite *una* captura (total o parcial) por PaymentIntent. Para cobrar en 2–4 etapas hay dos opciones reales:
 
-### 2. Pantalla de éxito `/request/:id/asignado`
-Pantalla azul con confeti, "Solicitud enviada · Abogado asignado", tarjeta del librador (foto, nombre, rating, jobs, "En camino"), tiempo estimado, número de servicio (`#ABG-YYYY-XXXX`) con copiar, botón **Ver seguimiento** que va a `/request/:id` (imagen 8). Se muestra automáticamente al pasar de `pending` → `matched`/`accepted`.
+1. **Múltiples PaymentIntents off-session** (recomendado): el cliente guarda su tarjeta en el primer checkout, y cada etapa dispara un nuevo cargo automático sobre la tarjeta guardada. Permite cobros independientes, facturación por etapa, evita reembolsos totales.
+2. **Una sola pre-autorización + captura única al final**: más simple pero NO cumple tu requisito de facturación fragmentada.
 
-### 3. Punto de entrada
-- Botón "Librador" del `ClientHome`/servicios → `/request/librador` (en lugar de `/request/new?type=librador`).
-- El botón **Chat Ayuda** y demás servicios siguen igual.
-- `Emergency.tsx` SOS sigue yendo a `/request/new?type=librador&priority=sos` (flujo rápido sin wizard).
+**Voy con la opción 1.** El primer "checkout" es un Setup Session (registra la tarjeta) + cargo de la primera etapa. Las etapas siguientes son cargos server-side automáticos cuando el proveedor marca el avance.
 
-## Datos / backend
+---
 
-**No se requieren cambios de esquema.** Reutilizamos:
-- `service_requests` (mismos campos; el incidente y referencias van como JSON dentro de `notes`, p.ej. `notes = "Choque leve · Refs: frente al Oxxo · Tipo cliente: Persona Física"`).
-- `support-attachments` bucket para fotos/videos/audio de evidencia, ruta `evidence/{user}/{requestId}/...`. Después del INSERT del request hacemos los uploads y guardamos las URLs firmadas dentro de `notes` (o las descargamos a una nueva sección del detalle).
-- `providers` + `profiles` para la tarjeta del abogado asignado.
+## Tipos de cliente y splits de cobro
 
-Si más adelante quieres una tabla `request_evidence` dedicada, lo hacemos en una segunda iteración.
+| Tipo cliente | # etapas | Split sugerido (configurable) |
+|---|---|---|
+| Persona Física | 2 | 50% al confirmar, 50% al completar |
+| Persona Moral | 4 | 25% al confirmar, 25% en sitio, 25% en proceso, 25% al completar |
 
-## Archivos
+Los porcentajes y nombres de etapas se guardan en una tabla `pricing_rules` editable por admin.
 
-**Nuevos**
-- `src/pages/RequestLibradorWizard.tsx` — wizard contenedor con estado y navegación de pasos.
-- `src/pages/librador/StepLocation.tsx`, `StepIncident.tsx`, `StepClient.tsx`, `StepEvidence.tsx`, `StepRecordConsent.tsx`, `StepRecordVideo.tsx`, `StepConfirm.tsx`.
-- `src/pages/RequestAssigned.tsx` — pantalla de éxito con confeti y tarjeta del abogado.
-- `src/lib/librador.ts` — tipos (`IncidentType`, `ClientKind`), copy y helper para formatear `notes`.
+---
 
-**Editados**
-- `src/App.tsx` — rutas `/request/librador` y `/request/:id/asignado` (lazy).
-- `src/pages/ClientHome.tsx` (o el card de servicios) — el card "Librador" navega al wizard.
+## Cambios en base de datos
 
-**Sin cambios**
-- `NewRequest.tsx`, flujo SOS, otros servicios, RLS, esquema de DB.
+Tablas nuevas:
+- **`pricing_config`** — precios base por servicio (`librador_crucero=1200`, etc.) editables por admin.
+- **`discount_rules`** — descuentos por tipo cliente / motivo cancelación (porcentaje + condición).
+- **`provider_commissions`** — comisión % por proveedor (editable por admin/super-admin), con histórico.
+- **`payments`** — un registro por servicio: monto total, cliente, proveedor, comisión aplicada, estado.
+- **`payment_stages`** — etapas de captura: `payment_id`, `stage_number`, `amount`, `status`, `stripe_payment_intent_id`, `captured_at`.
+- **`payment_methods`** — tarjetas guardadas (Stripe Customer ID + payment_method_id por usuario).
 
-## Detalles técnicos
+Cambios a `profiles`:
+- `client_type` enum (`persona_fisica` | `persona_moral`).
+- `stripe_customer_id` text.
 
-- **Grabación de video/audio en navegador:** `navigator.mediaDevices.getUserMedia({ video, audio })` + `MediaRecorder` (mp4/webm). Foto: `<input type="file" accept="image/*" capture="environment">` como fallback iOS. Audio: `MediaRecorder` con audio-only.
-- **Subida:** reutilizar `uploadSupportPhoto` generalizándolo a `uploadEvidence(userId, requestId, file)` en `src/lib/support.ts` (acepta cualquier tipo).
-- **Estado del wizard:** `useReducer` local; progreso persistido en `sessionStorage` para no perder datos al recargar.
-- **Mapa del paso 1:** `LiveMap` ya existente, en modo `followUser`.
-- **Pantalla asignado:** suscripción realtime al `service_request` (ya hay patrón en `RequestDetail.tsx`); confeti con `canvas-confetti` (paquete pequeño, lo añado).
-- **i18n / colores:** todo con tokens semánticos del design system (azul primario, badge "En camino" como `success-soft`, etc.). Sin colores hardcodeados.
+Cambios a `service_requests`:
+- `payment_id` uuid → `payments(id)`.
 
-## Fuera de alcance (lo confirmamos contigo después)
-- Tabla normalizada de evidencias y galería en `RequestDetail`.
-- Firma digital de términos.
-- OCR de placas / detección automática de incidente.
+Cambios a `providers`:
+- `commission_pct` numeric default 15.0 (puede sobreescribir el global).
+
+Cambios a `user_roles`:
+- Agregar role `super_admin`.
+
+RLS: cliente ve sus pagos; proveedor ve pagos de sus servicios; admin/super_admin gestionan comisiones y reglas.
+
+---
+
+## Edge Functions
+
+1. **`create-service-checkout`** — el cliente confirma el servicio:
+   - Calcula precio dinámico (base + descuentos por tipo cliente).
+   - Crea/recupera Stripe Customer.
+   - Abre Embedded Checkout en modo `setup` + cobro inmediato de la primera etapa (`price_data`).
+   - Guarda `payment_methods` + `payments` + `payment_stages` (primera etapa = paid, resto = pending).
+
+2. **`capture-payment-stage`** — disparada cuando el proveedor avanza el servicio:
+   - Crea un PaymentIntent off-session sobre la tarjeta guardada.
+   - Marca la etapa como capturada o failed.
+   - Si falla: notifica admin + cliente, no bloquea el servicio.
+
+3. **`refund-payment-stage`** — reembolso parcial de etapas no entregadas (cancelaciones).
+
+4. **`payments-webhook`** — recibe `payment_intent.succeeded`, `payment_intent.payment_failed`, etc.
+
+Todas usan `createStripeClient(env)` del shared utility con `verify_jwt = false`.
+
+---
+
+## UI
+
+**Cliente:**
+- Componente `<ServicePaymentCheckout />` reutilizable para los 3 servicios (librador, grúa, ambulancia).
+- Pantalla de "Servicio completado" con desglose de las etapas cobradas.
+- Sección "Métodos de pago" en perfil para gestionar tarjetas (portal de Stripe).
+- Banner de modo prueba.
+
+**Proveedor:**
+- Cuando avanza el estado del servicio, se dispara automáticamente la captura de la siguiente etapa (sin UI extra).
+
+**Admin / Super Admin:**
+- Página `/admin/payments` con:
+  - Editor de `pricing_config` (precios base).
+  - Editor de `discount_rules`.
+  - Editor de `provider_commissions` (por proveedor, con historial).
+  - Tabla de `payments` con filtros y vista de etapas.
+
+---
+
+## Implementación por fases
+
+**Fase 1 (este turno):** Schema completo + edge functions + checkout cliente para Librador + página admin de comisiones y precios.
+
+**Fase 2:** Extender a Grúa y Ambulancia (mismo componente).
+
+**Fase 3:** Reportes financieros, exportación, payouts a proveedores.
+
+---
+
+## Lo que NO incluye este plan
+
+- **Payouts automáticos a proveedores** — por ahora solo registro contable; el pago real lo haces manual.
+- **Facturación CFDI / SAT** — Stripe no emite facturas mexicanas; necesitarías integrar Facturapi u otro PAC en una fase posterior.
+- **3DS / autenticación reforzada** — Stripe lo maneja automático, pero cargos off-session a veces requieren autenticación; el cliente recibirá email para autenticar si pasa.
+
+¿Apruebo y arranco con Fase 1?
