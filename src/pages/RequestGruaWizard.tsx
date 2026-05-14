@@ -147,8 +147,20 @@ export default function RequestGruaWizard() {
           {/* Origen / destino */}
           <Card className="p-4 space-y-3">
             <div className="space-y-1">
-              <Label className="text-xs uppercase text-svc-towing flex items-center gap-1"><MapPin className="h-3 w-3" />Origen</Label>
-              <Input value={origin} onChange={(e) => setOrigin(e.target.value)} placeholder="Av. Insurgentes Sur 1234, CDMX" />
+              <div className="flex items-center justify-between">
+                <Label className="text-xs uppercase text-svc-towing flex items-center gap-1"><MapPin className="h-3 w-3" />Origen</Label>
+                <button
+                  type="button"
+                  onClick={() => detectLocation(false)}
+                  disabled={locating}
+                  className="text-[11px] text-primary flex items-center gap-1 hover:underline disabled:opacity-50"
+                >
+                  {locating ? <Loader2 className="h-3 w-3 animate-spin" /> : <LocateFixed className="h-3 w-3" />}
+                  {locating ? "Detectando…" : "Usar mi ubicación"}
+                </button>
+              </div>
+              <Input value={origin} onChange={(e) => { setOrigin(e.target.value); setOriginCoords(null); }} placeholder="Detectando tu ubicación…" />
+              {originCoords && <p className="text-[10px] text-muted-foreground">📍 GPS detectado · puedes editarlo</p>}
             </div>
             <div className="space-y-1">
               <Label className="text-xs uppercase text-success flex items-center gap-1"><MapPin className="h-3 w-3" />Destino</Label>
