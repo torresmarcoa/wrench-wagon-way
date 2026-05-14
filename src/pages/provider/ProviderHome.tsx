@@ -221,12 +221,13 @@ export default function ProviderHome() {
     );
   }
 
-  // Provider not yet registered or not approved → fall back to legacy registration screen
+  // Provider not yet registered → wizard
   if (!provider) {
-    return <UnregisteredView />;
+    nav("/proveedor/registro", { replace: true });
+    return null;
   }
   if (provider.status !== "approved") {
-    return <PendingApprovalView status={provider.status} />;
+    return <ProviderStatusChecklist provider={provider} servicesCount={services.size} />;
   }
 
   const opState: ProviderOperationalState =
