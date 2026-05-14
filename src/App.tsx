@@ -127,6 +127,7 @@ const App = () => (
                 <Route path="/request/ambulancia" element={<RequestAmbulanciaWizard />} />
                 <Route path="/seguimiento/:requestId" element={<ServiceTracking />} />
                 <Route path="/proveedor" element={<ProviderHome />} />
+                <Route path="/proveedor/registro" element={<ProviderRegistration />} />
                 <Route path="/proveedor/servicios" element={<ProviderServices />} />
                 <Route path="/proveedor/ganancias" element={<ProviderEarnings />} />
                 <Route path="/proveedor/perfil" element={<ProviderProfileTab />} />
