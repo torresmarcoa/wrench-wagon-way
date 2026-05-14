@@ -20,6 +20,7 @@ export default function ProviderDashboard() {
   const nav = useNavigate();
   const [provider, setProvider] = useState<any>(null);
   const [requests, setRequests] = useState<any[]>([]);
+  const [stagesByPayment, setStagesByPayment] = useState<Record<string, any[]>>({});
   const [biz, setBiz] = useState({ business_name: "", type: "librador", base_fee: "350", per_km_fee: "0" });
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export default function ProviderDashboard() {
     load();
     const ch = supabase.channel("provider-requests")
       .on("postgres_changes", { event: "*", schema: "public", table: "service_requests" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "payment_stages" }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [user]);
@@ -40,6 +42,21 @@ export default function ProviderDashboard() {
         .not("status", "in", "(completed,cancelled)")
         .order("created_at", { ascending: false });
       setRequests(r ?? []);
+      const paymentIds = (r ?? []).map((x) => x.payment_id).filter(Boolean) as string[];
+      if (paymentIds.length) {
+        const { data: stages } = await supabase
+          .from("payment_stages")
+          .select("*")
+          .in("payment_id", paymentIds)
+          .order("stage_number");
+        const map: Record<string, any[]> = {};
+        (stages ?? []).forEach((s) => {
+          (map[s.payment_id] ??= []).push(s);
+        });
+        setStagesByPayment(map);
+      } else {
+        setStagesByPayment({});
+      }
     }
   }
 
