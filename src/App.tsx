@@ -57,6 +57,7 @@ const RateService = lazy(() => import("./pages/RateService"));
 const FeedbackThanks = lazy(() => import("./pages/FeedbackThanks"));
 const RequestGruaWizard = lazy(() => import("./pages/RequestGruaWizard"));
 const RequestAmbulanciaWizard = lazy(() => import("./pages/RequestAmbulanciaWizard"));
+const ServiceTracking = lazy(() => import("./pages/ServiceTracking"));
 
 const queryClient = new QueryClient();
 
@@ -118,6 +119,7 @@ const App = () => (
                 <Route path="/feedback/gracias" element={<FeedbackThanks />} />
                 <Route path="/request/grua" element={<RequestGruaWizard />} />
                 <Route path="/request/ambulancia" element={<RequestAmbulanciaWizard />} />
+                <Route path="/seguimiento/:requestId" element={<ServiceTracking />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
