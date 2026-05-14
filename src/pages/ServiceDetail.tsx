@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Clock, MapPin, CheckCircle2, AlertTriangle } from "lucide-react";
@@ -7,6 +7,12 @@ import { getService, ServiceType, quote } from "@/lib/services";
 export default function ServiceDetail() {
   const { type } = useParams<{ type: ServiceType }>();
   const nav = useNavigate();
+
+  // Servicios con wizard visual dedicado: redirigir directo al flujo de las imágenes
+  if (type === "grua") return <Navigate to="/request/grua" replace />;
+  if (type === "ambulancia") return <Navigate to="/request/ambulancia" replace />;
+  if (type === "librador") return <Navigate to="/request/librador" replace />;
+
   const service = type ? getService(type as ServiceType) : null;
 
   if (!service) {
