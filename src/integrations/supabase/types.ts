@@ -857,7 +857,16 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "cliente" | "proveedor" | "admin" | "agente" | "super_admin"
+      app_role:
+        | "cliente"
+        | "proveedor"
+        | "admin"
+        | "agente"
+        | "super_admin"
+        | "operator"
+        | "support"
+        | "finance"
+        | "provider_manager"
       cert_status: "active" | "suspended" | "cancelled"
       client_type: "persona_fisica" | "persona_moral"
       payment_method: "card" | "mutualidad"
@@ -1009,7 +1018,17 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["cliente", "proveedor", "admin", "agente", "super_admin"],
+      app_role: [
+        "cliente",
+        "proveedor",
+        "admin",
+        "agente",
+        "super_admin",
+        "operator",
+        "support",
+        "finance",
+        "provider_manager",
+      ],
       cert_status: ["active", "suspended", "cancelled"],
       client_type: ["persona_fisica", "persona_moral"],
       payment_method: ["card", "mutualidad"],
