@@ -136,32 +136,79 @@ export default function ProviderRegistration() {
     }
   }
 
+  const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+  const MAX_SIZE = 10 * 1024 * 1024;
+
+  function validateFile(file: File): string | null {
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      return "Formato no permitido. Usa JPG, PNG, WEBP o PDF.";
+    }
+    if (file.size > MAX_SIZE) {
+      return `El archivo pesa ${(file.size / 1024 / 1024).toFixed(1)} MB. Máximo 10 MB.`;
+    }
+    if (file.size < 1024) {
+      return "El archivo parece estar vacío o dañado.";
+    }
+    return null;
+  }
+
+  function describeUploadError(e: any): string {
+    const msg = (e?.message ?? "").toLowerCase();
+    if (!navigator.onLine) return "Sin conexión a internet. Revisa tu red.";
+    if (msg.includes("payload") || msg.includes("too large")) return "El archivo es demasiado grande.";
+    if (msg.includes("permission") || msg.includes("not authorized") || msg.includes("rls"))
+      return "No tienes permisos para subir este archivo. Inicia sesión otra vez.";
+    if (msg.includes("network") || msg.includes("fetch")) return "Error de red. Reintentando…";
+    if (msg.includes("duplicate")) return "Ya existe un archivo con ese nombre.";
+    return e?.message ?? "No se pudo subir el archivo.";
+  }
+
   async function uploadDoc(kind: "license" | "ine", file: File) {
     if (!user) return;
-    if (file.size > 10 * 1024 * 1024) { toast.error("Máximo 10 MB"); return; }
+    const validationError = validateFile(file);
+    if (validationError) { toast.error(validationError); return; }
+
     setUploadingDoc(kind);
-    try {
-      const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
-      const path = `${user.id}/${kind}-${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from("provider-docs")
-        .upload(path, file, { upsert: true, contentType: file.type });
-      if (upErr) throw upErr;
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
+    const path = `${user.id}/${kind}-${Date.now()}.${ext}`;
+    const MAX_RETRIES = 3;
+    let lastError: any = null;
 
-      // store path (private bucket) in providers row
-      let pid = providerId;
-      if (!pid) pid = await persistProvider();
-      if (!pid) throw new Error("No provider");
-      const patch = kind === "license" ? { license_url: path } : { ine_url: path };
-      const { error: updErr } = await supabase.from("providers").update(patch).eq("id", pid);
-      if (updErr) throw updErr;
+    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+      try {
+        const { error: upErr } = await supabase.storage
+          .from("provider-docs")
+          .upload(path, file, { upsert: true, contentType: file.type });
+        if (upErr) throw upErr;
 
-      if (kind === "license") setLicenseUrl(path); else setIneUrl(path);
-      toast.success("Documento subido");
-    } catch (e: any) {
-      toast.error(e.message ?? "No se pudo subir el archivo");
-    } finally {
-      setUploadingDoc(null);
+        let pid = providerId;
+        if (!pid) pid = await persistProvider();
+        if (!pid) throw new Error("No se encontró tu registro de proveedor.");
+        const patch = kind === "license" ? { license_url: path } : { ine_url: path };
+        const { error: updErr } = await supabase.from("providers").update(patch).eq("id", pid);
+        if (updErr) throw updErr;
+
+        if (kind === "license") setLicenseUrl(path); else setIneUrl(path);
+        toast.success(attempt > 1 ? `Documento subido (intento ${attempt})` : "Documento subido");
+        setUploadingDoc(null);
+        return;
+      } catch (e: any) {
+        lastError = e;
+        const isLast = attempt === MAX_RETRIES;
+        const msg = describeUploadError(e);
+        // Don't retry on permission/validation errors
+        const fatal = /permission|not authorized|rls|payload|too large|duplicate/i.test(e?.message ?? "");
+        if (fatal || isLast) {
+          toast.error(`${msg}${!fatal && isLast ? " (sin reintentos restantes)" : ""}`);
+          setUploadingDoc(null);
+          return;
+        }
+        toast.message(`${msg} Reintento ${attempt + 1}/${MAX_RETRIES}…`);
+        await new Promise((r) => setTimeout(r, 800 * attempt));
+      }
     }
+    if (lastError) toast.error(describeUploadError(lastError));
+    setUploadingDoc(null);
   }
 
   async function finalizeRegistration() {
