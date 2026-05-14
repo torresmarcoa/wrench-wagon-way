@@ -1,1 +1,13 @@
 project_id = "rmpvzrrgrvnswepjnpnb"
+
+[functions.create-service-checkout]
+verify_jwt = false
+
+[functions.capture-payment-stage]
+verify_jwt = false
+
+[functions.refund-payment-stage]
+verify_jwt = false
+
+[functions.payments-webhook]
+verify_jwt = false
