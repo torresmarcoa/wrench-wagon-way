@@ -2,12 +2,28 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { Repeat, Check } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const LABEL: Record<string, string> = { cliente: "Cliente", proveedor: "Proveedor", admin: "Admin" };
+const ROLE_HOME: Record<string, string> = { cliente: "/", proveedor: "/proveedor", admin: "/admin" };
+
+function shouldNavigate(pathname: string, target: string) {
+  if (target === "cliente") return pathname !== "/";
+  if (target === "proveedor") return !pathname.startsWith("/proveedor");
+  if (target === "admin") return !pathname.startsWith("/admin");
+  return true;
+}
 
 export function RoleSwitcher() {
   const { roles, role, setActiveRole } = useAuth();
+  const nav = useNavigate();
+  const { pathname } = useLocation();
   if (roles.length < 2) return null;
+
+  const handleSelect = (r: string) => {
+    setActiveRole(r as any);
+    if (shouldNavigate(pathname, r)) nav(ROLE_HOME[r] ?? "/");
+  };
 
   return (
     <DropdownMenu>
