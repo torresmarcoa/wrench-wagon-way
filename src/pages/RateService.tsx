@@ -135,6 +135,18 @@ export default function RateService() {
             </div>
           </div>
 
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Cuéntanos más (opcional)</p>
+            <Textarea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Comparte detalles de tu experiencia…"
+              className="min-h-[90px] resize-none"
+              maxLength={500}
+            />
+            <p className="text-[10px] text-right text-muted-foreground">{comment.length}/500</p>
+          </div>
+
           <p className="text-xs text-muted-foreground text-center px-6">
             💡 Tu calificación es anónima y ayuda a otros usuarios
           </p>
