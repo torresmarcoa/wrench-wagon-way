@@ -20,7 +20,7 @@ import { saveRecentLocation, toggleFavoriteLocation, isFavoriteLocation } from "
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { ServicePaymentCheckout } from "@/components/ServicePaymentCheckout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
-import { serviceKeyFor } from "@/lib/services";
+
 
 export default function NewRequest() {
   const { user } = useAuth();
