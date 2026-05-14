@@ -21,6 +21,7 @@ export default function RateService() {
   const [hover, setHover] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [comment, setComment] = useState("");
   const [provider, setProvider] = useState<{ id: string; name: string; service: string } | null>(null);
 
   useEffect(() => {
@@ -49,13 +50,14 @@ export default function RateService() {
   async function submit() {
     if (!user || !requestId || !provider || stars < 1) return;
     setSubmitting(true);
-    const comment = selected.length ? `[aspectos: ${selected.join(", ")}]` : null;
+    const aspectsTag = selected.length ? `[aspectos: ${selected.join(", ")}] ` : "";
+    const finalComment = (aspectsTag + comment.trim()).trim() || null;
     const { error } = await supabase.from("ratings").insert({
       request_id: requestId,
       client_id: user.id,
       provider_id: provider.id,
       stars,
-      comment,
+      comment: finalComment,
       direction: "client_to_provider",
     });
     setSubmitting(false);
