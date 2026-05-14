@@ -36,7 +36,7 @@ export function RoleSwitcher() {
       <DropdownMenuContent align="end" className="w-44">
         <DropdownMenuLabel className="text-xs">Simular rol</DropdownMenuLabel>
         {roles.map((r) => (
-          <DropdownMenuItem key={r} onClick={() => setActiveRole(r)} className="cursor-pointer">
+          <DropdownMenuItem key={r} onClick={() => handleSelect(r)} className="cursor-pointer">
             <span className="flex-1">{LABEL[r]}</span>
             {role === r && <Check className="h-3.5 w-3.5 text-primary" />}
           </DropdownMenuItem>
