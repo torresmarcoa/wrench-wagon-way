@@ -38,6 +38,7 @@ const AdminAgents = lazy(() => import("./pages/AdminAgents"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminEvidence = lazy(() => import("./pages/AdminEvidence"));
 const AdminPayments = lazy(() => import("./pages/AdminPayments"));
+const AdminWebhooks = lazy(() => import("./pages/AdminWebhooks"));
 const ProviderEvidence = lazy(() => import("./pages/ProviderEvidence"));
 const CheckoutReturn = lazy(() => import("./pages/CheckoutReturn"));
 
@@ -64,7 +65,8 @@ const App = () => (
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/agentes" element={<AdminAgents />} />
                 <Route path="/admin/evidencia" element={<AdminEvidence />} />
-                <Route path="/admin/pagos" element={<AdminPayments />} />
+<Route path="/admin/pagos" element={<AdminPayments />} />
+<Route path="/admin/webhooks" element={<AdminWebhooks />} />
                 <Route path="/proveedor/evidencia" element={<ProviderEvidence />} />
                 <Route path="/soporte" element={<SupportAgentDesk />} />
                 <Route path="/soporte/login" element={<SupportLogin />} />
