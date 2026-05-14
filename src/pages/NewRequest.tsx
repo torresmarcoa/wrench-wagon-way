@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
-import { SERVICES, ServiceType, quote } from "@/lib/services";
+import { SERVICES, ServiceType, quote, serviceKeyFor } from "@/lib/services";
 import { toast } from "sonner";
 import { Loader2, MapPin, AlertTriangle, Crosshair, Star } from "lucide-react";
 import { markSosSent, getSosRemainingMs } from "@/lib/sos-cooldown";
