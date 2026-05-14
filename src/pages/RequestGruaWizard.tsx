@@ -167,6 +167,11 @@ export default function RequestGruaWizard() {
               </div>
               <Truck className="h-14 w-14 opacity-90" />
             </div>
+            <div className="grid grid-cols-3 gap-2 text-[10px] text-center border-t border-white/15 pt-3">
+              <div className="space-y-1"><div className="h-7 w-7 mx-auto rounded-full bg-white/15 grid place-items-center"><Truck className="h-3.5 w-3.5" /></div><p className="opacity-90">Traslado de {distanceKm} km</p></div>
+              <div className="space-y-1"><div className="h-7 w-7 mx-auto rounded-full bg-white/15 grid place-items-center">🛡️</div><p className="opacity-90">Servicio en {truck === "plataforma" ? "plataforma" : "arrastre"}</p></div>
+              <div className="space-y-1"><div className="h-7 w-7 mx-auto rounded-full bg-white/15 grid place-items-center">⏰</div><p className="opacity-90">Atención por {service.replace("_", " ")}</p></div>
+            </div>
             <button
               onClick={() => setShowBreakdown((v) => !v)}
               className="text-xs flex items-center gap-1 opacity-90 hover:opacity-100"
