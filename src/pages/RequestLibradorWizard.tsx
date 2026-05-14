@@ -44,6 +44,11 @@ export default function RequestLibradorWizard({ emergency = false }: { emergency
   const [submitting, setSubmitting] = useState(false);
   const [checkoutRequestId, setCheckoutRequestId] = useState<string | null>(null);
 
+  function cancelEmergency() {
+    try { sessionStorage.removeItem(DRAFT_KEY); } catch {}
+    nav("/emergencia", { replace: true });
+  }
+
   // persist draft
   useEffect(() => {
     try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch {}
@@ -149,6 +154,24 @@ export default function RequestLibradorWizard({ emergency = false }: { emergency
               </div>
             </div>
             <span className="text-xs text-muted-foreground tabular-nums">Paso {draft.step} de {TOTAL_STEPS}</span>
+            {emergency && (
+              <ConfirmDialog
+                title="¿Cancelar la emergencia?"
+                description="Se descartará la información ingresada en este flujo. Podrás iniciar otra emergencia o usar el botón SOS."
+                confirmLabel="Sí, cancelar"
+                cancelLabel="Continuar"
+                destructive
+                onConfirm={cancelEmergency}
+                trigger={
+                  <button
+                    aria-label="Cancelar emergencia"
+                    className="ml-1 h-9 px-2 rounded-full text-xs font-semibold text-emergency hover:bg-emergency/10 flex items-center gap-1"
+                  >
+                    <X className="h-4 w-4" /> Cancelar
+                  </button>
+                }
+              />
+            )}
           </div>
         </header>
 
