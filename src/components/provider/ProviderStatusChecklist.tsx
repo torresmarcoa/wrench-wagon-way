@@ -75,13 +75,16 @@ export function ProviderStatusChecklist({ provider, servicesCount }: Props) {
             ))}
           </ul>
 
-          {!docsOk && !isSuspended && (
-            <Button asChild className="w-full mt-2">
-              <Link to="/proveedor/registro">
-                Completar documentos <ArrowRight className="h-4 w-4 ml-1" />
-              </Link>
-            </Button>
-          )}
+          <Button asChild className="w-full mt-2" variant={docsOk && !isSuspended ? "outline" : "default"}>
+            <Link to="/proveedor/registro">
+              {isSuspended
+                ? "Reenviar documentos"
+                : docsOk
+                ? "Editar registro"
+                : "Completar documentos"}
+              <ArrowRight className="h-4 w-4 ml-1" />
+            </Link>
+          </Button>
         </Card>
 
         {isSuspended && (
