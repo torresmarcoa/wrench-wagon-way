@@ -12,6 +12,34 @@ function getSupabase() {
   return _supabase;
 }
 
+async function logWebhookEvent(
+  stripeEventId: string,
+  eventType: string,
+  env: StripeEnv,
+  payload: any,
+  result: "ok" | "error",
+  errorMessage?: string,
+  paymentId?: string,
+) {
+  try {
+    await getSupabase().from("webhook_events").insert({
+      stripe_event_id: stripeEventId,
+      event_type: eventType,
+      environment: env,
+      payment_id: paymentId ?? null,
+      result,
+      error_message: errorMessage ?? null,
+      payload,
+    });
+  } catch (e) {
+    console.error("Failed to log webhook event:", e);
+  }
+}
+
+function extractPaymentId(obj: any): string | undefined {
+  return obj.metadata?.payment_id ?? obj.payment_intent?.metadata?.payment_id ?? undefined;
+}
+
 async function refreshPaymentStatus(paymentId: string) {
   const supa = getSupabase();
   const { data: stages } = await supa.from("payment_stages").select("status").eq("payment_id", paymentId);
