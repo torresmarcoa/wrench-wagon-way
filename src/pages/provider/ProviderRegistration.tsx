@@ -293,12 +293,14 @@ export default function ProviderRegistration() {
               uploaded={!!licenseUrl}
               uploading={uploadingDoc === "license"}
               onFile={(f) => uploadDoc("license", f)}
+              validate={validateFile}
             />
             <DocUploader
               label="INE / identificación oficial"
               uploaded={!!ineUrl}
               uploading={uploadingDoc === "ine"}
               onFile={(f) => uploadDoc("ine", f)}
+              validate={validateFile}
             />
           </Card>
         )}
