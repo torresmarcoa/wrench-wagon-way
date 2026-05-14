@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import {
   ArrowLeft, MapPin, Crosshair, Camera, Video, Mic, Plus, X, Loader2,
-  Building2, User as UserIcon, Phone, ChevronRight, ShieldCheck, Scale, Check,
+  Building2, User as UserIcon, Phone, ChevronRight, ShieldCheck, Scale, Check, AlertTriangle,
 } from "lucide-react";
 import { reverseGeocode, MAPBOX_TOKEN } from "@/lib/mapbox";
 import { MapSearch } from "@/components/MapSearch";
