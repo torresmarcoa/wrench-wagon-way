@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PageMeta } from "@/components/PageMeta";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ServicePaymentCheckout } from "@/components/ServicePaymentCheckout";
+import { OriginPickerMap } from "@/components/OriginPickerMap";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -160,7 +161,20 @@ export default function RequestGruaWizard() {
                 </button>
               </div>
               <Input value={origin} onChange={(e) => { setOrigin(e.target.value); setOriginCoords(null); }} placeholder="Detectando tu ubicación…" />
-              {originCoords && <p className="text-[10px] text-muted-foreground">📍 GPS detectado · puedes editarlo</p>}
+              {originCoords && (
+                <>
+                  <OriginPickerMap
+                    lat={originCoords.lat}
+                    lng={originCoords.lng}
+                    onChange={async ({ lat, lng }) => {
+                      setOriginCoords({ lat, lng });
+                      const addr = await reverseGeocode(lat, lng);
+                      setOrigin(addr ?? `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+                    }}
+                  />
+                  <p className="text-[10px] text-muted-foreground">📍 Arrastra el pin o toca el mapa para ajustar el punto exacto</p>
+                </>
+              )}
             </div>
             <div className="space-y-1">
               <Label className="text-xs uppercase text-success flex items-center gap-1"><MapPin className="h-3 w-3" />Destino</Label>
