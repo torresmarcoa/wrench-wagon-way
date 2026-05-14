@@ -384,6 +384,18 @@ export default function ClientHome() {
         <h3 className="font-semibold text-[13px] text-foreground/75 tracking-wide">Servicios</h3>
       </div>
       {servicesGrid}
+      <button
+        onClick={() => nav("/proveedor/registro")}
+        className="mt-4 w-full flex items-center gap-3 p-3 rounded-2xl border border-border/60 hover:bg-muted/40 transition-smooth text-left"
+      >
+        <span className="h-9 w-9 rounded-xl bg-primary/10 grid place-items-center text-primary shrink-0">
+          <ArrowRight className="h-4 w-4" />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-semibold">Conviértete en proveedor</span>
+          <span className="block text-[11px] text-muted-foreground">Atiende solicitudes en tu zona y genera ingresos.</span>
+        </span>
+      </button>
     </>
   );
 
