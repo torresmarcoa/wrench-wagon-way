@@ -104,7 +104,7 @@ const App = () => (
                   <Route path="agentes" element={<AdminAgents />} />
                   <Route path="evidencia" element={<AdminEvidence />} />
                 </Route>
-                <Route path="/proveedor/evidencia" element={<ProviderEvidence />} />
+                
                 <Route path="/soporte" element={<SupportAgentDesk />} />
                 <Route path="/soporte/login" element={<SupportLogin />} />
                 <Route path="/request/new" element={<NewRequest />} />
