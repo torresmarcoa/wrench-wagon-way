@@ -413,6 +413,34 @@ export default function NewRequest() {
           </DialogContent>
         </Dialog>
       </main>
+
+      <Dialog
+        open={!!checkout}
+        onOpenChange={(o) => {
+          if (!o && checkout) {
+            const id = checkout.requestId;
+            setCheckout(null);
+            nav(`/request/${id}`);
+          }
+        }}
+      >
+        <DialogContent className="max-w-lg p-0 overflow-hidden">
+          <DialogHeader className="px-4 pt-4">
+            <DialogTitle>Confirma el pago de tu servicio</DialogTitle>
+          </DialogHeader>
+          <PaymentTestModeBanner />
+          <div className="max-h-[80vh] overflow-y-auto">
+            {checkout && (
+              <ServicePaymentCheckout
+                serviceKey={checkout.serviceKey}
+                requestId={checkout.requestId}
+                overrideAmountCents={checkout.amountCents}
+                returnUrl={`${window.location.origin}/checkout/return?request_id=${checkout.requestId}&session_id={CHECKOUT_SESSION_ID}`}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
