@@ -12,6 +12,34 @@ function getSupabase() {
   return _supabase;
 }
 
+async function logWebhookEvent(
+  stripeEventId: string,
+  eventType: string,
+  env: StripeEnv,
+  payload: any,
+  result: "ok" | "error",
+  errorMessage?: string,
+  paymentId?: string,
+) {
+  try {
+    await getSupabase().from("webhook_events").insert({
+      stripe_event_id: stripeEventId,
+      event_type: eventType,
+      environment: env,
+      payment_id: paymentId ?? null,
+      result,
+      error_message: errorMessage ?? null,
+      payload,
+    });
+  } catch (e) {
+    console.error("Failed to log webhook event:", e);
+  }
+}
+
+function extractPaymentId(obj: any): string | undefined {
+  return obj.metadata?.payment_id ?? obj.payment_intent?.metadata?.payment_id ?? undefined;
+}
+
 async function refreshPaymentStatus(paymentId: string) {
   const supa = getSupabase();
   const { data: stages } = await supa.from("payment_stages").select("status").eq("payment_id", paymentId);
@@ -158,8 +186,20 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ received: true, ignored: "invalid env" }), { status: 200 });
   }
   const env: StripeEnv = rawEnv;
+  let event: any = null;
   try {
-    const event = await verifyWebhook(req, env);
+    event = await verifyWebhook(req, env);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error("Webhook verification failed:", msg);
+    return new Response("Webhook error", { status: 400 });
+  }
+
+  const paymentId = extractPaymentId(event.data?.object);
+  let result: "ok" | "error" = "ok";
+  let errorMessage: string | undefined;
+
+  try {
     console.log("[payments-webhook]", env, event.type);
     switch (event.type) {
       case "checkout.session.completed":
@@ -183,9 +223,31 @@ Deno.serve(async (req) => {
       default:
         console.log("Unhandled event:", event.type);
     }
-    return new Response(JSON.stringify({ received: true }), { status: 200, headers: { "Content-Type": "application/json" } });
   } catch (e) {
-    console.error("Webhook error:", e);
-    return new Response("Webhook error", { status: 400 });
+    result = "error";
+    errorMessage = e instanceof Error ? e.message : String(e);
+    console.error("Webhook processing error:", errorMessage);
   }
+
+  await logWebhookEvent(
+    event.id,
+    event.type,
+    env,
+    event,
+    result,
+    errorMessage,
+    paymentId,
+  );
+
+  if (result === "error") {
+    return new Response(JSON.stringify({ received: false, error: errorMessage }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  return new Response(JSON.stringify({ received: true }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
 });

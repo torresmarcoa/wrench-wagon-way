@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { CheckCircle2, XCircle, MapPin, Headphones, Image as ImageIcon, DollarSign } from "lucide-react";
+import { CheckCircle2, XCircle, MapPin, Headphones, Image as ImageIcon, DollarSign, Webhook } from "lucide-react";
 import { Link } from "react-router-dom";
 import { REQUEST_STATUS_LABEL } from "@/lib/services";
 
@@ -65,6 +65,9 @@ export default function AdminDashboard() {
             </Button>
             <Button asChild variant="outline">
               <Link to="/admin/pagos"><DollarSign className="h-4 w-4 mr-2" />Pagos</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/admin/webhooks"><Webhook className="h-4 w-4 mr-2" />Webhooks</Link>
             </Button>
           </div>
         </div>
