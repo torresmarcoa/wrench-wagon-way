@@ -80,7 +80,7 @@ export default function RequestLibradorWizard({ emergency = false }: { emergency
         estimated_distance_km: 0,
         quoted_price: quote("librador", 0),
         payment_method: "card",
-        notes: buildNotes(draft),
+        notes: emergency ? `[EMERGENCIA][priority=sos]\n${buildNotes(draft)}` : buildNotes(draft),
         status: "pending",
       }).select().single();
       if (error) throw error;
