@@ -29,11 +29,11 @@ import { ServicePaymentCheckout } from "@/components/ServicePaymentCheckout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 
 const TOTAL_STEPS = 6;
-const DRAFT_KEY = "librador-wizard-draft";
 
-export default function RequestLibradorWizard() {
+export default function RequestLibradorWizard({ emergency = false }: { emergency?: boolean } = {}) {
   const { user } = useAuth();
   const nav = useNavigate();
+  const DRAFT_KEY = emergency ? "emergencia-wizard-draft" : "librador-wizard-draft";
   const [draft, setDraft] = useState<LibradorDraft>(() => {
     try {
       const raw = sessionStorage.getItem(DRAFT_KEY);
