@@ -62,7 +62,7 @@ export default function AdminDashboard() {
     const todayReqs = r.filter(x => new Date(x.created_at) >= todayIso);
     const active = r.filter(x => !["pending", "completed", "cancelled"].includes(x.status));
     const completed = r.filter(x => x.status === "completed");
-    const emergency = r.filter(x => x.service_type === "ambulancia" || x.status === "emergency");
+    const emergency = r.filter(x => x.service_type === "ambulancia");
     const accepted = r.filter(x => x.accepted_at);
     const avgEtaMin = accepted.length
       ? Math.round(accepted.reduce((s, x) => s + (new Date(x.accepted_at).getTime() - new Date(x.created_at).getTime()) / 60000, 0) / accepted.length)
