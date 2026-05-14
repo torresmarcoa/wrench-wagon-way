@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, MapPin, Truck, Car, Clock, Loader2, ShieldCheck, ChevronDown } from "lucide-react";
+import { ArrowLeft, MapPin, Truck, Car, Clock, Loader2, ShieldCheck, ChevronDown, LocateFixed } from "lucide-react";
+import { reverseGeocode } from "@/lib/mapbox";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
