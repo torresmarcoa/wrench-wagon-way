@@ -41,6 +41,10 @@ const AdminPayments = lazy(() => import("./pages/AdminPayments"));
 const AdminWebhooks = lazy(() => import("./pages/AdminWebhooks"));
 const ProviderEvidence = lazy(() => import("./pages/ProviderEvidence"));
 const CheckoutReturn = lazy(() => import("./pages/CheckoutReturn"));
+const AdminDispatch = lazy(() => import("./pages/AdminDispatch"));
+const AdminPayouts = lazy(() => import("./pages/AdminPayouts"));
+const AdminPlaceholder = lazy(() => import("./pages/AdminPlaceholder"));
+import { AdminLayout } from "./components/admin/AdminLayout";
 
 const queryClient = new QueryClient();
 
