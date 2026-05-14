@@ -96,7 +96,7 @@ export default function ProviderDashboard() {
     // Auto-capture matching stage if there's a payment_id and the status maps to a trigger.
     const trigger = triggerEventForStatus(status);
     if (paymentId && trigger) {
-      await captureStage(paymentId, trigger);
+      await captureStage(paymentId, trigger, { silent: true });
     }
   }
 
