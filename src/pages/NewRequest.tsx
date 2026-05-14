@@ -38,6 +38,7 @@ export default function NewRequest() {
   const [certificates, setCertificates] = useState<any[]>([]);
   const [certificateId, setCertificateId] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
+  const [checkout, setCheckout] = useState<{ requestId: string; serviceKey: string; amountCents: number } | null>(null);
   const [cooldownMs, setCooldownMs] = useState(() => getSosRemainingMs());
   const [locating, setLocating] = useState(true);
   const [addressFromGPS, setAddressFromGPS] = useState(false);
