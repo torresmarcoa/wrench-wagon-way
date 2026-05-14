@@ -1,56 +1,44 @@
-# Plan: Registro y aprobación de proveedor
+# Arreglar el cambio de vista al alternar rol
 
-## 1. Puntos de entrada (CTA "Conviértete en proveedor")
-- **ClientHome**: banner discreto sobre la lista de servicios.
-- **Perfil** (`/perfil`): tarjeta "Activar cuenta de proveedor".
-- **Auth/Signup**: ya existe el toggle "Soy proveedor" → tras crear cuenta, redirige directo al wizard.
-- Los tres CTAs llevan a `/proveedor/registro`.
+## Problema
 
-## 2. Wizard de registro (`/proveedor/registro`)
-Reemplaza el `ProviderRegisterForm` actual con un wizard de 3 pasos (mobile-first, barra de progreso arriba):
+`RoleSwitcher` cambia el rol activo pero no redirige. Si estás en una ruta específica de un rol (ej. `/proveedor/registro`, `/proveedor`, `/admin/...`) y cambias a "cliente", la URL no cambia y se sigue mostrando la pantalla del rol anterior en vez de `ClientHome` (mapa + servicios).
 
-**Paso 1 — Negocio y servicios**
-- Nombre comercial, teléfono de contacto.
-- Selector múltiple de servicios (`ServicesPicker` ya existe).
+`Index.tsx` (`/`) ya hace bien la decisión por rol — solo falta llevar al usuario ahí (o al home correspondiente) cuando cambia.
 
-**Paso 2 — Tarifas y cobertura**
-- Tarifa base (MXN), tarifa por km, radio de cobertura (km).
+## Cambio
 
-**Paso 3 — Verificación de documentos** (obligatorio)
-- Subida de **licencia de conducir** (imagen/PDF) → `provider-docs/{user_id}/license.*`
-- Subida de **INE** (imagen/PDF) → `provider-docs/{user_id}/ine.*`
-- Al finalizar: insert en `providers` con `status='pending'` + URLs en `license_url`/`ine_url`, insert en `provider_services`.
+**`src/components/RoleSwitcher.tsx`**
+- Importar `useNavigate` y `useLocation` de `react-router-dom`.
+- En el `onClick` de cada rol:
+  1. Llamar `setActiveRole(r)`.
+  2. Navegar al home del rol seleccionado:
+     - `cliente` → `/`
+     - `proveedor` → `/proveedor`
+     - `admin` → `/admin`
+  3. No navegar si ya está en una ruta válida para ese rol (evita interrumpir si el usuario solo quería confirmar el rol activo). Heurística simple: si la ruta actual empieza con el prefijo del nuevo rol, no navegar; en otro caso, sí.
+- Cerrar el dropdown (lo hace Radix automáticamente al hacer click en `DropdownMenuItem`).
 
-## 3. Pantalla de estado (reemplaza `ProviderPendingScreen`)
-Checklist visual que se muestra mientras `status != 'approved'`:
+## Detalles técnicos
 
-```text
-[✓] Datos del negocio
-[✓] Servicios seleccionados
-[✓] Documentos subidos
-[⏳] Aprobación del administrador  — revisamos en menos de 24h
+```ts
+const ROLE_HOME: Record<AppRole, string> = {
+  cliente: "/",
+  proveedor: "/proveedor",
+  admin: "/admin",
+};
+const ROLE_PREFIX: Record<AppRole, string> = {
+  cliente: "/",        // tratamiento especial: solo "/" cuenta como home
+  proveedor: "/proveedor",
+  admin: "/admin",
+};
 ```
 
-- Si falta algún documento, muestra botón "Completar" que abre el paso correspondiente.
-- Si `status='suspended'`, banner rojo con motivo y CTA a soporte.
+Lógica de navegación:
+- `proveedor` / `admin`: navegar solo si `pathname` no empieza con el prefijo.
+- `cliente`: navegar a `/` salvo que `pathname === "/"`.
 
-## 4. Aprobación manual + notificación
-- Admin aprueba/suspende desde `/admin/proveedores` (ya construido).
-- Al cambiar `status` a `approved`, insertar fila en `notifications` (`type='provider_approved'`, título "¡Cuenta aprobada!").
-- En `ProviderHome`, suscripción Realtime a `providers` por `user_id`: cuando `status` cambie a `approved`, refresca y muestra el panel operativo (mapa + online/offline) sin recargar.
+## Fuera de alcance
 
-## 5. Backend / cambios técnicos
-- **Storage**: crear bucket `provider-docs` (privado) + RLS:
-  - Proveedor sube/lee solo `{auth.uid()}/...`
-  - Admin lee todo.
-- **Notifications**: trigger en `providers` AFTER UPDATE OF status → si pasa a `approved` o `suspended`, inserta notificación al `user_id`.
-- No se tocan: cliente, mapas de cliente, Stripe, dispatch admin, estilos globales.
-
-## Archivos a tocar
-- `src/pages/provider/ProviderRegistration.tsx` (nuevo wizard, ruta `/proveedor/registro`)
-- `src/components/provider/wizard/Step1Business.tsx`, `Step2Pricing.tsx`, `Step3Documents.tsx` (nuevos)
-- `src/components/provider/ProviderStatusChecklist.tsx` (reemplaza `ProviderPendingScreen`)
-- `src/pages/provider/ProviderHome.tsx` (rutea a wizard / checklist / panel según status + Realtime)
-- `src/pages/client/ClientHome.tsx` y `src/pages/Profile.tsx` (banner CTA)
-- `src/App.tsx` (ruta `/proveedor/registro`)
-- Migración SQL: bucket `provider-docs` + policies + trigger de notificación.
+- No tocar `AuthContext`, `Index.tsx`, ni rutas.
+- No cambiar el contenido de `ClientHome` ni `ProviderRegistration`.
