@@ -172,6 +172,24 @@ export default function RequestLibradorWizard() {
           </div>
         </div>
       </div>
+
+      <Dialog open={!!checkoutRequestId} onOpenChange={(o) => { if (!o) setCheckoutRequestId(null); }}>
+        <DialogContent className="max-w-lg p-0 overflow-hidden">
+          <DialogHeader className="px-4 pt-4">
+            <DialogTitle>Confirma el pago de tu servicio</DialogTitle>
+          </DialogHeader>
+          <PaymentTestModeBanner />
+          <div className="max-h-[80vh] overflow-y-auto">
+            {checkoutRequestId && (
+              <ServicePaymentCheckout
+                serviceKey="librador_crucero"
+                requestId={checkoutRequestId}
+                returnUrl={`${window.location.origin}/checkout/return?request_id=${checkoutRequestId}&session_id={CHECKOUT_SESSION_ID}`}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
