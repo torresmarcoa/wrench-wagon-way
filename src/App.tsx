@@ -37,6 +37,7 @@ const SupportLogin = lazy(() => import("./pages/SupportLogin"));
 const AdminAgents = lazy(() => import("./pages/AdminAgents"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminEvidence = lazy(() => import("./pages/AdminEvidence"));
+const AdminPayments = lazy(() => import("./pages/AdminPayments"));
 const ProviderEvidence = lazy(() => import("./pages/ProviderEvidence"));
 const CheckoutReturn = lazy(() => import("./pages/CheckoutReturn"));
 
