@@ -12,12 +12,28 @@ function getSupabase() {
   return _supabase;
 }
 
+async function refreshPaymentStatus(paymentId: string) {
+  const supa = getSupabase();
+  const { data: stages } = await supa.from("payment_stages").select("status").eq("payment_id", paymentId);
+  if (!stages?.length) return;
+  const allSuccess = stages.every((s: any) => s.status === "succeeded");
+  const anyFailed = stages.some((s: any) => s.status === "failed");
+  const anySucceeded = stages.some((s: any) => s.status === "succeeded");
+  const anyRefunded = stages.some((s: any) => s.status === "refunded");
+  let status = "pending";
+  if (allSuccess) status = "captured";
+  else if (anySucceeded && anyFailed) status = "partially_captured";
+  else if (anySucceeded) status = "partially_captured";
+  else if (anyFailed) status = "failed";
+  if (anyRefunded && !anySucceeded) status = "refunded";
+  await supa.from("payments").update({ status, updated_at: new Date().toISOString() }).eq("id", paymentId);
+}
+
 async function handleCheckoutCompleted(session: any, env: StripeEnv) {
   const paymentId = session.metadata?.payment_id;
   if (!paymentId) return;
   const supa = getSupabase();
 
-  // Mark first stage as succeeded with the payment_intent
   if (session.payment_intent) {
     await supa.from("payment_stages")
       .update({
@@ -29,7 +45,6 @@ async function handleCheckoutCompleted(session: any, env: StripeEnv) {
       .eq("stage_number", 1);
   }
 
-  // Save the payment method for off-session reuse
   if (session.customer && session.payment_intent) {
     try {
       const stripe = createStripeClient(env);
@@ -60,10 +75,7 @@ async function handleCheckoutCompleted(session: any, env: StripeEnv) {
     }
   }
 
-  // Update payment status
-  const { data: stages } = await supa.from("payment_stages").select("status").eq("payment_id", paymentId);
-  const allSucceeded = (stages ?? []).every((s: any) => s.status === "succeeded");
-  await supa.from("payments").update({ status: allSucceeded ? "captured" : "partially_captured" }).eq("id", paymentId);
+  await refreshPaymentStatus(paymentId);
 }
 
 async function handlePIFailed(intent: any) {
@@ -72,8 +84,11 @@ async function handlePIFailed(intent: any) {
   if (!paymentId || !stageNum) return;
   await getSupabase().from("payment_stages").update({
     status: "failed",
+    stripe_payment_intent_id: intent.id,
     failure_reason: intent.last_payment_error?.message ?? "Payment failed",
+    updated_at: new Date().toISOString(),
   }).eq("payment_id", paymentId).eq("stage_number", Number(stageNum));
+  await refreshPaymentStatus(paymentId);
 }
 
 async function handlePISucceeded(intent: any) {
@@ -84,7 +99,56 @@ async function handlePISucceeded(intent: any) {
     status: "succeeded",
     stripe_payment_intent_id: intent.id,
     captured_at: new Date().toISOString(),
+    failure_reason: null,
+    updated_at: new Date().toISOString(),
   }).eq("payment_id", paymentId).eq("stage_number", Number(stageNum));
+  await refreshPaymentStatus(paymentId);
+}
+
+async function handlePIAuthorized(intent: any) {
+  // Pre-authorization (manual capture) — record the intent id but keep the stage as 'processing' until captured.
+  const paymentId = intent.metadata?.payment_id;
+  const stageNum = intent.metadata?.stage_number;
+  if (!paymentId || !stageNum) return;
+  await getSupabase().from("payment_stages").update({
+    status: "processing",
+    stripe_payment_intent_id: intent.id,
+    updated_at: new Date().toISOString(),
+  }).eq("payment_id", paymentId).eq("stage_number", Number(stageNum));
+}
+
+async function handlePICanceled(intent: any) {
+  const paymentId = intent.metadata?.payment_id;
+  const stageNum = intent.metadata?.stage_number;
+  if (!paymentId || !stageNum) return;
+  await getSupabase().from("payment_stages").update({
+    status: "failed",
+    stripe_payment_intent_id: intent.id,
+    failure_reason: intent.cancellation_reason ?? "Canceled",
+    updated_at: new Date().toISOString(),
+  }).eq("payment_id", paymentId).eq("stage_number", Number(stageNum));
+  await refreshPaymentStatus(paymentId);
+}
+
+async function handleChargeRefunded(charge: any) {
+  // Locate the stage by payment_intent
+  const intentId = charge.payment_intent;
+  if (!intentId) return;
+  const supa = getSupabase();
+  const { data: stage } = await supa.from("payment_stages")
+    .select("id, payment_id")
+    .eq("stripe_payment_intent_id", intentId)
+    .maybeSingle();
+  if (!stage) return;
+  const refunded = charge.amount_refunded ?? 0;
+  const amount = charge.amount ?? 0;
+  const fully = refunded >= amount;
+  await supa.from("payment_stages").update({
+    status: fully ? "refunded" : "partially_refunded",
+    failure_reason: fully ? "Refunded" : `Partially refunded ${refunded}/${amount}`,
+    updated_at: new Date().toISOString(),
+  }).eq("id", stage.id);
+  await refreshPaymentStatus(stage.payment_id);
 }
 
 Deno.serve(async (req) => {
@@ -96,6 +160,7 @@ Deno.serve(async (req) => {
   const env: StripeEnv = rawEnv;
   try {
     const event = await verifyWebhook(req, env);
+    console.log("[payments-webhook]", env, event.type);
     switch (event.type) {
       case "checkout.session.completed":
         await handleCheckoutCompleted(event.data.object, env);
@@ -105,6 +170,15 @@ Deno.serve(async (req) => {
         break;
       case "payment_intent.payment_failed":
         await handlePIFailed(event.data.object);
+        break;
+      case "payment_intent.amount_capturable_updated":
+        await handlePIAuthorized(event.data.object);
+        break;
+      case "payment_intent.canceled":
+        await handlePICanceled(event.data.object);
+        break;
+      case "charge.refunded":
+        await handleChargeRefunded(event.data.object);
         break;
       default:
         console.log("Unhandled event:", event.type);
