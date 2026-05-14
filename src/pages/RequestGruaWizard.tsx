@@ -197,6 +197,20 @@ export default function RequestGruaWizard() {
             <Input value={model} onChange={(e) => setModel(e.target.value)} placeholder="Ej. Nissan Versa 2020" />
           </Field>
 
+          {/* Operador asignado */}
+          <Card className="p-3 flex items-center gap-3">
+            <div className="h-12 w-12 rounded-full bg-primary/10 grid place-items-center text-primary font-bold">JP</div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1">
+                <p className="text-sm font-semibold truncate">Juan Pérez</p>
+                <span className="text-xs text-warning">★ 4.8</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-success/10 text-success font-medium ml-1">✓ Verificado</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground truncate">Grúa {truck === "plataforma" ? "Plataforma" : "Arrastre"} · Unidad G-23</p>
+              <p className="text-[11px] text-muted-foreground">Llegada estimada 15 min</p>
+            </div>
+          </Card>
+
           <label className="flex items-start gap-2 text-xs text-muted-foreground px-1">
             <Checkbox checked={acceptedTerms} onCheckedChange={(v) => setAcceptedTerms(!!v)} />
             <span>Acepto los términos del servicio y la tarifa estimada</span>
