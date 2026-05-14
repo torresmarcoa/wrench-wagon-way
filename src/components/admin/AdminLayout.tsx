@@ -4,9 +4,10 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, ShieldAlert } from "lucide-react";
+import { Loader2, ShieldAlert, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
+import { RoleSwitcher } from "@/components/RoleSwitcher";
 
 const ADMIN_ROLES = new Set([
   "admin", "super_admin", "operator", "support", "finance", "provider_manager",
@@ -73,10 +74,22 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
         <div className="flex-1 flex flex-col min-w-0">
           <header className="sticky top-0 z-30 h-14 flex items-center gap-3 border-b border-border/60 bg-background/80 backdrop-blur px-4">
             <SidebarTrigger />
+            {pathname !== "/admin" && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full h-8 w-8 shrink-0"
+                onClick={() => navigate("/admin")}
+                aria-label="Volver al panel"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            )}
             <div className="flex-1 min-w-0">
               <p className="text-[10px] uppercase tracking-widest text-muted-foreground">LIBRA Operations</p>
               <h1 className="text-sm font-semibold truncate">{titleFromPath}</h1>
             </div>
+            <RoleSwitcher />
             <PaymentTestModeBanner />
           </header>
           <main className="flex-1 overflow-x-hidden">
