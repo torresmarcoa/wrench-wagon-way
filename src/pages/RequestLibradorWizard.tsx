@@ -156,6 +156,15 @@ export default function RequestLibradorWizard({ emergency = false }: { emergency
               </div>
             </div>
             <span className="text-xs text-muted-foreground tabular-nums">Paso {draft.step} de {TOTAL_STEPS}</span>
+            {emergency && (
+              <button
+                onClick={() => setConfirmCancel(true)}
+                aria-label="Cancelar emergencia"
+                className="ml-1 h-9 px-2 rounded-full text-xs font-semibold text-emergency hover:bg-emergency/10 flex items-center gap-1"
+              >
+                <X className="h-4 w-4" /> Cancelar
+              </button>
+            )}
           </div>
         </header>
 
