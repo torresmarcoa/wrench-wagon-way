@@ -325,41 +325,111 @@ export default function ProviderRegistration() {
 }
 
 function DocUploader({
-  label, uploaded, uploading, onFile,
-}: { label: string; uploaded: boolean; uploading: boolean; onFile: (f: File) => void }) {
+  label, uploaded, uploading, onFile, validate,
+}: {
+  label: string;
+  uploaded: boolean;
+  uploading: boolean;
+  onFile: (f: File) => void;
+  validate: (f: File) => string | null;
+}) {
   const id = `doc-${label.replace(/\s+/g, "-")}`;
-  return (
-    <label htmlFor={id} className={cn(
-      "flex items-center gap-3 p-3 rounded-xl border-2 border-dashed cursor-pointer transition-colors",
-      uploaded ? "border-success/40 bg-success/5" : "border-border hover:bg-muted/40"
-    )}>
-      <span className={cn(
-        "h-10 w-10 rounded-xl grid place-items-center shrink-0",
-        uploaded ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"
-      )}>
-        {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> :
-         uploaded ? <Check className="h-5 w-5" strokeWidth={3} /> :
-         <FileText className="h-5 w-5" />}
-      </span>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold">{label}</p>
-        <p className="text-[11px] text-muted-foreground">
-          {uploaded ? "Cargado · toca para reemplazar" : "JPG, PNG o PDF · máx 10 MB"}
-        </p>
+  const [pending, setPending] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!pending) { setPreviewUrl(null); return; }
+    if (!pending.type.startsWith("image/")) { setPreviewUrl(null); return; }
+    const url = URL.createObjectURL(pending);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [pending]);
+
+  function handleSelect(f: File) {
+    const err = validate(f);
+    if (err) { setError(err); setPending(null); return; }
+    setError(null);
+    setPending(f);
+  }
+
+  function confirmUpload() {
+    if (!pending) return;
+    onFile(pending);
+    setPending(null);
+  }
+
+  // Preview state
+  if (pending) {
+    const isImage = pending.type.startsWith("image/");
+    return (
+      <div className="rounded-xl border-2 border-primary/30 bg-primary/5 p-3 space-y-2">
+        <div className="flex items-center gap-3">
+          {isImage && previewUrl ? (
+            <img src={previewUrl} alt="vista previa" className="h-16 w-16 rounded-lg object-cover border border-border" />
+          ) : (
+            <span className="h-16 w-16 rounded-lg bg-muted grid place-items-center text-muted-foreground">
+              <FileText className="h-6 w-6" />
+            </span>
+          )}
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+            <p className="text-sm font-medium truncate">{pending.name}</p>
+            <p className="text-[11px] text-muted-foreground">
+              {(pending.size / 1024).toFixed(0)} KB · {pending.type || "archivo"}
+            </p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" className="flex-1" onClick={confirmUpload} disabled={uploading}>
+            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar y subir"}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setPending(null)} disabled={uploading}>
+            Cambiar
+          </Button>
+        </div>
       </div>
-      <Upload className="h-4 w-4 text-muted-foreground" />
-      <input
-        id={id}
-        type="file"
-        accept="image/*,application/pdf"
-        className="hidden"
-        disabled={uploading}
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) onFile(f);
-          e.target.value = "";
-        }}
-      />
-    </label>
+    );
+  }
+
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className={cn(
+        "flex items-center gap-3 p-3 rounded-xl border-2 border-dashed cursor-pointer transition-colors",
+        uploaded ? "border-success/40 bg-success/5" : "border-border hover:bg-muted/40",
+        error && "border-destructive/50 bg-destructive/5"
+      )}>
+        <span className={cn(
+          "h-10 w-10 rounded-xl grid place-items-center shrink-0",
+          uploaded ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"
+        )}>
+          {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> :
+           uploaded ? <Check className="h-5 w-5" strokeWidth={3} /> :
+           <FileText className="h-5 w-5" />}
+        </span>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold">{label}</p>
+          <p className="text-[11px] text-muted-foreground">
+            {uploading ? "Subiendo… no cierres la app" :
+             uploaded ? "Cargado · toca para reemplazar" :
+             "JPG, PNG, WEBP o PDF · máx 10 MB"}
+          </p>
+        </div>
+        <Upload className="h-4 w-4 text-muted-foreground" />
+        <input
+          id={id}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,application/pdf"
+          className="hidden"
+          disabled={uploading}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) handleSelect(f);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {error && <p className="text-[11px] text-destructive px-1">{error}</p>}
+    </div>
   );
 }
