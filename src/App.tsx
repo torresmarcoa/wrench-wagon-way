@@ -10,6 +10,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import { RoleProtected } from "./components/RoleProtected";
 import { PWAInstallPrompt } from "./components/PWAInstallPrompt";
 import { OfflineBanner } from "./components/OfflineBanner";
 
@@ -103,7 +104,7 @@ const App = () => (
                   <Route path="agentes" element={<AdminAgents />} />
                   <Route path="evidencia" element={<AdminEvidence />} />
                 </Route>
-                <Route path="/proveedor/evidencia" element={<ProviderEvidence />} />
+                
                 <Route path="/soporte" element={<SupportAgentDesk />} />
                 <Route path="/soporte/login" element={<SupportLogin />} />
                 <Route path="/request/new" element={<NewRequest />} />
@@ -127,11 +128,12 @@ const App = () => (
                 <Route path="/request/grua" element={<RequestGruaWizard />} />
                 <Route path="/request/ambulancia" element={<RequestAmbulanciaWizard />} />
                 <Route path="/seguimiento/:requestId" element={<ServiceTracking />} />
-                <Route path="/proveedor" element={<ProviderHome />} />
-                <Route path="/proveedor/registro" element={<ProviderRegistration />} />
-                <Route path="/proveedor/servicios" element={<ProviderServices />} />
-                <Route path="/proveedor/ganancias" element={<ProviderEarnings />} />
-                <Route path="/proveedor/perfil" element={<ProviderProfileTab />} />
+                <Route path="/proveedor" element={<RoleProtected allow={["proveedor"]}><ProviderHome /></RoleProtected>} />
+                <Route path="/proveedor/registro" element={<RoleProtected allow={["proveedor"]}><ProviderRegistration /></RoleProtected>} />
+                <Route path="/proveedor/servicios" element={<RoleProtected allow={["proveedor"]}><ProviderServices /></RoleProtected>} />
+                <Route path="/proveedor/ganancias" element={<RoleProtected allow={["proveedor"]}><ProviderEarnings /></RoleProtected>} />
+                <Route path="/proveedor/perfil" element={<RoleProtected allow={["proveedor"]}><ProviderProfileTab /></RoleProtected>} />
+                <Route path="/proveedor/evidencia" element={<RoleProtected allow={["proveedor"]}><ProviderEvidence /></RoleProtected>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

@@ -3,9 +3,11 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { Repeat, Check } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 const LABEL: Record<string, string> = { cliente: "Cliente", proveedor: "Proveedor", admin: "Admin" };
 const ROLE_HOME: Record<string, string> = { cliente: "/", proveedor: "/proveedor", admin: "/admin" };
+const SECTION: Record<string, string> = { cliente: "inicio de cliente", proveedor: "panel de proveedor", admin: "panel de administración" };
 
 function shouldNavigate(pathname: string, target: string) {
   if (target === "cliente") return pathname !== "/";
@@ -21,8 +23,14 @@ export function RoleSwitcher() {
   if (roles.length < 2) return null;
 
   const handleSelect = (r: string) => {
+    if (r === role) return;
     setActiveRole(r as any);
-    if (shouldNavigate(pathname, r)) nav(ROLE_HOME[r] ?? "/");
+    const target = ROLE_HOME[r] ?? "/";
+    const navigated = shouldNavigate(pathname, r);
+    if (navigated) nav(target);
+    toast.success(`Cambiaste a ${LABEL[r]}`, {
+      description: `Modo simulado · Te llevamos a ${SECTION[r] ?? target}`,
+    });
   };
 
   return (
