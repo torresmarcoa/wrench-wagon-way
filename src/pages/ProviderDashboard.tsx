@@ -179,12 +179,21 @@ export default function ProviderDashboard() {
                 <Button className="w-full" onClick={() => accept(r.id)}>Aceptar</Button>
               )}
               {isMine && (
-                <div className="grid grid-cols-2 gap-2">
-                  {r.status === "accepted" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "enroute")}>En camino</Button>}
-                  {r.status === "enroute" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "arrived")}>Llegué</Button>}
-                  {r.status === "arrived" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "in_progress")}>Iniciar</Button>}
-                  {r.status === "in_progress" && <Button size="sm" onClick={() => updateStatus(r.id, "completed")}>Completar</Button>}
-                  <Button size="sm" variant="ghost" onClick={() => nav(`/request/${r.id}`)}>Detalle</Button>
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    {r.status === "accepted" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "enroute", r.payment_id)}>En camino</Button>}
+                    {r.status === "enroute" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "arrived", r.payment_id)}>Llegué (cobra etapa)</Button>}
+                    {r.status === "arrived" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "in_progress", r.payment_id)}>Iniciar (cobra etapa)</Button>}
+                    {r.status === "in_progress" && <Button size="sm" onClick={() => updateStatus(r.id, "completed", r.payment_id)}>Completar (cobra etapa)</Button>}
+                    <Button size="sm" variant="ghost" onClick={() => nav(`/request/${r.id}`)}>Detalle</Button>
+                  </div>
+                  {r.payment_id && (
+                    <div className="grid grid-cols-3 gap-2 pt-1 border-t">
+                      <Button size="sm" variant="secondary" onClick={() => captureStage(r.payment_id, "provider_arrived")}>Cobrar llegada</Button>
+                      <Button size="sm" variant="secondary" onClick={() => captureStage(r.payment_id, "service_in_progress")}>Cobrar inicio</Button>
+                      <Button size="sm" variant="secondary" onClick={() => captureStage(r.payment_id, "service_completed")}>Cobrar fin</Button>
+                    </div>
+                  )}
                 </div>
               )}
             </Card>
