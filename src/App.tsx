@@ -52,6 +52,11 @@ const AdminMemberships = lazy(() => import("./pages/admin/AdminMemberships"));
 const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
 const ProviderEvidence = lazy(() => import("./pages/ProviderEvidence"));
 const CheckoutReturn = lazy(() => import("./pages/CheckoutReturn"));
+const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
+const RateService = lazy(() => import("./pages/RateService"));
+const FeedbackThanks = lazy(() => import("./pages/FeedbackThanks"));
+const RequestGruaWizard = lazy(() => import("./pages/RequestGruaWizard"));
+const RequestAmbulanciaWizard = lazy(() => import("./pages/RequestAmbulanciaWizard"));
 
 const queryClient = new QueryClient();
 
@@ -108,6 +113,11 @@ const App = () => (
                 <Route path="/privacidad" element={<Privacy />} />
                 <Route path="/terminos" element={<Terms />} />
                 <Route path="/checkout/return" element={<CheckoutReturn />} />
+                <Route path="/pago/exitoso/:requestId" element={<PaymentSuccess />} />
+                <Route path="/calificar/:requestId" element={<RateService />} />
+                <Route path="/feedback/gracias" element={<FeedbackThanks />} />
+                <Route path="/request/grua" element={<RequestGruaWizard />} />
+                <Route path="/request/ambulancia" element={<RequestAmbulanciaWizard />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
