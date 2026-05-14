@@ -438,9 +438,3 @@ function nextStatus(s: string): { value: string; label: string } | null {
   }
 }
 
-function UnregisteredView() {
-  return <ProviderRegisterForm />;
-}
-function PendingApprovalView({ status }: { status: string }) {
-  return <ProviderPendingScreen status={status} />;
-}
