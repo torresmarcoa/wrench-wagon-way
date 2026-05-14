@@ -44,6 +44,8 @@ const CheckoutReturn = lazy(() => import("./pages/CheckoutReturn"));
 const AdminDispatch = lazy(() => import("./pages/AdminDispatch"));
 const AdminPayouts = lazy(() => import("./pages/AdminPayouts"));
 const AdminPlaceholder = lazy(() => import("./pages/AdminPlaceholder"));
+const AdminAnalytics = lazy(() => import("./pages/AdminAnalytics"));
+const AdminSupport = lazy(() => import("./pages/AdminSupport"));
 import { AdminLayout } from "./components/admin/AdminLayout";
 
 const queryClient = new QueryClient();
@@ -79,8 +81,8 @@ const App = () => (
                   <Route path="proveedores" element={<AdminPlaceholder title="Proveedores" description="Gestión avanzada de proveedores con métricas y documentos — próximamente." />} />
                   <Route path="membresias" element={<AdminPlaceholder title="Membresías" description="Activación, planes y métricas — próximamente." />} />
                   <Route path="cobertura-admin" element={<AdminPlaceholder title="Zonas de cobertura" description="Editor de polígonos y prioridades — próximamente." />} />
-                  <Route path="analytica" element={<AdminPlaceholder title="Analítica" description="KPIs financieros y operativos avanzados — próximamente." />} />
-                  <Route path="soporte" element={<AdminPlaceholder title="Soporte e incidentes" description="Tickets, SOS y escalamientos — próximamente." />} />
+                  <Route path="analytica" element={<AdminAnalytics />} />
+                  <Route path="soporte" element={<AdminSupport />} />
                   <Route path="configuracion" element={<AdminPlaceholder title="Configuración" description="Roles, permisos y ajustes globales — próximamente." />} />
                 </Route>
                 <Route path="/proveedor/evidencia" element={<ProviderEvidence />} />
