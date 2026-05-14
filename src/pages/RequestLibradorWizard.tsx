@@ -66,6 +66,11 @@ export default function RequestLibradorWizard() {
     if (!user || !draft.coords || !draft.incident || !draft.acceptedTerms) return;
     setSubmitting(true);
     try {
+      // 1) Sync client_type to profile so backend pricing uses the correct splits/discounts.
+      const profileClientType = draft.clientKind === "moral" ? "persona_moral" : "persona_fisica";
+      await supabase.from("profiles").update({ client_type: profileClientType }).eq("id", user.id);
+
+      // 2) Create the service request.
       const { data, error } = await supabase.from("service_requests").insert({
         client_id: user.id,
         service_type: "librador",
@@ -79,7 +84,8 @@ export default function RequestLibradorWizard() {
         status: "pending",
       }).select().single();
       if (error) throw error;
-      // Vincula TODA la evidencia subida (foto, video, voz) a esta solicitud
+
+      // 3) Link evidence.
       const evidenceIds = draft.evidence.map((e) => e.id).filter((x): x is string => !!x);
       if (evidenceIds.length) {
         const { data: linked, error: linkErr } = await supabase
@@ -91,12 +97,14 @@ export default function RequestLibradorWizard() {
           console.error("[wizard] error vinculando evidencia", linkErr);
           toast.warning("La solicitud se envió, pero no pudimos vincular toda la evidencia.");
         } else if ((linked?.length ?? 0) !== evidenceIds.length) {
-          console.warn("[wizard] evidencia vinculada parcial", { esperado: evidenceIds.length, vinculado: linked?.length });
           toast.warning(`Solo se vincularon ${linked?.length ?? 0} de ${evidenceIds.length} evidencias.`);
         }
       }
+
       sessionStorage.removeItem(DRAFT_KEY);
-      nav(`/request/${data.id}/asignado`, { replace: true });
+
+      // 4) Open the embedded checkout for the first stage.
+      setCheckoutRequestId(data.id);
     } catch (e: any) {
       toast.error(e.message ?? "No pudimos enviar la solicitud");
     } finally {
