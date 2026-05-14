@@ -60,7 +60,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function setActiveRole(r: AppRole) {
-    if (!roles.includes(r)) return;
     localStorage.setItem(ROLE_KEY, r);
     setRole(r);
   }
