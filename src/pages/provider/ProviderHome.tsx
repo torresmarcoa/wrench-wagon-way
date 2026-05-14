@@ -23,8 +23,7 @@ import {
 } from "@/lib/provider";
 import { getService, REQUEST_STATUS_LABEL, type ServiceType } from "@/lib/services";
 import { cn } from "@/lib/utils";
-import { ProviderRegisterForm } from "@/components/provider/ProviderRegisterForm";
-import { ProviderPendingScreen } from "@/components/provider/ProviderPendingScreen";
+import { ProviderStatusChecklist } from "@/components/provider/ProviderStatusChecklist";
 
 export default function ProviderHome() {
   const { user } = useAuth();
@@ -58,6 +57,22 @@ export default function ProviderHome() {
       }
       setLoading(false);
     })();
+  }, [user]);
+
+  // Realtime: react to status changes on own provider row (e.g. admin approves)
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase
+      .channel(`provider-self-${user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "providers", filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          setProvider((prev: any) => ({ ...(prev ?? {}), ...(payload.new as any) }));
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
   }, [user]);
 
   // GPS watch
@@ -222,12 +237,13 @@ export default function ProviderHome() {
     );
   }
 
-  // Provider not yet registered or not approved → fall back to legacy registration screen
+  // Provider not yet registered → wizard
   if (!provider) {
-    return <UnregisteredView />;
+    nav("/proveedor/registro", { replace: true });
+    return null;
   }
   if (provider.status !== "approved") {
-    return <PendingApprovalView status={provider.status} />;
+    return <ProviderStatusChecklist provider={provider} servicesCount={services.size} />;
   }
 
   const opState: ProviderOperationalState =
@@ -438,9 +454,3 @@ function nextStatus(s: string): { value: string; label: string } | null {
   }
 }
 
-function UnregisteredView() {
-  return <ProviderRegisterForm />;
-}
-function PendingApprovalView({ status }: { status: string }) {
-  return <ProviderPendingScreen status={status} />;
-}

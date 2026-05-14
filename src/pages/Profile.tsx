@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star } from "lucide-react";
+import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star, Briefcase } from "lucide-react";
 
 const items = [
   { to: "/perfil/info", label: "Información Personal", icon: User },
@@ -20,11 +20,13 @@ const items = [
 ];
 
 export default function Profile() {
-  const { user, signOut } = useAuth();
+  const { user, roles, signOut } = useAuth();
   const nav = useNavigate();
   const [profile, setProfile] = useState<{ full_name: string | null; phone: string | null } | null>(null);
   const [stats, setStats] = useState({ completed: 0, rating: 0 });
+  const [providerStatus, setProviderStatus] = useState<string | null | "none">(null);
   const initials = profile?.full_name?.split(" ").map((n) => n[0]).slice(0, 2).join("").toUpperCase() ?? "U";
+  const isProvider = roles.includes("proveedor");
 
   useEffect(() => {
     if (!user) return;
@@ -33,6 +35,8 @@ export default function Profile() {
     supabase.from("service_requests").select("id", { count: "exact", head: true })
       .eq("client_id", user.id).eq("status", "completed")
       .then(({ count }) => setStats((s) => ({ ...s, completed: count ?? 0 })));
+    supabase.from("providers").select("status").eq("user_id", user.id).maybeSingle()
+      .then(({ data }) => setProviderStatus(data?.status ?? "none"));
   }, [user]);
 
   return (
@@ -66,6 +70,29 @@ export default function Profile() {
             <p className="text-[11px] text-muted-foreground">Calificación promedio</p>
           </div>
         </div>
+
+        {/* Become a provider CTA */}
+        {providerStatus !== null && (providerStatus === "none" || (isProvider && providerStatus !== "approved")) && (
+          <Link
+            to="/proveedor/registro"
+            className="flex items-center gap-3 p-4 rounded-2xl bg-gradient-primary text-primary-foreground shadow-glow hover:opacity-95 transition-smooth"
+          >
+            <div className="h-11 w-11 rounded-xl bg-white/15 grid place-items-center shrink-0">
+              <Briefcase className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-sm">
+                {providerStatus === "none" ? "Conviértete en proveedor" : "Continúa tu registro de proveedor"}
+              </p>
+              <p className="text-xs opacity-90 truncate">
+                {providerStatus === "none"
+                  ? "Recibe solicitudes y genera ingresos en tu zona."
+                  : "Te falta poco para ser aprobado."}
+              </p>
+            </div>
+            <ChevronRight className="h-4 w-4" />
+          </Link>
+        )}
 
         {/* Menu */}
         <div className="bg-card rounded-2xl border border-border/40 shadow-card overflow-hidden divide-y divide-border/40">
