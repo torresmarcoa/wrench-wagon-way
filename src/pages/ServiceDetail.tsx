@@ -94,7 +94,12 @@ export default function ServiceDetail() {
         <Button
           size="lg"
           className="w-full rounded-full h-14 text-base font-semibold shadow-elevated"
-          onClick={() => nav(service.type === "librador" ? "/request/librador" : `/request/new?type=${service.type}`)}
+          onClick={() => nav(
+            service.type === "librador" ? "/request/librador" :
+            service.type === "grua" ? "/request/grua" :
+            service.type === "ambulancia" ? "/request/ambulancia" :
+            `/request/new?type=${service.type}`
+          )}
         >
           <CheckCircle2 className="h-5 w-5" />
           Continuar y solicitar
