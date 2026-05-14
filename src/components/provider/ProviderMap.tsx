@@ -39,7 +39,7 @@ function ProviderMapImpl({
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const meMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const reqMarkersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
-  const { resolvedTheme } = useTheme();
+  const { resolved } = useTheme();
 
   // init map once
   useEffect(() => {
@@ -47,7 +47,7 @@ function ProviderMapImpl({
     const start = providerLocation ?? { lat: 19.4326, lng: -99.1332 };
     const map = new mapboxgl.Map({
       container: containerRef.current,
-      style: resolvedTheme === "dark" ? MAP_STYLE_DARK : MAP_STYLE_LIGHT,
+      style: resolved === "dark" ? MAP_STYLE_DARK : MAP_STYLE_LIGHT,
       center: [start.lng, start.lat],
       zoom: 13,
       attributionControl: false,
@@ -100,7 +100,7 @@ function ProviderMapImpl({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.setStyle(resolvedTheme === "dark" ? MAP_STYLE_DARK : MAP_STYLE_LIGHT);
+    map.setStyle(resolved === "dark" ? MAP_STYLE_DARK : MAP_STYLE_LIGHT);
     map.once("style.load", () => {
       if (!map.getSource("coverage")) {
         map.addSource("coverage", {
@@ -127,7 +127,7 @@ function ProviderMapImpl({
       }
       drawCoverage();
     });
-  }, [resolvedTheme]);
+  }, [resolved]);
 
   // me marker + coverage updates when location changes
   useEffect(() => {
