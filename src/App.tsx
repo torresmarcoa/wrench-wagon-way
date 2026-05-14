@@ -47,7 +47,6 @@ const AdminPlaceholder = lazy(() => import("./pages/AdminPlaceholder"));
 const AdminAnalytics = lazy(() => import("./pages/AdminAnalytics"));
 const AdminSupport = lazy(() => import("./pages/AdminSupport"));
 import { AdminLayout } from "./components/admin/AdminLayout";
-import { TesterRoleSwitcher } from "./components/TesterRoleSwitcher";
 
 const queryClient = new QueryClient();
 
@@ -107,7 +106,6 @@ const App = () => (
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
-            <TesterRoleSwitcher />
           </AuthProvider>
         </BrowserRouter>
       </ErrorBoundary>
