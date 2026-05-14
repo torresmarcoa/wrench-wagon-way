@@ -1,118 +1,61 @@
+## Objetivo
 
-# Sistema de cobros LIBRA — Librador, Grúa, Ambulancia
+Transformar `/emergencia` para que funcione igual que el wizard de Librador (`/request/librador`): pasos de ubicación, tipo de incidente/accidente, datos de contacto, adjuntar evidencia (fotos/video/audio), resumen y confirmación — pero conservando el contexto de "emergencia" (prioridad SOS, estilo rojo, acceso rápido a 911).
 
-## Resumen
-- **Sin productos fijos** en el catálogo de Stripe. Todo el pricing es dinámico (`price_data`) calculado server-side por etapa de servicio.
-- **Pre-autorización al confirmar** + **captura fragmentada en 2 o 4 etapas** según tipo de cliente.
-- **LIBRA cobra 100%**, retiene comisión configurable por proveedor, paga al proveedor en lote (registro contable; el payout real será manual por ahora).
-- **Descuentos dinámicos** según tipo de cliente (Persona Física / Moral) y reglas de cancelación.
+## Qué se mantiene
 
----
+- Botón directo "Llamar 911" (atajo siempre visible).
+- Cooldown de SOS y badge de "Protección garantizada".
+- `BottomNav` con `hideSOS`.
 
-## Decisiones técnicas clave (importante)
+## Qué cambia
 
-**Stripe NO permite múltiples capturas parciales sobre un mismo PaymentIntent.** Solo permite *una* captura (total o parcial) por PaymentIntent. Para cobrar en 2–4 etapas hay dos opciones reales:
+`src/pages/Emergency.tsx` deja de ser sólo un botón SOS y pasa a renderizar un wizard idéntico al de Librador, reutilizando la misma lógica de pasos, draft persistente, evidencia y submit.
 
-1. **Múltiples PaymentIntents off-session** (recomendado): el cliente guarda su tarjeta en el primer checkout, y cada etapa dispara un nuevo cargo automático sobre la tarjeta guardada. Permite cobros independientes, facturación por etapa, evita reembolsos totales.
-2. **Una sola pre-autorización + captura única al final**: más simple pero NO cumple tu requisito de facturación fragmentada.
+### Estructura del nuevo flujo (6 pasos, igual que Librador)
 
-**Voy con la opción 1.** El primer "checkout" es un Setup Session (registra la tarjeta) + cargo de la primera etapa. Las etapas siguientes son cargos server-side automáticos cuando el proveedor marca el avance.
+```text
+┌──────────────────────────────────────────┐
+│ Header rojo "EMERGENCIA"  · barra paso N │
+├──────────────────────────────────────────┤
+│ 1. Ubicación   (GPS + mapa + búsqueda)   │
+│ 2. Tipo de incidente / accidente         │
+│ 3. Datos del cliente (nombre, teléfono)  │
+│ 4. Evidencia (fotos, video, audio)       │
+│ 5. Resumen                               │
+│ 6. Confirmación + términos               │
+├──────────────────────────────────────────┤
+│ Atajo flotante: ☎ Llamar 911             │
+└──────────────────────────────────────────┘
+```
 
----
+### Detalles técnicos
 
-## Tipos de cliente y splits de cobro
+1. **Reutilizar el wizard existente** — extraer la lógica de pasos de `RequestLibradorWizard.tsx` a un componente compartido `LibradorWizard` (con prop `priority?: "normal" | "sos"` y `accent?: "primary" | "emergency"`) o, más simple, hacer que `Emergency.tsx` importe y renderice `RequestLibradorWizard` con un flag `emergency`.
 
-| Tipo cliente | # etapas | Split sugerido (configurable) |
-|---|---|---|
-| Persona Física | 2 | 50% al confirmar, 50% al completar |
-| Persona Moral | 4 | 25% al confirmar, 25% en sitio, 25% en proceso, 25% al completar |
+2. **Marcar la solicitud como emergencia** al hacer submit:
+   - `notes` incluye prefijo `[EMERGENCIA]`.
+   - Guardar `priority: "sos"` dentro de `notes` (no hay columna dedicada en `service_requests`).
+   - Mantener `service_type: "librador"` para que el dispatcher la enrute al librador más cercano (que ya es el comportamiento actual del botón SOS).
 
-Los porcentajes y nombres de etapas se guardan en una tabla `pricing_rules` editable por admin.
+3. **Tipos de incidente** — usar la misma lista `INCIDENT_OPTIONS` de `@/lib/librador` (accidente vial, choque, robo, asalto, lesionados, etc.). Si el usuario quiere opciones específicas de emergencia se pueden añadir variantes adicionales en `librador.ts`.
 
----
+4. **Adjuntar imágenes/video/audio** — reutilizar tal cual `StepEvidence` del wizard de Librador, que ya sube a `support-attachments` y registra en la tabla `evidence`.
 
-## Cambios en base de datos
+5. **Botón flotante 911** — un FAB rojo persistente en la esquina inferior derecha durante todo el wizard (`<a href="tel:911">`), separado del botón "Continuar".
 
-Tablas nuevas:
-- **`pricing_config`** — precios base por servicio (`librador_crucero=1200`, etc.) editables por admin.
-- **`discount_rules`** — descuentos por tipo cliente / motivo cancelación (porcentaje + condición).
-- **`provider_commissions`** — comisión % por proveedor (editable por admin/super-admin), con histórico.
-- **`payments`** — un registro por servicio: monto total, cliente, proveedor, comisión aplicada, estado.
-- **`payment_stages`** — etapas de captura: `payment_id`, `stage_number`, `amount`, `status`, `stripe_payment_intent_id`, `captured_at`.
-- **`payment_methods`** — tarjetas guardadas (Stripe Customer ID + payment_method_id por usuario).
+6. **Cooldown SOS** — sólo aplica al envío final (paso 6). Si está en cooldown, deshabilitar el botón "Solicitar ayuda" y mostrar el contador.
 
-Cambios a `profiles`:
-- `client_type` enum (`persona_fisica` | `persona_moral`).
-- `stripe_customer_id` text.
+7. **Estilo de cabecera** — header con tinte `bg-emergency/10` y barra de progreso `bg-emergency` para mantener la identidad visual de emergencia.
 
-Cambios a `service_requests`:
-- `payment_id` uuid → `payments(id)`.
+8. **Ruta `/request/new?type=librador&priority=sos`** — ya no se usa desde Emergency; queda disponible por compatibilidad.
 
-Cambios a `providers`:
-- `commission_pct` numeric default 15.0 (puede sobreescribir el global).
+### Archivos afectados
 
-Cambios a `user_roles`:
-- Agregar role `super_admin`.
+- `src/pages/Emergency.tsx` — reescrito para ser el wizard de emergencia.
+- `src/pages/RequestLibradorWizard.tsx` — opcionalmente refactorizado para exponer un componente reutilizable que acepte `mode: "normal" | "emergency"`.
+- `src/lib/librador.ts` — sin cambios obligatorios; opcional añadir incidentes específicos de emergencia.
 
-RLS: cliente ve sus pagos; proveedor ve pagos de sus servicios; admin/super_admin gestionan comisiones y reglas.
+### Sin cambios de backend
 
----
-
-## Edge Functions
-
-1. **`create-service-checkout`** — el cliente confirma el servicio:
-   - Calcula precio dinámico (base + descuentos por tipo cliente).
-   - Crea/recupera Stripe Customer.
-   - Abre Embedded Checkout en modo `setup` + cobro inmediato de la primera etapa (`price_data`).
-   - Guarda `payment_methods` + `payments` + `payment_stages` (primera etapa = paid, resto = pending).
-
-2. **`capture-payment-stage`** — disparada cuando el proveedor avanza el servicio:
-   - Crea un PaymentIntent off-session sobre la tarjeta guardada.
-   - Marca la etapa como capturada o failed.
-   - Si falla: notifica admin + cliente, no bloquea el servicio.
-
-3. **`refund-payment-stage`** — reembolso parcial de etapas no entregadas (cancelaciones).
-
-4. **`payments-webhook`** — recibe `payment_intent.succeeded`, `payment_intent.payment_failed`, etc.
-
-Todas usan `createStripeClient(env)` del shared utility con `verify_jwt = false`.
-
----
-
-## UI
-
-**Cliente:**
-- Componente `<ServicePaymentCheckout />` reutilizable para los 3 servicios (librador, grúa, ambulancia).
-- Pantalla de "Servicio completado" con desglose de las etapas cobradas.
-- Sección "Métodos de pago" en perfil para gestionar tarjetas (portal de Stripe).
-- Banner de modo prueba.
-
-**Proveedor:**
-- Cuando avanza el estado del servicio, se dispara automáticamente la captura de la siguiente etapa (sin UI extra).
-
-**Admin / Super Admin:**
-- Página `/admin/payments` con:
-  - Editor de `pricing_config` (precios base).
-  - Editor de `discount_rules`.
-  - Editor de `provider_commissions` (por proveedor, con historial).
-  - Tabla de `payments` con filtros y vista de etapas.
-
----
-
-## Implementación por fases
-
-**Fase 1 (este turno):** Schema completo + edge functions + checkout cliente para Librador + página admin de comisiones y precios.
-
-**Fase 2:** Extender a Grúa y Ambulancia (mismo componente).
-
-**Fase 3:** Reportes financieros, exportación, payouts a proveedores.
-
----
-
-## Lo que NO incluye este plan
-
-- **Payouts automáticos a proveedores** — por ahora solo registro contable; el pago real lo haces manual.
-- **Facturación CFDI / SAT** — Stripe no emite facturas mexicanas; necesitarías integrar Facturapi u otro PAC en una fase posterior.
-- **3DS / autenticación reforzada** — Stripe lo maneja automático, pero cargos off-session a veces requieren autenticación; el cliente recibirá email para autenticar si pasa.
-
-¿Apruebo y arranco con Fase 1?
+No requiere migraciones: se reutiliza la misma tabla `service_requests`, el bucket `support-attachments` y la tabla `evidence` que ya usa el wizard de Librador.
