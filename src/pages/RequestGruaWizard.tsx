@@ -199,11 +199,14 @@ export default function RequestGruaWizard() {
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Horario">
-              <Select value={schedule} onValueChange={(v) => setSchedule(v as Schedule)}>
+            <Field label={`Horario ${scheduleAuto ? "(automático)" : "(manual)"}`}>
+              <Select
+                value={schedule}
+                onValueChange={(v) => { setSchedule(v as Schedule); setScheduleAuto(false); }}
+              >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="diurno">Diurno</SelectItem>
+                  <SelectItem value="diurno">Diurno (06:00 – 22:00)</SelectItem>
                   <SelectItem value="nocturno">Nocturno (22:00 – 06:00)</SelectItem>
                 </SelectContent>
               </Select>
