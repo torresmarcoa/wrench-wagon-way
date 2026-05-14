@@ -79,6 +79,7 @@ const App = () => (
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/servicio/:type" element={<ServiceDetail />} />
                 <Route path="/emergencia" element={<Emergency />} />
+                <Route path="/emergencia/wizard" element={<EmergencyWizard />} />
                 <Route path="/ayuda" element={<SupportChat />} />
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<AdminHome />} />
