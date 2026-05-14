@@ -4,6 +4,7 @@ import { ArrowLeft, Star, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Textarea } from "@/components/ui/textarea";
 import { PageMeta } from "@/components/PageMeta";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,6 +21,7 @@ export default function RateService() {
   const [hover, setHover] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [comment, setComment] = useState("");
   const [provider, setProvider] = useState<{ id: string; name: string; service: string } | null>(null);
 
   useEffect(() => {
@@ -48,13 +50,14 @@ export default function RateService() {
   async function submit() {
     if (!user || !requestId || !provider || stars < 1) return;
     setSubmitting(true);
-    const comment = selected.length ? `[aspectos: ${selected.join(", ")}]` : null;
+    const aspectsTag = selected.length ? `[aspectos: ${selected.join(", ")}] ` : "";
+    const finalComment = (aspectsTag + comment.trim()).trim() || null;
     const { error } = await supabase.from("ratings").insert({
       request_id: requestId,
       client_id: user.id,
       provider_id: provider.id,
       stars,
-      comment,
+      comment: finalComment,
       direction: "client_to_provider",
     });
     setSubmitting(false);
@@ -130,6 +133,18 @@ export default function RateService() {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Cuéntanos más (opcional)</p>
+            <Textarea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Comparte detalles de tu experiencia…"
+              className="min-h-[90px] resize-none"
+              maxLength={500}
+            />
+            <p className="text-[10px] text-right text-muted-foreground">{comment.length}/500</p>
           </div>
 
           <p className="text-xs text-muted-foreground text-center px-6">
