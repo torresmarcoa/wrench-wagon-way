@@ -23,6 +23,7 @@ import {
 } from "@/lib/provider";
 import { getService, REQUEST_STATUS_LABEL, type ServiceType } from "@/lib/services";
 import { cn } from "@/lib/utils";
+import LegacyProviderDashboard from "@/pages/ProviderDashboard";
 
 export default function ProviderHome() {
   const { user } = useAuth();
@@ -436,15 +437,9 @@ function nextStatus(s: string): { value: string; label: string } | null {
   }
 }
 
-// --- placeholder fallbacks for unregistered/pending providers ---
 function UnregisteredView() {
-  // Reuse the existing legacy dashboard for the registration form path
-  // to avoid duplicating it here.
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const Legacy = require("./ProviderDashboard").default;
-  return <Legacy />;
+  return <LegacyProviderDashboard />;
 }
 function PendingApprovalView({ status }: { status: string }) {
-  const Legacy = require("./ProviderDashboard").default;
-  return <Legacy key={status} />;
+  return <LegacyProviderDashboard key={status} />;
 }
