@@ -59,6 +59,22 @@ export default function ProviderHome() {
     })();
   }, [user]);
 
+  // Realtime: react to status changes on own provider row (e.g. admin approves)
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase
+      .channel(`provider-self-${user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "providers", filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          setProvider((prev: any) => ({ ...(prev ?? {}), ...(payload.new as any) }));
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [user]);
+
   // GPS watch
   useEffect(() => {
     if (!provider) return;
