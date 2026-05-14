@@ -70,10 +70,33 @@ export default function ProviderDashboard() {
     toast.success("Solicitud aceptada");
   }
 
-  async function updateStatus(reqId: string, status: string) {
+  async function updateStatus(reqId: string, status: string, paymentId: string | null) {
     const patch: any = { status };
     if (status === "completed") patch.completed_at = new Date().toISOString();
-    await supabase.from("service_requests").update(patch).eq("id", reqId);
+    const { error } = await supabase.from("service_requests").update(patch).eq("id", reqId);
+    if (error) return toast.error(error.message);
+
+    // Auto-capture matching stage if there's a payment_id and the status maps to a trigger.
+    const trigger = triggerEventForStatus(status);
+    if (paymentId && trigger) {
+      await captureStage(paymentId, trigger);
+    }
+  }
+
+  async function captureStage(paymentId: string, triggerEvent: string) {
+    const tid = toast.loading(`Cobrando etapa: ${triggerEvent}…`);
+    try {
+      const { data, error } = await supabase.functions.invoke("capture-payment-stage", {
+        body: { paymentId, triggerEvent, environment: getStripeEnvironment() },
+      });
+      if (error || data?.error) {
+        toast.error(`No se pudo cobrar (${triggerEvent}): ${error?.message ?? data?.error}`, { id: tid });
+        return;
+      }
+      toast.success(`Etapa cobrada (${data.status ?? "ok"})`, { id: tid });
+    } catch (e: any) {
+      toast.error(e.message ?? "Error en cobro", { id: tid });
+    }
   }
 
   if (!provider) {
