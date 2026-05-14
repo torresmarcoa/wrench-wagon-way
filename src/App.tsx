@@ -10,6 +10,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import { RoleProtected } from "./components/RoleProtected";
 import { PWAInstallPrompt } from "./components/PWAInstallPrompt";
 import { OfflineBanner } from "./components/OfflineBanner";
 
