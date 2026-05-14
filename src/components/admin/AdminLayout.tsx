@@ -1,0 +1,23 @@
+import { Outlet } from "react-router-dom";
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { AdminSidebar } from "./AdminSidebar";
+import { AdminTopbar } from "./AdminTopbar";
+import { AdminProtected } from "./AdminProtected";
+
+export default function AdminLayout() {
+  return (
+    <AdminProtected>
+      <SidebarProvider defaultOpen>
+        <div className="flex min-h-svh w-full bg-[hsl(220_33%_97%)] text-foreground">
+          <AdminSidebar />
+          <SidebarInset className="flex min-w-0 flex-1 flex-col bg-transparent">
+            <AdminTopbar />
+            <main className="flex-1 px-3 py-4 md:px-6 md:py-6">
+              <Outlet />
+            </main>
+          </SidebarInset>
+        </div>
+      </SidebarProvider>
+    </AdminProtected>
+  );
+}
