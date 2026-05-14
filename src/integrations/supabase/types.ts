@@ -700,18 +700,48 @@ export type Database = {
         }
         Relationships: []
       }
+      provider_services: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          provider_id: string
+          service_type: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          provider_id: string
+          service_type: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          provider_id?: string
+          service_type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       providers: {
         Row: {
           base_fee: number | null
           business_name: string
           commission_pct: number
+          coverage_radius_km: number
           created_at: string
           current_lat: number | null
           current_lng: number | null
           id: string
           ine_url: string | null
           is_online: boolean
+          last_location_at: string | null
           license_url: string | null
+          operational_state: string
           per_km_fee: number | null
           rating: number | null
           status: Database["public"]["Enums"]["provider_status"]
@@ -724,13 +754,16 @@ export type Database = {
           base_fee?: number | null
           business_name: string
           commission_pct?: number
+          coverage_radius_km?: number
           created_at?: string
           current_lat?: number | null
           current_lng?: number | null
           id?: string
           ine_url?: string | null
           is_online?: boolean
+          last_location_at?: string | null
           license_url?: string | null
+          operational_state?: string
           per_km_fee?: number | null
           rating?: number | null
           status?: Database["public"]["Enums"]["provider_status"]
@@ -743,13 +776,16 @@ export type Database = {
           base_fee?: number | null
           business_name?: string
           commission_pct?: number
+          coverage_radius_km?: number
           created_at?: string
           current_lat?: number | null
           current_lng?: number | null
           id?: string
           ine_url?: string | null
           is_online?: boolean
+          last_location_at?: string | null
           license_url?: string | null
+          operational_state?: string
           per_km_fee?: number | null
           rating?: number | null
           status?: Database["public"]["Enums"]["provider_status"]

@@ -59,6 +59,10 @@ const FeedbackThanks = lazy(() => import("./pages/FeedbackThanks"));
 const RequestGruaWizard = lazy(() => import("./pages/RequestGruaWizard"));
 const RequestAmbulanciaWizard = lazy(() => import("./pages/RequestAmbulanciaWizard"));
 const ServiceTracking = lazy(() => import("./pages/ServiceTracking"));
+const ProviderHome = lazy(() => import("./pages/provider/ProviderHome"));
+const ProviderServices = lazy(() => import("./pages/provider/ProviderServices"));
+const ProviderEarnings = lazy(() => import("./pages/provider/ProviderEarnings"));
+const ProviderProfileTab = lazy(() => import("./pages/provider/ProviderProfileTab"));
 
 const queryClient = new QueryClient();
 
@@ -122,6 +126,10 @@ const App = () => (
                 <Route path="/request/grua" element={<RequestGruaWizard />} />
                 <Route path="/request/ambulancia" element={<RequestAmbulanciaWizard />} />
                 <Route path="/seguimiento/:requestId" element={<ServiceTracking />} />
+                <Route path="/proveedor" element={<ProviderHome />} />
+                <Route path="/proveedor/servicios" element={<ProviderServices />} />
+                <Route path="/proveedor/ganancias" element={<ProviderEarnings />} />
+                <Route path="/proveedor/perfil" element={<ProviderProfileTab />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
