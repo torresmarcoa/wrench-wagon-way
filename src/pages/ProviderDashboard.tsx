@@ -210,11 +210,33 @@ export default function ProviderDashboard() {
                     {r.status === "in_progress" && <Button size="sm" onClick={() => updateStatus(r.id, "completed", r.payment_id)}>Completar (cobra etapa)</Button>}
                     <Button size="sm" variant="ghost" onClick={() => nav(`/request/${r.id}`)}>Detalle</Button>
                   </div>
-                  {r.payment_id && (
-                    <div className="grid grid-cols-3 gap-2 pt-1 border-t">
-                      <Button size="sm" variant="secondary" onClick={() => captureStage(r.payment_id, "provider_arrived")}>Cobrar llegada</Button>
-                      <Button size="sm" variant="secondary" onClick={() => captureStage(r.payment_id, "service_in_progress")}>Cobrar inicio</Button>
-                      <Button size="sm" variant="secondary" onClick={() => captureStage(r.payment_id, "service_completed")}>Cobrar fin</Button>
+                  {r.payment_id && stagesByPayment[r.payment_id]?.length > 0 && (
+                    <div className="pt-2 border-t space-y-2">
+                      <p className="text-xs font-semibold text-muted-foreground">Etapas de cobro</p>
+                      {stagesByPayment[r.payment_id].map((s) => {
+                        const statusColor =
+                          s.status === "succeeded" ? "bg-success/15 text-success" :
+                          s.status === "failed" ? "bg-destructive/15 text-destructive" :
+                          s.status === "processing" ? "bg-warning/15 text-warning" :
+                          "bg-muted text-muted-foreground";
+                        const statusLabel =
+                          s.status === "succeeded" ? "Cobrado" :
+                          s.status === "failed" ? "Falló" :
+                          s.status === "processing" ? "Procesando" : "Pendiente";
+                        const canCapture = s.status === "pending" && s.trigger_event && s.trigger_event !== "service_confirmed";
+                        return (
+                          <div key={s.id} className="flex items-center justify-between gap-2 text-xs">
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium truncate">{s.stage_number}. {s.stage_label}</p>
+                              <p className="text-muted-foreground">${(s.amount_cents/100).toFixed(2)} MXN {s.failure_reason ? `• ${s.failure_reason}` : ""}</p>
+                            </div>
+                            <span className={`px-2 py-0.5 rounded-full ${statusColor}`}>{statusLabel}</span>
+                            {canCapture && (
+                              <Button size="sm" variant="secondary" className="h-7" onClick={() => captureStage(r.payment_id, s.trigger_event)}>Cobrar</Button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
