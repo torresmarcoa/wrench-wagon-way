@@ -20,6 +20,7 @@ export default function ProviderDashboard() {
   const nav = useNavigate();
   const [provider, setProvider] = useState<any>(null);
   const [requests, setRequests] = useState<any[]>([]);
+  const [stagesByPayment, setStagesByPayment] = useState<Record<string, any[]>>({});
   const [biz, setBiz] = useState({ business_name: "", type: "librador", base_fee: "350", per_km_fee: "0" });
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export default function ProviderDashboard() {
     load();
     const ch = supabase.channel("provider-requests")
       .on("postgres_changes", { event: "*", schema: "public", table: "service_requests" }, () => load())
+      .on("postgres_changes", { event: "*", schema: "public", table: "payment_stages" }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [user]);
@@ -40,6 +42,21 @@ export default function ProviderDashboard() {
         .not("status", "in", "(completed,cancelled)")
         .order("created_at", { ascending: false });
       setRequests(r ?? []);
+      const paymentIds = (r ?? []).map((x) => x.payment_id).filter(Boolean) as string[];
+      if (paymentIds.length) {
+        const { data: stages } = await supabase
+          .from("payment_stages")
+          .select("*")
+          .in("payment_id", paymentIds)
+          .order("stage_number");
+        const map: Record<string, any[]> = {};
+        (stages ?? []).forEach((s) => {
+          (map[s.payment_id] ??= []).push(s);
+        });
+        setStagesByPayment(map);
+      } else {
+        setStagesByPayment({});
+      }
     }
   }
 
@@ -79,23 +96,29 @@ export default function ProviderDashboard() {
     // Auto-capture matching stage if there's a payment_id and the status maps to a trigger.
     const trigger = triggerEventForStatus(status);
     if (paymentId && trigger) {
-      await captureStage(paymentId, trigger);
+      await captureStage(paymentId, trigger, { silent: true });
     }
   }
 
-  async function captureStage(paymentId: string, triggerEvent: string) {
-    const tid = toast.loading(`Cobrando etapa: ${triggerEvent}…`);
+  async function captureStage(paymentId: string, triggerEvent: string, opts?: { silent?: boolean }) {
+    const tid = opts?.silent ? null : toast.loading(`Cobrando etapa: ${triggerEvent}…`);
     try {
       const { data, error } = await supabase.functions.invoke("capture-payment-stage", {
         body: { paymentId, triggerEvent, environment: getStripeEnvironment() },
       });
       if (error || data?.error) {
-        toast.error(`No se pudo cobrar (${triggerEvent}): ${error?.message ?? data?.error}`, { id: tid });
+        if (tid) toast.error(`No se pudo cobrar (${triggerEvent}): ${error?.message ?? data?.error}`, { id: tid });
         return;
       }
-      toast.success(`Etapa cobrada (${data.status ?? "ok"})`, { id: tid });
+      if (data?.skipped) {
+        if (tid) toast.dismiss(tid);
+        return; // No stage configured for this trigger (e.g. persona_fisica)
+      }
+      if (tid) toast.success(`Etapa cobrada (${data.status ?? "ok"})`, { id: tid });
+      else toast.success(`Etapa cobrada autom. (${triggerEvent})`);
+      load();
     } catch (e: any) {
-      toast.error(e.message ?? "Error en cobro", { id: tid });
+      if (tid) toast.error(e.message ?? "Error en cobro", { id: tid });
     }
   }
 
@@ -187,11 +210,33 @@ export default function ProviderDashboard() {
                     {r.status === "in_progress" && <Button size="sm" onClick={() => updateStatus(r.id, "completed", r.payment_id)}>Completar (cobra etapa)</Button>}
                     <Button size="sm" variant="ghost" onClick={() => nav(`/request/${r.id}`)}>Detalle</Button>
                   </div>
-                  {r.payment_id && (
-                    <div className="grid grid-cols-3 gap-2 pt-1 border-t">
-                      <Button size="sm" variant="secondary" onClick={() => captureStage(r.payment_id, "provider_arrived")}>Cobrar llegada</Button>
-                      <Button size="sm" variant="secondary" onClick={() => captureStage(r.payment_id, "service_in_progress")}>Cobrar inicio</Button>
-                      <Button size="sm" variant="secondary" onClick={() => captureStage(r.payment_id, "service_completed")}>Cobrar fin</Button>
+                  {r.payment_id && stagesByPayment[r.payment_id]?.length > 0 && (
+                    <div className="pt-2 border-t space-y-2">
+                      <p className="text-xs font-semibold text-muted-foreground">Etapas de cobro</p>
+                      {stagesByPayment[r.payment_id].map((s) => {
+                        const statusColor =
+                          s.status === "succeeded" ? "bg-success/15 text-success" :
+                          s.status === "failed" ? "bg-destructive/15 text-destructive" :
+                          s.status === "processing" ? "bg-warning/15 text-warning" :
+                          "bg-muted text-muted-foreground";
+                        const statusLabel =
+                          s.status === "succeeded" ? "Cobrado" :
+                          s.status === "failed" ? "Falló" :
+                          s.status === "processing" ? "Procesando" : "Pendiente";
+                        const canCapture = s.status === "pending" && s.trigger_event && s.trigger_event !== "service_confirmed";
+                        return (
+                          <div key={s.id} className="flex items-center justify-between gap-2 text-xs">
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium truncate">{s.stage_number}. {s.stage_label}</p>
+                              <p className="text-muted-foreground">${(s.amount_cents/100).toFixed(2)} MXN {s.failure_reason ? `• ${s.failure_reason}` : ""}</p>
+                            </div>
+                            <span className={`px-2 py-0.5 rounded-full ${statusColor}`}>{statusLabel}</span>
+                            {canCapture && (
+                              <Button size="sm" variant="secondary" className="h-7" onClick={() => captureStage(r.payment_id, s.trigger_event)}>Cobrar</Button>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

@@ -53,7 +53,13 @@ Deno.serve(async (req) => {
       .order("stage_number")
       .limit(1)
       .maybeSingle();
-    if (!stage) return jsonError("No pending stage for that trigger", 404);
+    if (!stage) {
+      // Not an error: this client_type may simply not have a stage for this trigger
+      // (e.g. persona_fisica only has service_confirmed + service_completed).
+      return new Response(JSON.stringify({ ok: true, skipped: true, reason: "no_matching_stage" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     await supabase.from("payment_stages").update({ status: "processing" }).eq("id", stage.id);
 
