@@ -243,6 +243,19 @@ export default function RequestLibradorWizard({ emergency = false }: { emergency
           </div>
         </DialogContent>
       </Dialog>
+
+      {emergency && (
+        <ConfirmDialog
+          open={confirmCancel}
+          onOpenChange={setConfirmCancel}
+          title="¿Cancelar la emergencia?"
+          description="Se descartará la información ingresada en este flujo. Podrás iniciar otra emergencia o usar el botón SOS."
+          confirmText="Sí, cancelar"
+          cancelText="Continuar"
+          variant="destructive"
+          onConfirm={cancelEmergency}
+        />
+      )}
     </>
   );
 }
