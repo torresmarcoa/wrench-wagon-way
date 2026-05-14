@@ -109,8 +109,8 @@ export default function RequestGruaWizard() {
       const { data, error } = await supabase.from("service_requests").insert({
         client_id: user.id,
         service_type: "grua",
-        origin_lat: 0,
-        origin_lng: 0,
+        origin_lat: originCoords?.lat ?? 0,
+        origin_lng: originCoords?.lng ?? 0,
         origin_address: origin,
         destination_address: destination,
         estimated_distance_km: distanceKm,
