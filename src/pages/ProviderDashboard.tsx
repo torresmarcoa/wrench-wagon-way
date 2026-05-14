@@ -100,19 +100,25 @@ export default function ProviderDashboard() {
     }
   }
 
-  async function captureStage(paymentId: string, triggerEvent: string) {
-    const tid = toast.loading(`Cobrando etapa: ${triggerEvent}…`);
+  async function captureStage(paymentId: string, triggerEvent: string, opts?: { silent?: boolean }) {
+    const tid = opts?.silent ? null : toast.loading(`Cobrando etapa: ${triggerEvent}…`);
     try {
       const { data, error } = await supabase.functions.invoke("capture-payment-stage", {
         body: { paymentId, triggerEvent, environment: getStripeEnvironment() },
       });
       if (error || data?.error) {
-        toast.error(`No se pudo cobrar (${triggerEvent}): ${error?.message ?? data?.error}`, { id: tid });
+        if (tid) toast.error(`No se pudo cobrar (${triggerEvent}): ${error?.message ?? data?.error}`, { id: tid });
         return;
       }
-      toast.success(`Etapa cobrada (${data.status ?? "ok"})`, { id: tid });
+      if (data?.skipped) {
+        if (tid) toast.dismiss(tid);
+        return; // No stage configured for this trigger (e.g. persona_fisica)
+      }
+      if (tid) toast.success(`Etapa cobrada (${data.status ?? "ok"})`, { id: tid });
+      else toast.success(`Etapa cobrada autom. (${triggerEvent})`);
+      load();
     } catch (e: any) {
-      toast.error(e.message ?? "Error en cobro", { id: tid });
+      if (tid) toast.error(e.message ?? "Error en cobro", { id: tid });
     }
   }
 
