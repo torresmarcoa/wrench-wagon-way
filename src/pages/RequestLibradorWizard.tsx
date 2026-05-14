@@ -43,11 +43,9 @@ export default function RequestLibradorWizard({ emergency = false }: { emergency
   });
   const [submitting, setSubmitting] = useState(false);
   const [checkoutRequestId, setCheckoutRequestId] = useState<string | null>(null);
-  const [confirmCancel, setConfirmCancel] = useState(false);
 
   function cancelEmergency() {
     try { sessionStorage.removeItem(DRAFT_KEY); } catch {}
-    setConfirmCancel(false);
     nav("/emergencia", { replace: true });
   }
 
