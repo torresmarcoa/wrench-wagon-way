@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
-import { SERVICES, ServiceType, quote } from "@/lib/services";
+import { SERVICES, ServiceType, quote, serviceKeyFor } from "@/lib/services";
 import { toast } from "sonner";
 import { Loader2, MapPin, AlertTriangle, Crosshair, Star } from "lucide-react";
 import { markSosSent, getSosRemainingMs } from "@/lib/sos-cooldown";
@@ -18,6 +18,9 @@ import { MapSearch } from "@/components/MapSearch";
 import { reverseGeocode, MAPBOX_TOKEN } from "@/lib/mapbox";
 import { saveRecentLocation, toggleFavoriteLocation, isFavoriteLocation } from "@/lib/recent-locations";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { ServicePaymentCheckout } from "@/components/ServicePaymentCheckout";
+import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
+
 
 export default function NewRequest() {
   const { user } = useAuth();
@@ -35,6 +38,7 @@ export default function NewRequest() {
   const [certificates, setCertificates] = useState<any[]>([]);
   const [certificateId, setCertificateId] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
+  const [checkout, setCheckout] = useState<{ requestId: string; serviceKey: string; amountCents: number } | null>(null);
   const [cooldownMs, setCooldownMs] = useState(() => getSosRemainingMs());
   const [locating, setLocating] = useState(true);
   const [addressFromGPS, setAddressFromGPS] = useState(false);
@@ -145,7 +149,14 @@ export default function NewRequest() {
       if (error) throw error;
       if (isSOS) markSosSent();
       toast.success(isSOS ? "🚨 SOS enviado. Buscando librador..." : "Emergencia enviada. Buscando proveedor...");
-      nav(`/request/${data.id}`);
+
+      // If chargeable service paid by card and not covered, open the embedded checkout for stage 1.
+      const sk = serviceKeyFor(snap.serviceType);
+      if (sk && snap.paymentMethod === "card" && !snap.isCovered) {
+        setCheckout({ requestId: data.id, serviceKey: sk, amountCents: Math.round(snap.price * 100) });
+      } else {
+        nav(`/request/${data.id}`);
+      }
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -402,6 +413,34 @@ export default function NewRequest() {
           </DialogContent>
         </Dialog>
       </main>
+
+      <Dialog
+        open={!!checkout}
+        onOpenChange={(o) => {
+          if (!o && checkout) {
+            const id = checkout.requestId;
+            setCheckout(null);
+            nav(`/request/${id}`);
+          }
+        }}
+      >
+        <DialogContent className="max-w-lg p-0 overflow-hidden">
+          <DialogHeader className="px-4 pt-4">
+            <DialogTitle>Confirma el pago de tu servicio</DialogTitle>
+          </DialogHeader>
+          <PaymentTestModeBanner />
+          <div className="max-h-[80vh] overflow-y-auto">
+            {checkout && (
+              <ServicePaymentCheckout
+                serviceKey={checkout.serviceKey}
+                requestId={checkout.requestId}
+                overrideAmountCents={checkout.amountCents}
+                returnUrl={`${window.location.origin}/checkout/return?request_id=${checkout.requestId}&session_id={CHECKOUT_SESSION_ID}`}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

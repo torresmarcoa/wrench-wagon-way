@@ -181,3 +181,23 @@ export function quote(serviceType: ServiceType, distanceKm: number) {
   const s = getService(serviceType);
   return Math.round(s.baseFee + s.perKm * distanceKm);
 }
+
+/** Maps a UI service type to a pricing_config.service_key. Returns null if not chargeable via Stripe. */
+export function serviceKeyFor(type: ServiceType): string | null {
+  switch (type) {
+    case "librador":   return "librador_crucero";
+    case "grua":       return "grua_basica";
+    case "ambulancia": return "ambulancia_basica";
+    default:           return null;
+  }
+}
+
+/** Maps a service_requests.status transition to the matching payment_stages.trigger_event. */
+export function triggerEventForStatus(status: string): string | null {
+  switch (status) {
+    case "arrived":     return "provider_arrived";
+    case "in_progress": return "service_in_progress";
+    case "completed":   return "service_completed";
+    default:            return null;
+  }
+}

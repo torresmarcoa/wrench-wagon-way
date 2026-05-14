@@ -9,7 +9,8 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
-import { SERVICES, REQUEST_STATUS_LABEL } from "@/lib/services";
+import { SERVICES, REQUEST_STATUS_LABEL, triggerEventForStatus } from "@/lib/services";
+import { getStripeEnvironment } from "@/lib/stripe";
 import { toast } from "sonner";
 import { MapPin, Clock, Image as ImageIcon } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -69,10 +70,33 @@ export default function ProviderDashboard() {
     toast.success("Solicitud aceptada");
   }
 
-  async function updateStatus(reqId: string, status: string) {
+  async function updateStatus(reqId: string, status: string, paymentId: string | null) {
     const patch: any = { status };
     if (status === "completed") patch.completed_at = new Date().toISOString();
-    await supabase.from("service_requests").update(patch).eq("id", reqId);
+    const { error } = await supabase.from("service_requests").update(patch).eq("id", reqId);
+    if (error) return toast.error(error.message);
+
+    // Auto-capture matching stage if there's a payment_id and the status maps to a trigger.
+    const trigger = triggerEventForStatus(status);
+    if (paymentId && trigger) {
+      await captureStage(paymentId, trigger);
+    }
+  }
+
+  async function captureStage(paymentId: string, triggerEvent: string) {
+    const tid = toast.loading(`Cobrando etapa: ${triggerEvent}…`);
+    try {
+      const { data, error } = await supabase.functions.invoke("capture-payment-stage", {
+        body: { paymentId, triggerEvent, environment: getStripeEnvironment() },
+      });
+      if (error || data?.error) {
+        toast.error(`No se pudo cobrar (${triggerEvent}): ${error?.message ?? data?.error}`, { id: tid });
+        return;
+      }
+      toast.success(`Etapa cobrada (${data.status ?? "ok"})`, { id: tid });
+    } catch (e: any) {
+      toast.error(e.message ?? "Error en cobro", { id: tid });
+    }
   }
 
   if (!provider) {
@@ -155,12 +179,21 @@ export default function ProviderDashboard() {
                 <Button className="w-full" onClick={() => accept(r.id)}>Aceptar</Button>
               )}
               {isMine && (
-                <div className="grid grid-cols-2 gap-2">
-                  {r.status === "accepted" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "enroute")}>En camino</Button>}
-                  {r.status === "enroute" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "arrived")}>Llegué</Button>}
-                  {r.status === "arrived" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "in_progress")}>Iniciar</Button>}
-                  {r.status === "in_progress" && <Button size="sm" onClick={() => updateStatus(r.id, "completed")}>Completar</Button>}
-                  <Button size="sm" variant="ghost" onClick={() => nav(`/request/${r.id}`)}>Detalle</Button>
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    {r.status === "accepted" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "enroute", r.payment_id)}>En camino</Button>}
+                    {r.status === "enroute" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "arrived", r.payment_id)}>Llegué (cobra etapa)</Button>}
+                    {r.status === "arrived" && <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "in_progress", r.payment_id)}>Iniciar (cobra etapa)</Button>}
+                    {r.status === "in_progress" && <Button size="sm" onClick={() => updateStatus(r.id, "completed", r.payment_id)}>Completar (cobra etapa)</Button>}
+                    <Button size="sm" variant="ghost" onClick={() => nav(`/request/${r.id}`)}>Detalle</Button>
+                  </div>
+                  {r.payment_id && (
+                    <div className="grid grid-cols-3 gap-2 pt-1 border-t">
+                      <Button size="sm" variant="secondary" onClick={() => captureStage(r.payment_id, "provider_arrived")}>Cobrar llegada</Button>
+                      <Button size="sm" variant="secondary" onClick={() => captureStage(r.payment_id, "service_in_progress")}>Cobrar inicio</Button>
+                      <Button size="sm" variant="secondary" onClick={() => captureStage(r.payment_id, "service_completed")}>Cobrar fin</Button>
+                    </div>
+                  )}
                 </div>
               )}
             </Card>
