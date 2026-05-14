@@ -31,17 +31,63 @@ export default function RequestGruaWizard() {
   const { user } = useAuth();
   const nav = useNavigate();
   const [origin, setOrigin] = useState("");
+  const [originCoords, setOriginCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
   const [destination, setDestination] = useState("");
   const [truck, setTruck] = useState<TruckKind>("plataforma");
   const [vehicle, setVehicle] = useState<VehicleKind>("auto");
   const [service, setService] = useState<ServiceKind>("accidente_leve");
-  const [schedule, setSchedule] = useState<Schedule>("diurno");
+  // Auto-detección de horario (22:00–06:00 = nocturno) con override manual
+  const [schedule, setSchedule] = useState<Schedule>(() => {
+    const h = new Date().getHours();
+    return h >= 22 || h < 6 ? "nocturno" : "diurno";
+  });
+  const [scheduleAuto, setScheduleAuto] = useState(true);
   const [model, setModel] = useState("");
   const [distanceKm, setDistanceKm] = useState(12);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [checkoutId, setCheckoutId] = useState<string | null>(null);
   const [showBreakdown, setShowBreakdown] = useState(true);
+
+  // Auto-localización al montar
+  useEffect(() => {
+    detectLocation(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Re-evaluar horario cada minuto si está en modo automático
+  useEffect(() => {
+    if (!scheduleAuto) return;
+    const id = setInterval(() => {
+      const h = new Date().getHours();
+      setSchedule(h >= 22 || h < 6 ? "nocturno" : "diurno");
+    }, 60_000);
+    return () => clearInterval(id);
+  }, [scheduleAuto]);
+
+  function detectLocation(silent = false) {
+    if (!("geolocation" in navigator)) {
+      if (!silent) toast.error("Geolocalización no disponible");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        setOriginCoords({ lat, lng });
+        const addr = await reverseGeocode(lat, lng);
+        setOrigin(addr ?? `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+        setLocating(false);
+        if (!silent) toast.success("Ubicación detectada");
+      },
+      () => {
+        setLocating(false);
+        if (!silent) toast.error("No se pudo obtener tu ubicación");
+      },
+      { enableHighAccuracy: true, timeout: 10_000 }
+    );
+  }
 
   const breakdown = useMemo(() => {
     const base = 900;
