@@ -47,6 +47,7 @@ const AdminHome = lazy(() => import("./pages/admin/AdminHome"));
 const AdminDispatch = lazy(() => import("./pages/admin/AdminDispatch"));
 const AdminServices = lazy(() => import("./pages/admin/AdminServices"));
 const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminCustomers = lazy(() => import("./pages/admin/AdminCustomers"));
 const AdminProviders = lazy(() => import("./pages/admin/AdminProviders"));
 const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics"));
 const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
@@ -92,6 +93,8 @@ const App = () => (
                   <Route path="dispatch" element={<AdminDispatch />} />
                   <Route path="servicios" element={<AdminServices />} />
                   <Route path="usuarios" element={<AdminUsers />} />
+                  <Route path="clientes" element={<AdminCustomers />} />
+                  <Route path="clientes/:id" element={<AdminCustomers />} />
                   <Route path="proveedores" element={<AdminProviders />} />
                   <Route path="pagos" element={<AdminPayments />} />
                   <Route path="webhooks" element={<AdminWebhooks />} />
