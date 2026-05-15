@@ -126,9 +126,12 @@ export async function reassignProvider(requestId: string, providerId: string) {
 }
 
 export async function updateRequestStatus(requestId: string, status: string) {
-  const patch: Record<string, any> = { status };
+  const patch: { status: string; completed_at?: string } = { status };
   if (status === "completed") patch.completed_at = new Date().toISOString();
-  const { error } = await supabase.from("service_requests").update(patch).eq("id", requestId);
+  const { error } = await supabase
+    .from("service_requests")
+    .update(patch as never)
+    .eq("id", requestId);
   if (error) {
     toast.error("No se pudo cambiar estado: " + error.message);
     return false;
