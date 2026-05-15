@@ -3,12 +3,13 @@ import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopbar } from "./AdminTopbar";
 import { AdminProtected } from "./AdminProtected";
+import "./admin.css";
 
 export default function AdminLayout() {
   return (
     <AdminProtected>
       <SidebarProvider defaultOpen>
-        <div className="flex min-h-svh w-full bg-[hsl(220_33%_97%)] text-foreground">
+        <div className="admin-shell flex min-h-svh w-full bg-[hsl(var(--admin-bg))] text-[hsl(var(--admin-fg))]">
           <AdminSidebar />
           <SidebarInset className="flex min-w-0 flex-1 flex-col bg-transparent">
             <AdminTopbar />
