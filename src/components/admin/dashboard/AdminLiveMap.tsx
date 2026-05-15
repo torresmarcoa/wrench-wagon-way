@@ -2,25 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { supabase } from "@/integrations/supabase/client";
+import { MAPBOX_TOKEN, MAP_STYLE_LIGHT } from "@/lib/mapbox";
 import { Layers, Loader2 } from "lucide-react";
 
 interface ProviderPoint { id: string; lat: number; lng: number; online: boolean; name: string; type: string; }
 interface ServicePoint { id: string; lat: number; lng: number; status: string; type: string; }
-
-async function getMapboxToken(): Promise<string | null> {
-  // Try public env first, otherwise fall back to existing helper if present.
-  const t = (import.meta as any).env?.VITE_MAPBOX_TOKEN;
-  if (t) return t;
-  try {
-    const mod = await import("@/lib/mapbox");
-    // @ts-expect-error - optional helper
-    if (typeof mod.getMapboxToken === "function") return await mod.getMapboxToken();
-    // @ts-expect-error
-    return mod.MAPBOX_TOKEN ?? null;
-  } catch {
-    return null;
-  }
-}
 
 export function AdminLiveMap() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -31,23 +17,19 @@ export function AdminLiveMap() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const token = await getMapboxToken();
-      if (!token) { setError("Mapbox no configurado"); return; }
-      if (cancelled || !containerRef.current) return;
-      mapboxgl.accessToken = token;
-      const map = new mapboxgl.Map({
-        container: containerRef.current,
-        style: "mapbox://styles/mapbox/light-v11",
-        center: [-99.1332, 19.4326], // CDMX default
-        zoom: 10,
-        attributionControl: false,
-      });
-      map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
-      map.on("load", () => { mapRef.current = map; setReady(true); });
-    })();
-    return () => { cancelled = true; mapRef.current?.remove(); mapRef.current = null; };
+    if (!containerRef.current) return;
+    if (!MAPBOX_TOKEN) { setError("Mapbox no configurado"); return; }
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const map = new mapboxgl.Map({
+      container: containerRef.current,
+      style: MAP_STYLE_LIGHT,
+      center: [-99.1332, 19.4326],
+      zoom: 10,
+      attributionControl: false,
+    });
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
+    map.on("load", () => { mapRef.current = map; setReady(true); });
+    return () => { map.remove(); mapRef.current = null; };
   }, []);
 
   useEffect(() => {
