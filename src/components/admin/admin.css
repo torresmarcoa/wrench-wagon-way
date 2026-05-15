@@ -1,0 +1,76 @@
+/* Admin-scoped tokens — do NOT modify globals. */
+.admin-shell {
+  --admin-bg: 220 33% 97%;
+  --admin-surface: 0 0% 100%;
+  --admin-surface-elevated: 220 30% 99%;
+  --admin-border: 220 18% 90%;
+  --admin-border-strong: 220 18% 84%;
+  --admin-fg: 222 25% 12%;
+  --admin-muted: 220 12% 45%;
+  --admin-subtle: 220 16% 95%;
+
+  /* LIBRA navy palette */
+  --admin-navy: 218 70% 18%;
+  --admin-navy-2: 218 60% 28%;
+  --admin-accent: 215 90% 55%;
+  --admin-accent-soft: 215 100% 96%;
+
+  --admin-success: 152 60% 38%;
+  --admin-success-soft: 152 60% 94%;
+  --admin-warning: 36 95% 50%;
+  --admin-warning-soft: 36 95% 95%;
+  --admin-danger: 0 75% 52%;
+  --admin-danger-soft: 0 75% 96%;
+
+  --admin-shadow-sm: 0 1px 2px 0 hsl(220 30% 20% / 0.04);
+  --admin-shadow: 0 4px 16px -4px hsl(220 35% 25% / 0.08), 0 2px 4px -2px hsl(220 35% 25% / 0.04);
+  --admin-shadow-lg: 0 12px 32px -8px hsl(220 40% 25% / 0.12), 0 4px 8px -2px hsl(220 35% 25% / 0.06);
+
+  --admin-radius: 12px;
+  --admin-radius-sm: 8px;
+}
+
+.admin-shell .admin-card {
+  background: hsl(var(--admin-surface));
+  border: 1px solid hsl(var(--admin-border));
+  border-radius: var(--admin-radius);
+  box-shadow: var(--admin-shadow-sm);
+  transition: box-shadow .15s ease, transform .15s ease;
+}
+.admin-shell .admin-card:hover { box-shadow: var(--admin-shadow); }
+
+.admin-shell .admin-kpi-value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.admin-shell .admin-pulse-dot {
+  position: relative;
+  display: inline-flex;
+  height: 8px;
+  width: 8px;
+  border-radius: 9999px;
+  background: hsl(var(--admin-success));
+}
+.admin-shell .admin-pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  background: hsl(var(--admin-success) / 0.35);
+  animation: admin-pulse 1.6s ease-out infinite;
+}
+@keyframes admin-pulse {
+  0% { transform: scale(0.6); opacity: .9; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+.admin-shell .admin-scroll-x {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.admin-shell .admin-scroll-x::-webkit-scrollbar { height: 6px; }
+.admin-shell .admin-scroll-x::-webkit-scrollbar-thumb {
+  background: hsl(var(--admin-border-strong));
+  border-radius: 999px;
+}
