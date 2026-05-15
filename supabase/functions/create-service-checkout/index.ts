@@ -18,11 +18,16 @@ interface RequestBody {
 
 async function resolveOrCreateCustomer(stripe: ReturnType<typeof createStripeClient>, options: { email?: string; userId: string }): Promise<string> {
   if (!/^[a-zA-Z0-9_-]+$/.test(options.userId)) throw new Error("Invalid userId");
-  const found = await stripe.customers.search({ query: `metadata['userId']:'${options.userId}'`, limit: 1 });
-  if (found.data.length) return found.data[0].id;
+  // Try search (requires search index, may not be available on new accounts)
+  try {
+    const found = await stripe.customers.search({ query: `metadata['userId']:'${options.userId}'`, limit: 1 });
+    if (found?.data?.length) return found.data[0].id;
+  } catch (e) {
+    console.warn("customers.search unavailable, falling back to list", (e as Error).message);
+  }
   if (options.email) {
     const existing = await stripe.customers.list({ email: options.email, limit: 1 });
-    if (existing.data.length) {
+    if (existing?.data?.length) {
       const c = existing.data[0];
       if (c.metadata?.userId !== options.userId) {
         await stripe.customers.update(c.id, { metadata: { ...c.metadata, userId: options.userId } });
