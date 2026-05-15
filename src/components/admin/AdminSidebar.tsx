@@ -12,6 +12,7 @@ import {
   BadgeCheck,
   Settings,
   ShieldCheck,
+  UserRound,
 } from "lucide-react";
 import {
   Sidebar,
@@ -34,6 +35,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   dispatch: Radio,
   services: Wrench,
   users: Users,
+  customers: UserRound,
   providers: Truck,
   payments: CreditCard,
   webhooks: Webhook,
