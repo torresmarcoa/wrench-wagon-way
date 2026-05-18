@@ -122,12 +122,13 @@ export function ServiceDetailDrawer({ row, open, onOpenChange, onChanged }: Prop
     if (error) toast.error("No se pudo guardar"); else { toast.success("Nota guardada"); setNoteText(""); onChanged?.(); }
   }
 
-  const timeline: { at?: string | null; label: string; tone: "muted" | "info" | "success" | "danger" }[] = [
+  type TimelineEvent = { at?: string | null; label: string; tone: "muted" | "info" | "success" | "danger" };
+  const timeline: TimelineEvent[] = ([
     { at: row.created_at, label: "Solicitud creada", tone: "info" },
     { at: row.accepted_at, label: "Proveedor asignado", tone: "info" },
     { at: row.completed_at, label: "Servicio completado", tone: "success" },
     { at: row.cancelled_at, label: "Servicio cancelado", tone: "danger" },
-  ].filter((e) => e.at);
+  ] as TimelineEvent[]).filter((e) => e.at);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
