@@ -83,13 +83,18 @@ export function AdminSidebar() {
         ))}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-[hsl(var(--admin-border))] bg-[hsl(var(--admin-surface))]">
+      <SidebarFooter className="border-t border-[hsl(var(--admin-sidebar-border))] bg-[hsl(var(--admin-sidebar))] p-3">
         {!collapsed && (
-          <div className="flex items-center justify-between px-2 py-1.5">
-            <span className="text-[10px] uppercase tracking-wider text-[hsl(var(--admin-muted))]">v1 · ops</span>
-            <span className="inline-flex items-center gap-1 text-[10px] text-[hsl(var(--admin-muted))]">
-              <span className="admin-pulse-dot" /> live
-            </span>
+          <div className="rounded-lg border border-[hsl(var(--admin-sidebar-border))] bg-[hsl(var(--admin-sidebar-active))] px-3 py-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] uppercase tracking-wider text-[hsl(var(--admin-sidebar-muted))]">Network</span>
+              <span className="inline-flex items-center gap-1 text-[10px] text-[hsl(var(--admin-sidebar-muted))]">
+                <span className="admin-pulse-dot" /> live
+              </span>
+            </div>
+            <div className="mt-2 h-1 rounded-full bg-[hsl(var(--admin-sidebar-border))]">
+              <div className="h-full w-4/5 rounded-full bg-[hsl(var(--admin-accent))]" />
+            </div>
           </div>
         )}
       </SidebarFooter>
