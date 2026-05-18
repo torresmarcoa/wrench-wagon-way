@@ -1,49 +1,94 @@
-/* Admin-scoped tokens — do NOT modify globals. */
+/* Admin-scoped tokens — do NOT modify globals. All vars scoped under .admin-shell. */
 .admin-shell {
-  --admin-bg: 220 33% 97%;
+  --admin-bg: 220 25% 98%;
   --admin-surface: 0 0% 100%;
-  --admin-surface-elevated: 220 30% 99%;
-  --admin-border: 220 18% 90%;
-  --admin-border-strong: 220 18% 84%;
-  --admin-fg: 222 25% 12%;
-  --admin-muted: 220 12% 45%;
-  --admin-subtle: 220 16% 95%;
+  --admin-surface-elevated: 220 30% 99.5%;
+  --admin-border: 220 16% 91%;
+  --admin-border-strong: 220 16% 84%;
+  --admin-fg: 222 30% 11%;
+  --admin-fg-soft: 222 18% 28%;
+  --admin-muted: 220 10% 46%;
+  --admin-muted-strong: 220 12% 36%;
+  --admin-subtle: 220 18% 96%;
+  --admin-subtle-2: 220 22% 93.5%;
 
-  /* LIBRA navy palette */
+  /* LIBRA navy + corporate blue */
   --admin-navy: 218 70% 18%;
   --admin-navy-2: 218 60% 28%;
-  --admin-accent: 215 90% 55%;
-  --admin-accent-soft: 215 100% 96%;
+  --admin-accent: 217 91% 53%;
+  --admin-accent-2: 217 91% 45%;
+  --admin-accent-soft: 217 100% 96.5%;
+  --admin-accent-ring: 217 91% 60%;
 
-  --admin-success: 152 60% 38%;
-  --admin-success-soft: 152 60% 94%;
-  --admin-warning: 36 95% 50%;
+  --admin-success: 152 60% 36%;
+  --admin-success-soft: 152 55% 94%;
+  --admin-warning: 32 92% 48%;
   --admin-warning-soft: 36 95% 95%;
-  --admin-danger: 0 75% 52%;
-  --admin-danger-soft: 0 75% 96%;
+  --admin-danger: 0 75% 50%;
+  --admin-danger-soft: 0 75% 96.5%;
+  --admin-violet: 258 70% 56%;
+  --admin-violet-soft: 258 90% 96%;
+  --admin-teal: 184 70% 38%;
+  --admin-teal-soft: 184 70% 94%;
 
-  --admin-shadow-sm: 0 1px 2px 0 hsl(220 30% 20% / 0.04);
-  --admin-shadow: 0 4px 16px -4px hsl(220 35% 25% / 0.08), 0 2px 4px -2px hsl(220 35% 25% / 0.04);
-  --admin-shadow-lg: 0 12px 32px -8px hsl(220 40% 25% / 0.12), 0 4px 8px -2px hsl(220 35% 25% / 0.06);
+  --admin-shadow-xs: 0 1px 1px 0 hsl(220 30% 20% / 0.04);
+  --admin-shadow-sm: 0 1px 2px 0 hsl(220 30% 20% / 0.05), 0 0 0 1px hsl(220 18% 91% / 0.6);
+  --admin-shadow: 0 4px 14px -4px hsl(220 35% 25% / 0.08), 0 1px 2px -1px hsl(220 35% 25% / 0.05);
+  --admin-shadow-lg: 0 16px 36px -10px hsl(220 40% 25% / 0.14), 0 4px 8px -2px hsl(220 35% 25% / 0.06);
 
-  --admin-radius: 12px;
+  --admin-radius: 10px;
   --admin-radius-sm: 8px;
+  --admin-radius-xs: 6px;
+
+  font-feature-settings: "cv11", "ss01", "ss03";
 }
 
+/* ---------- Cards ---------- */
 .admin-shell .admin-card {
   background: hsl(var(--admin-surface));
   border: 1px solid hsl(var(--admin-border));
   border-radius: var(--admin-radius);
-  box-shadow: var(--admin-shadow-sm);
-  transition: box-shadow .15s ease, transform .15s ease;
+  box-shadow: var(--admin-shadow-xs);
+  transition: box-shadow .15s ease;
 }
-.admin-shell .admin-card:hover { box-shadow: var(--admin-shadow); }
+.admin-shell .admin-card:hover { box-shadow: var(--admin-shadow-sm); }
 
+.admin-shell .admin-card-flat {
+  background: hsl(var(--admin-surface));
+  border: 1px solid hsl(var(--admin-border));
+  border-radius: var(--admin-radius);
+}
+
+/* ---------- KPI ---------- */
 .admin-shell .admin-kpi-value {
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+.admin-shell .admin-kpi-compact {
+  background: hsl(var(--admin-surface));
+  border: 1px solid hsl(var(--admin-border));
+  border-radius: var(--admin-radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  transition: border-color .12s ease, box-shadow .12s ease;
+}
+.admin-shell .admin-kpi-compact:hover {
+  border-color: hsl(var(--admin-border-strong));
+  box-shadow: var(--admin-shadow-xs);
+}
+.admin-shell .admin-kpi-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: hsl(var(--admin-muted));
 }
 
+/* ---------- Pulse dot ---------- */
 .admin-shell .admin-pulse-dot {
   position: relative;
   display: inline-flex;
@@ -65,12 +110,120 @@
   100% { transform: scale(1.6); opacity: 0; }
 }
 
-.admin-shell .admin-scroll-x {
-  overflow-x: auto;
+/* ---------- Status dots ---------- */
+.admin-shell .admin-status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+/* ---------- Chips ---------- */
+.admin-shell .admin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  background: hsl(var(--admin-subtle));
+  color: hsl(var(--admin-fg-soft));
+  border: 1px solid hsl(var(--admin-border));
+  white-space: nowrap;
+  transition: background .12s ease;
+}
+.admin-shell .admin-chip:hover { background: hsl(var(--admin-subtle-2)); }
+.admin-shell .admin-chip[data-active="true"] {
+  background: hsl(var(--admin-accent-soft));
+  color: hsl(var(--admin-accent-2));
+  border-color: hsl(var(--admin-accent) / 0.3);
+}
+
+/* ---------- Tables ---------- */
+.admin-shell .admin-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+.admin-shell .admin-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: hsl(var(--admin-subtle));
+  color: hsl(var(--admin-muted-strong));
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  padding: 9px 12px;
+  border-bottom: 1px solid hsl(var(--admin-border));
+  white-space: nowrap;
+  user-select: none;
+}
+.admin-shell .admin-table tbody td {
+  padding: 11px 12px;
+  border-bottom: 1px solid hsl(var(--admin-border));
+  color: hsl(var(--admin-fg-soft));
+  vertical-align: middle;
+}
+.admin-shell .admin-table tbody tr {
+  background: hsl(var(--admin-surface));
+  transition: background .1s ease;
+}
+.admin-shell .admin-table tbody tr:hover { background: hsl(var(--admin-subtle) / 0.7); cursor: pointer; }
+.admin-shell .admin-table tbody tr[data-selected="true"] {
+  background: hsl(var(--admin-accent-soft));
+}
+.admin-shell .admin-table tbody tr:last-child td { border-bottom: 0; }
+
+.admin-shell .admin-table-wrap {
+  background: hsl(var(--admin-surface));
+  border: 1px solid hsl(var(--admin-border));
+  border-radius: var(--admin-radius);
+  overflow: hidden;
+}
+
+/* ---------- Scroll ---------- */
+.admin-shell .admin-scroll-x,
+.admin-shell .admin-scroll-y {
   scrollbar-width: thin;
 }
-.admin-shell .admin-scroll-x::-webkit-scrollbar { height: 6px; }
-.admin-shell .admin-scroll-x::-webkit-scrollbar-thumb {
+.admin-shell .admin-scroll-x { overflow-x: auto; }
+.admin-shell .admin-scroll-y { overflow-y: auto; }
+.admin-shell .admin-scroll-x::-webkit-scrollbar,
+.admin-shell .admin-scroll-y::-webkit-scrollbar { height: 8px; width: 8px; }
+.admin-shell .admin-scroll-x::-webkit-scrollbar-thumb,
+.admin-shell .admin-scroll-y::-webkit-scrollbar-thumb {
   background: hsl(var(--admin-border-strong));
   border-radius: 999px;
+}
+
+/* ---------- Drawer ---------- */
+.admin-shell .admin-drawer {
+  background: hsl(var(--admin-surface));
+  border-left: 1px solid hsl(var(--admin-border));
+  box-shadow: var(--admin-shadow-lg);
+}
+
+/* ---------- Section headers ---------- */
+.admin-shell .admin-eyebrow {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: hsl(var(--admin-muted));
+}
+
+/* ---------- Mapbox popups ---------- */
+.admin-shell .mapboxgl-popup-content {
+  font-family: inherit;
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  box-shadow: var(--admin-shadow);
 }
