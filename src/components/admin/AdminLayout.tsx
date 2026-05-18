@@ -13,7 +13,7 @@ export default function AdminLayout() {
           <AdminSidebar />
           <SidebarInset className="flex min-w-0 flex-1 flex-col bg-transparent">
             <AdminTopbar />
-            <main className="flex-1 px-3 py-4 md:px-6 md:py-6">
+            <main className="flex-1 px-3 py-5 md:px-6 md:py-6 xl:px-8">
               <Outlet />
             </main>
           </SidebarInset>
