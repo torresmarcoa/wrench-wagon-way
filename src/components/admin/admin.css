@@ -63,10 +63,10 @@
   background: hsl(var(--admin-surface));
   border: 1px solid hsl(var(--admin-border));
   border-radius: var(--admin-radius);
-  box-shadow: var(--admin-shadow-xs);
-  transition: box-shadow .15s ease;
+  box-shadow: var(--admin-shadow-sm);
+  transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
 }
-.admin-shell .admin-card:hover { box-shadow: var(--admin-shadow-sm); }
+.admin-shell .admin-card:hover { border-color: hsl(var(--admin-border-strong)); box-shadow: var(--admin-shadow); }
 
 .admin-shell .admin-card-flat {
   background: hsl(var(--admin-surface));
@@ -81,19 +81,21 @@
   font-weight: 600;
 }
 .admin-shell .admin-kpi-compact {
-  background: hsl(var(--admin-surface));
+  background: linear-gradient(180deg, hsl(var(--admin-surface)), hsl(var(--admin-surface-elevated)));
   border: 1px solid hsl(var(--admin-border));
   border-radius: var(--admin-radius-sm);
-  padding: 12px 14px;
+  padding: 15px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
   min-width: 0;
-  transition: border-color .12s ease, box-shadow .12s ease;
+  box-shadow: var(--admin-shadow-sm);
+  transition: border-color .12s ease, box-shadow .12s ease, transform .12s ease;
 }
 .admin-shell .admin-kpi-compact:hover {
   border-color: hsl(var(--admin-border-strong));
-  box-shadow: var(--admin-shadow-xs);
+  box-shadow: var(--admin-shadow);
+  transform: translateY(-1px);
 }
 .admin-shell .admin-kpi-label {
   font-size: 10.5px;
@@ -201,6 +203,7 @@
   border: 1px solid hsl(var(--admin-border));
   border-radius: var(--admin-radius);
   overflow: hidden;
+  box-shadow: var(--admin-shadow-sm);
 }
 
 /* ---------- Scroll ---------- */
