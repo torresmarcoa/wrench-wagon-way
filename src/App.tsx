@@ -13,6 +13,7 @@ import Auth from "./pages/Auth";
 import { RoleProtected } from "./components/RoleProtected";
 import { PWAInstallPrompt } from "./components/PWAInstallPrompt";
 import { OfflineBanner } from "./components/OfflineBanner";
+import { FloatingRoleSwitcher } from "./components/FloatingRoleSwitcher";
 
 // Lazy-loaded routes — keep first paint fast on mobile.
 const NewRequest = lazy(() => import("./pages/NewRequest"));
@@ -81,6 +82,7 @@ const App = () => (
         <BrowserRouter>
           <AuthProvider>
             <Suspense fallback={<PageSkeleton />}>
+              <FloatingRoleSwitcher />
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
