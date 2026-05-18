@@ -33,6 +33,10 @@ interface SearchHit {
   href: string;
 }
 
+type SearchServiceRow = { id: string; service_type: string | null; status: string | null; origin_address: string | null };
+type SearchProviderRow = { id: string; business_name: string | null; type: string | null; status: string | null };
+type SearchProfileRow = { id: string; full_name: string | null; phone: string | null };
+
 export function AdminTopbar() {
   const { pathname } = useLocation();
   const { user, signOut } = useAuth();
@@ -76,18 +80,18 @@ export function AdminTopbar() {
           .limit(5),
       ]);
       const next: SearchHit[] = [];
-      (reqs.data ?? []).forEach((r: any) => next.push({
+      ((reqs.data ?? []) as SearchServiceRow[]).forEach((r) => next.push({
         kind: "service", id: r.id,
         label: `${r.service_type} · ${r.id.slice(0, 8)}`,
         sub: r.origin_address ?? r.status,
         href: `/admin/servicios?id=${r.id}`,
       }));
-      (provs.data ?? []).forEach((p: any) => next.push({
-        kind: "provider", id: p.id, label: p.business_name,
+      ((provs.data ?? []) as SearchProviderRow[]).forEach((p) => next.push({
+        kind: "provider", id: p.id, label: p.business_name ?? "Proveedor",
         sub: `${p.type} · ${p.status}`,
         href: `/admin/proveedores?id=${p.id}`,
       }));
-      (profs.data ?? []).forEach((p: any) => next.push({
+      ((profs.data ?? []) as SearchProfileRow[]).forEach((p) => next.push({
         kind: "customer", id: p.id, label: p.full_name ?? "Sin nombre",
         sub: p.phone ?? "—",
         href: `/admin/clientes/${p.id}`,
@@ -99,18 +103,18 @@ export function AdminTopbar() {
   }, [q, searchOpen]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b border-[hsl(var(--admin-border))] bg-[hsl(var(--admin-surface))]/95 px-3 backdrop-blur md:px-5">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-[hsl(var(--admin-border))] bg-[hsl(var(--admin-surface))]/92 px-3 shadow-[var(--admin-shadow-xs)] backdrop-blur-xl md:px-5">
       <SidebarTrigger className="text-[hsl(var(--admin-muted))] hover:text-[hsl(var(--admin-fg))]" />
       <div className="hidden flex-col leading-tight md:flex">
-        <span className="text-[9.5px] font-medium uppercase tracking-wider text-[hsl(var(--admin-muted))]">Panel</span>
-        <h1 className="text-[13px] font-semibold text-[hsl(var(--admin-fg))]">{currentTitle(pathname)}</h1>
+        <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[hsl(var(--admin-muted))]">Admin console</span>
+        <h1 className="text-[14px] font-semibold text-[hsl(var(--admin-fg))]">{currentTitle(pathname)}</h1>
       </div>
 
       {/* Search trigger */}
       <Popover open={searchOpen} onOpenChange={setSearchOpen}>
         <PopoverTrigger asChild>
           <button
-            className="ml-2 hidden h-8 flex-1 max-w-md items-center gap-2 rounded-md border border-[hsl(var(--admin-border))] bg-[hsl(var(--admin-subtle))] px-3 text-[12.5px] text-[hsl(var(--admin-muted))] hover:bg-[hsl(var(--admin-subtle-2))] md:flex"
+            className="ml-2 hidden h-9 flex-1 max-w-xl items-center gap-2 rounded-lg border border-[hsl(var(--admin-border))] bg-[hsl(var(--admin-subtle))] px-3 text-[12.5px] text-[hsl(var(--admin-muted))] shadow-inner hover:bg-[hsl(var(--admin-subtle-2))] md:flex"
           >
             <Search className="h-3.5 w-3.5" />
             <span className="flex-1 text-left">Buscar servicio, cliente o proveedor…</span>
@@ -158,7 +162,7 @@ export function AdminTopbar() {
 
       <div className="ml-auto flex items-center gap-1.5">
         {/* System status pill */}
-        <div className="hidden items-center gap-1.5 rounded-full border border-[hsl(var(--admin-border))] bg-[hsl(var(--admin-surface))] px-2.5 py-1 text-[11px] text-[hsl(var(--admin-muted))] lg:flex">
+        <div className="hidden h-8 items-center gap-1.5 rounded-full border border-[hsl(var(--admin-border))] bg-[hsl(var(--admin-surface-elevated))] px-3 text-[11px] font-medium text-[hsl(var(--admin-muted))] shadow-[var(--admin-shadow-xs)] lg:flex">
           <span className="admin-pulse-dot" />
           <span>Operativo</span>
         </div>

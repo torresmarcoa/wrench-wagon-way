@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export interface AdminKpis {
   activeServices: number;
+  pendingServices: number;
   providersOnline: number;
   emergencies: number;
   completedToday: number;
@@ -14,8 +15,12 @@ export interface AdminKpis {
   openIncidents: number;
 }
 
+type PaymentSumRow = { total_amount_cents: number | null };
+type EtaSampleRow = { created_at: string; accepted_at: string | null };
+
 const ZERO: AdminKpis = {
   activeServices: 0,
+  pendingServices: 0,
   providersOnline: 0,
   emergencies: 0,
   completedToday: 0,
@@ -38,6 +43,7 @@ export function useAdminKpis(refreshMs = 20000) {
 
     const [
       activeServices,
+      pendingServices,
       providersOnline,
       emergencies,
       completedToday,
@@ -50,9 +56,10 @@ export function useAdminKpis(refreshMs = 20000) {
     ] = await Promise.all([
       supabase.from("service_requests").select("id", { count: "exact", head: true })
         .not("status", "in", "(pending,completed,cancelled)"),
+      supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
       supabase.from("providers").select("id", { count: "exact", head: true }).eq("is_online", true),
       supabase.from("service_requests").select("id", { count: "exact", head: true })
-        .in("status", ["pending"]).eq("service_type", "ambulancia" as any),
+        .in("status", ["pending"]).eq("service_type", "ambulancia"),
       supabase.from("service_requests").select("id", { count: "exact", head: true })
         .eq("status", "completed").gte("completed_at", todayStart.toISOString()),
       supabase.from("providers").select("id", { count: "exact", head: true }).eq("status", "pending"),
@@ -70,8 +77,8 @@ export function useAdminKpis(refreshMs = 20000) {
         .limit(200),
     ]);
 
-    const revenue = (memberships.data ?? []).reduce((s, p: any) => s + (p.total_amount_cents || 0), 0);
-    const etas = (etaSample.data ?? []).map((r: any) => {
+    const revenue = ((memberships.data ?? []) as PaymentSumRow[]).reduce((s, p) => s + (p.total_amount_cents || 0), 0);
+    const etas = ((etaSample.data ?? []) as EtaSampleRow[]).map((r) => {
       if (!r.accepted_at) return null;
       return (new Date(r.accepted_at).getTime() - new Date(r.created_at).getTime()) / 60000;
     }).filter((v): v is number => v !== null && v >= 0 && v < 120);
@@ -79,6 +86,7 @@ export function useAdminKpis(refreshMs = 20000) {
 
     setData({
       activeServices: activeServices.count ?? 0,
+      pendingServices: pendingServices.count ?? 0,
       providersOnline: providersOnline.count ?? 0,
       emergencies: emergencies.count ?? 0,
       completedToday: completedToday.count ?? 0,
@@ -102,7 +110,6 @@ export function useAdminKpis(refreshMs = 20000) {
       .on("postgres_changes", { event: "*", schema: "public", table: "payments" }, load)
       .subscribe();
     return () => { clearInterval(t); supabase.removeChannel(ch); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshMs]);
 
   return { data, loading, reload: load };
