@@ -27,26 +27,26 @@ export function AdminSidebar() {
     to === "/admin" ? pathname === "/admin" : pathname === to || pathname.startsWith(to + "/");
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-[hsl(var(--admin-border))] bg-[hsl(var(--admin-surface))]">
-      <SidebarHeader className="border-b border-[hsl(var(--admin-border))] bg-[hsl(var(--admin-surface))]">
-        <div className="flex items-center gap-2 px-2 py-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[hsl(var(--admin-navy))] text-white">
+    <Sidebar collapsible="icon" className="border-r border-[hsl(var(--admin-sidebar-border))] bg-[hsl(var(--admin-sidebar))]">
+      <SidebarHeader className="border-b border-[hsl(var(--admin-sidebar-border))] bg-[hsl(var(--admin-sidebar))]">
+        <div className="flex items-center gap-3 px-2 py-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[hsl(var(--admin-accent))] text-[hsl(var(--admin-accent-foreground))] shadow-[var(--admin-shadow-blue)]">
             <ShieldCheck className="h-4 w-4" />
           </div>
           {!collapsed && (
             <div className="flex flex-col leading-tight">
-              <span className="text-[13px] font-semibold text-[hsl(var(--admin-fg))]">LIBRA Admin</span>
-              <span className="text-[10.5px] uppercase tracking-wider text-[hsl(var(--admin-muted))]">Operations</span>
+              <span className="text-[13px] font-semibold text-[hsl(var(--admin-sidebar-fg))]">LIBRA Admin</span>
+              <span className="text-[10.5px] uppercase tracking-wider text-[hsl(var(--admin-sidebar-muted))]">Operations OS</span>
             </div>
           )}
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="bg-[hsl(var(--admin-surface))]">
+      <SidebarContent className="bg-[hsl(var(--admin-sidebar))] px-2 py-3">
         {ADMIN_NAV_GROUPS.map((group) => (
           <SidebarGroup key={group.label}>
             {!collapsed && (
-              <SidebarGroupLabel className="px-3 text-[10px] font-semibold uppercase tracking-wider text-[hsl(var(--admin-muted))]">
+              <SidebarGroupLabel className="px-2 text-[10px] font-semibold uppercase tracking-wider text-[hsl(var(--admin-sidebar-muted))]">
                 {group.label}
               </SidebarGroupLabel>
             )}
@@ -62,8 +62,8 @@ export function AdminSidebar() {
                         isActive={active}
                         tooltip={item.label}
                         className={cn(
-                          "relative h-8 rounded-md text-[13px] font-medium text-[hsl(var(--admin-fg-soft))] hover:bg-[hsl(var(--admin-subtle))] hover:text-[hsl(var(--admin-fg))]",
-                          active && "bg-[hsl(var(--admin-accent-soft))] text-[hsl(var(--admin-accent-2))] hover:bg-[hsl(var(--admin-accent-soft))]",
+                          "relative h-9 rounded-lg text-[13px] font-medium text-[hsl(var(--admin-sidebar-muted))] hover:bg-[hsl(var(--admin-sidebar-hover))] hover:text-[hsl(var(--admin-sidebar-fg))]",
+                          active && "bg-[hsl(var(--admin-sidebar-active))] text-[hsl(var(--admin-sidebar-fg))] shadow-sm hover:bg-[hsl(var(--admin-sidebar-active))]",
                         )}
                       >
                         <NavLink to={item.to} end={item.to === "/admin"} className="flex items-center gap-2.5">
