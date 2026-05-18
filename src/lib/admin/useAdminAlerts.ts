@@ -24,7 +24,7 @@ export function useAdminAlerts() {
       supabase.from("webhook_events").select("id", { count: "exact", head: true })
         .neq("result", "ok").gte("created_at", dayAgo),
       supabase.from("service_requests").select("id", { count: "exact", head: true })
-        .eq("service_type", "ambulancia" as any).eq("status", "pending"),
+        .eq("service_type", "ambulancia").eq("status", "pending"),
     ]);
 
     const next: AdminAlert[] = [];
@@ -60,8 +60,9 @@ export function useAdminAlerts() {
   useEffect(() => {
     load();
     const t = setInterval(load, 30000);
+    const channelName = `admin-alerts-${Math.random().toString(36).slice(2)}`;
     const ch = supabase
-      .channel("admin-alerts")
+      .channel(channelName)
       .on("postgres_changes", { event: "*", schema: "public", table: "providers" }, load)
       .on("postgres_changes", { event: "*", schema: "public", table: "payments" }, load)
       .on("postgres_changes", { event: "*", schema: "public", table: "service_requests" }, load)
