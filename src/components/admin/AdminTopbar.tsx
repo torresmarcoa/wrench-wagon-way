@@ -168,6 +168,8 @@ export function AdminTopbar() {
           <span>Operativo</span>
         </div>
 
+        <RoleSwitcher />
+
         <Button
           variant="ghost" size="icon"
           onClick={() => window.location.reload()}
