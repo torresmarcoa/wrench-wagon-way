@@ -16,17 +16,17 @@ function fmtMoney(cents: number) {
 export default function AdminDashboardHome() {
   const { data, loading } = useAdminKpis();
 
-  const kpis = [
+  const kpis: Array<{ label: string; value: any; icon: any; href?: string; tone?: "default" | "warning" | "danger" | "success" }> = [
     { label: "Servicios activos", value: data.activeServices, icon: <Activity className="h-3 w-3" />, href: "/admin/dispatch" },
     { label: "Pendientes", value: data.activeServices, icon: <Timer className="h-3 w-3" />, href: "/admin/servicios" },
-    { label: "Completados hoy", value: data.completedToday, tone: "success" as const, icon: <CheckCircle2 className="h-3 w-3" />, href: "/admin/analiticas" },
+    { label: "Completados hoy", value: data.completedToday, tone: "success", icon: <CheckCircle2 className="h-3 w-3" />, href: "/admin/analiticas" },
     { label: "ETA promedio", value: data.avgEtaMin == null ? "—" : `${data.avgEtaMin.toFixed(1)}m`, icon: <Timer className="h-3 w-3" /> },
-    { label: "Emergencias", value: data.emergencies, tone: (data.emergencies > 0 ? "danger" : "default") as const, icon: <Siren className="h-3 w-3" />, href: "/admin/dispatch" },
+    { label: "Emergencias", value: data.emergencies, tone: data.emergencies > 0 ? "danger" : "default", icon: <Siren className="h-3 w-3" />, href: "/admin/dispatch" },
     { label: "Proveedores en línea", value: data.providersOnline, icon: <Truck className="h-3 w-3" />, href: "/admin/proveedores" },
-    { label: "Proveedores pendientes", value: data.pendingProviders, tone: (data.pendingProviders > 0 ? "warning" : "default") as const, icon: <UserPlus className="h-3 w-3" />, href: "/admin/proveedores" },
-    { label: "Pagos fallidos 24h", value: data.failedPayments24h, tone: (data.failedPayments24h > 0 ? "danger" : "default") as const, icon: <AlertTriangle className="h-3 w-3" />, href: "/admin/pagos" },
+    { label: "Proveedores pendientes", value: data.pendingProviders, tone: data.pendingProviders > 0 ? "warning" : "default", icon: <UserPlus className="h-3 w-3" />, href: "/admin/proveedores" },
+    { label: "Pagos fallidos 24h", value: data.failedPayments24h, tone: data.failedPayments24h > 0 ? "danger" : "default", icon: <AlertTriangle className="h-3 w-3" />, href: "/admin/pagos" },
     { label: "Ingresos memb. MTD", value: fmtMoney(data.membershipRevenueMtd), icon: <Wallet className="h-3 w-3" />, href: "/admin/pagos" },
-    { label: "Soporte abierto", value: data.openIncidents, tone: (data.openIncidents > 0 ? "warning" : "default") as const, icon: <LifeBuoy className="h-3 w-3" />, href: "/admin/soporte" },
+    { label: "Soporte abierto", value: data.openIncidents, tone: data.openIncidents > 0 ? "warning" : "default", icon: <LifeBuoy className="h-3 w-3" />, href: "/admin/soporte" },
   ];
 
   return (
