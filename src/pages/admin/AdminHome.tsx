@@ -1,5 +1,5 @@
 import {
-  Activity, Truck, Siren, CheckCircle2, UserPlus, AlertTriangle, BadgeCheck,
+  Activity, Truck, Siren, CheckCircle2, UserPlus, AlertTriangle,
   Wallet, Timer, LifeBuoy, SlidersHorizontal,
 } from "lucide-react";
 import { useState } from "react";
