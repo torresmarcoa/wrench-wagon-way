@@ -1,21 +1,29 @@
 /* Admin-scoped tokens — do NOT modify globals. All vars scoped under .admin-shell. */
 .admin-shell {
-  --admin-bg: 220 25% 98%;
+  --admin-bg: 218 35% 96%;
   --admin-surface: 0 0% 100%;
-  --admin-surface-elevated: 220 30% 99.5%;
-  --admin-border: 220 16% 91%;
-  --admin-border-strong: 220 16% 84%;
-  --admin-fg: 222 30% 11%;
-  --admin-fg-soft: 222 18% 28%;
-  --admin-muted: 220 10% 46%;
-  --admin-muted-strong: 220 12% 36%;
-  --admin-subtle: 220 18% 96%;
-  --admin-subtle-2: 220 22% 93.5%;
+  --admin-surface-elevated: 218 38% 98.5%;
+  --admin-border: 220 20% 88%;
+  --admin-border-strong: 220 18% 78%;
+  --admin-fg: 222 47% 9%;
+  --admin-fg-soft: 222 22% 24%;
+  --admin-muted: 220 11% 43%;
+  --admin-muted-strong: 220 12% 32%;
+  --admin-subtle: 218 28% 94%;
+  --admin-subtle-2: 218 26% 90%;
+
+  --admin-sidebar: 224 45% 10%;
+  --admin-sidebar-fg: 215 45% 96%;
+  --admin-sidebar-muted: 218 18% 68%;
+  --admin-sidebar-hover: 224 34% 16%;
+  --admin-sidebar-active: 224 35% 19%;
+  --admin-sidebar-border: 224 30% 22%;
 
   /* LIBRA navy + corporate blue */
   --admin-navy: 218 70% 18%;
   --admin-navy-2: 218 60% 28%;
   --admin-accent: 217 91% 53%;
+  --admin-accent-foreground: 0 0% 100%;
   --admin-accent-2: 217 91% 45%;
   --admin-accent-soft: 217 100% 96.5%;
   --admin-accent-ring: 217 91% 60%;
@@ -31,16 +39,23 @@
   --admin-teal: 184 70% 38%;
   --admin-teal-soft: 184 70% 94%;
 
-  --admin-shadow-xs: 0 1px 1px 0 hsl(220 30% 20% / 0.04);
-  --admin-shadow-sm: 0 1px 2px 0 hsl(220 30% 20% / 0.05), 0 0 0 1px hsl(220 18% 91% / 0.6);
-  --admin-shadow: 0 4px 14px -4px hsl(220 35% 25% / 0.08), 0 1px 2px -1px hsl(220 35% 25% / 0.05);
-  --admin-shadow-lg: 0 16px 36px -10px hsl(220 40% 25% / 0.14), 0 4px 8px -2px hsl(220 35% 25% / 0.06);
+  --admin-shadow-xs: 0 1px 2px 0 hsl(220 35% 18% / 0.06);
+  --admin-shadow-sm: 0 8px 22px -14px hsl(220 45% 18% / 0.35), 0 0 0 1px hsl(220 18% 91% / 0.8);
+  --admin-shadow: 0 18px 38px -24px hsl(220 45% 18% / 0.36), 0 6px 14px -10px hsl(220 35% 18% / 0.18);
+  --admin-shadow-lg: 0 26px 60px -26px hsl(220 48% 15% / 0.42), 0 8px 18px -12px hsl(220 35% 18% / 0.22);
+  --admin-shadow-blue: 0 14px 24px -14px hsl(var(--admin-accent) / 0.55);
 
   --admin-radius: 10px;
   --admin-radius-sm: 8px;
   --admin-radius-xs: 6px;
 
   font-feature-settings: "cv11", "ss01", "ss03";
+}
+
+.admin-shell {
+  background:
+    radial-gradient(circle at 20% -10%, hsl(var(--admin-accent) / 0.08), transparent 26rem),
+    linear-gradient(180deg, hsl(var(--admin-bg)), hsl(218 32% 94%));
 }
 
 /* ---------- Cards ---------- */
