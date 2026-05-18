@@ -2,7 +2,7 @@ import {
   Activity, Truck, Siren, CheckCircle2, UserPlus, AlertTriangle,
   Wallet, Timer, LifeBuoy, SlidersHorizontal,
 } from "lucide-react";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { useAdminKpis } from "@/lib/admin/useAdminKpis";
 import { KpiCompact } from "@/components/admin/dashboard/KpiCompact";
 import { AlertCenter } from "@/components/admin/dashboard/AlertCenter";
@@ -21,7 +21,7 @@ export default function AdminDashboardHome() {
   const { data, loading } = useAdminKpis();
   const [selected, setSelected] = useState<ServiceRow | null>(null);
 
-  const kpis: Array<{ label: string; value: any; icon: any; href?: string; tone?: "default" | "warning" | "danger" | "success" }> = [
+  const kpis: Array<{ label: string; value: ReactNode; icon: ReactNode; href?: string; tone?: "default" | "warning" | "danger" | "success" }> = [
     { label: "Servicios activos", value: data.activeServices, icon: <Activity className="h-3 w-3" />, href: "/admin/dispatch" },
     { label: "Pendientes", value: data.pendingServices, tone: data.pendingServices > 0 ? "warning" : "default", icon: <Timer className="h-3 w-3" />, href: "/admin/servicios" },
     { label: "Completados hoy", value: data.completedToday, tone: "success", icon: <CheckCircle2 className="h-3 w-3" />, href: "/admin/analiticas" },
@@ -63,7 +63,7 @@ export default function AdminDashboardHome() {
       <div className="admin-scroll-x -mx-1 flex gap-2 px-1 pb-1 sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
         {kpis.map((c, i) => (
           <div key={c.label} className={`min-w-[170px] ${i >= 5 ? "lg:col-start-auto" : ""}`}>
-            <KpiCompact {...(c as any)} loading={loading} />
+            <KpiCompact {...c} loading={loading} />
           </div>
         ))}
       </div>

@@ -33,6 +33,10 @@ interface SearchHit {
   href: string;
 }
 
+type SearchServiceRow = { id: string; service_type: string | null; status: string | null; origin_address: string | null };
+type SearchProviderRow = { id: string; business_name: string | null; type: string | null; status: string | null };
+type SearchProfileRow = { id: string; full_name: string | null; phone: string | null };
+
 export function AdminTopbar() {
   const { pathname } = useLocation();
   const { user, signOut } = useAuth();
@@ -76,18 +80,18 @@ export function AdminTopbar() {
           .limit(5),
       ]);
       const next: SearchHit[] = [];
-      (reqs.data ?? []).forEach((r: any) => next.push({
+      ((reqs.data ?? []) as SearchServiceRow[]).forEach((r) => next.push({
         kind: "service", id: r.id,
         label: `${r.service_type} · ${r.id.slice(0, 8)}`,
         sub: r.origin_address ?? r.status,
         href: `/admin/servicios?id=${r.id}`,
       }));
-      (provs.data ?? []).forEach((p: any) => next.push({
-        kind: "provider", id: p.id, label: p.business_name,
+      ((provs.data ?? []) as SearchProviderRow[]).forEach((p) => next.push({
+        kind: "provider", id: p.id, label: p.business_name ?? "Proveedor",
         sub: `${p.type} · ${p.status}`,
         href: `/admin/proveedores?id=${p.id}`,
       }));
-      (profs.data ?? []).forEach((p: any) => next.push({
+      ((profs.data ?? []) as SearchProfileRow[]).forEach((p) => next.push({
         kind: "customer", id: p.id, label: p.full_name ?? "Sin nombre",
         sub: p.phone ?? "—",
         href: `/admin/clientes/${p.id}`,
