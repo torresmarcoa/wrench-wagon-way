@@ -12,7 +12,7 @@ type Msg = { id: string; sender_role: string; body: string | null; created_at: s
 
 export default function AdminSupport() {
   const [convs, setConvs] = useState<Conv[]>([]);
-  const [filter, setFilter] = useState<"all" | "open" | "resolved">("open");
+  const [filter, setFilter] = useState<"all" | "open" | "closed">("open");
   const [selected, setSelected] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,12 +46,12 @@ export default function AdminSupport() {
           <p className="mt-0.5 text-xs text-muted-foreground">Conversaciones con clientes.</p>
         </div>
         <div className="inline-flex rounded-md border border-border bg-card p-0.5">
-          {(["open", "resolved", "all"] as const).map((f) => (
+          {(["open", "closed", "all"] as const).map((f) => (
             <button key={f} onClick={() => setFilter(f)}
               className={`px-2.5 py-1 text-[11.5px] font-medium rounded ${
                 filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
               }`}>
-              {f === "open" ? "Abiertas" : f === "resolved" ? "Resueltas" : "Todas"}
+              {f === "open" ? "Abiertas" : f === "closed" ? "Cerradas" : "Todas"}
             </button>
           ))}
         </div>
