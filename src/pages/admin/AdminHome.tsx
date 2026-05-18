@@ -23,7 +23,7 @@ export default function AdminDashboardHome() {
 
   const kpis: Array<{ label: string; value: any; icon: any; href?: string; tone?: "default" | "warning" | "danger" | "success" }> = [
     { label: "Servicios activos", value: data.activeServices, icon: <Activity className="h-3 w-3" />, href: "/admin/dispatch" },
-    { label: "Pendientes", value: data.activeServices, icon: <Timer className="h-3 w-3" />, href: "/admin/servicios" },
+    { label: "Pendientes", value: data.pendingServices, tone: data.pendingServices > 0 ? "warning" : "default", icon: <Timer className="h-3 w-3" />, href: "/admin/servicios" },
     { label: "Completados hoy", value: data.completedToday, tone: "success", icon: <CheckCircle2 className="h-3 w-3" />, href: "/admin/analiticas" },
     { label: "ETA promedio", value: data.avgEtaMin == null ? "—" : `${data.avgEtaMin.toFixed(1)}m`, icon: <Timer className="h-3 w-3" /> },
     { label: "Emergencias", value: data.emergencies, tone: data.emergencies > 0 ? "danger" : "default", icon: <Siren className="h-3 w-3" />, href: "/admin/dispatch" },

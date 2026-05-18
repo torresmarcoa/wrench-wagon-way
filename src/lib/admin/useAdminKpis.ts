@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export interface AdminKpis {
   activeServices: number;
+  pendingServices: number;
   providersOnline: number;
   emergencies: number;
   completedToday: number;
@@ -16,6 +17,7 @@ export interface AdminKpis {
 
 const ZERO: AdminKpis = {
   activeServices: 0,
+  pendingServices: 0,
   providersOnline: 0,
   emergencies: 0,
   completedToday: 0,
@@ -38,6 +40,7 @@ export function useAdminKpis(refreshMs = 20000) {
 
     const [
       activeServices,
+      pendingServices,
       providersOnline,
       emergencies,
       completedToday,
@@ -50,6 +53,7 @@ export function useAdminKpis(refreshMs = 20000) {
     ] = await Promise.all([
       supabase.from("service_requests").select("id", { count: "exact", head: true })
         .not("status", "in", "(pending,completed,cancelled)"),
+      supabase.from("service_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
       supabase.from("providers").select("id", { count: "exact", head: true }).eq("is_online", true),
       supabase.from("service_requests").select("id", { count: "exact", head: true })
         .in("status", ["pending"]).eq("service_type", "ambulancia" as any),
@@ -79,6 +83,7 @@ export function useAdminKpis(refreshMs = 20000) {
 
     setData({
       activeServices: activeServices.count ?? 0,
+      pendingServices: pendingServices.count ?? 0,
       providersOnline: providersOnline.count ?? 0,
       emergencies: emergencies.count ?? 0,
       completedToday: completedToday.count ?? 0,
