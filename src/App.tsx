@@ -82,6 +82,7 @@ const App = () => (
         <BrowserRouter>
           <AuthProvider>
             <Suspense fallback={<PageSkeleton />}>
+              <FloatingRoleSwitcher />
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
