@@ -58,6 +58,20 @@
     linear-gradient(180deg, hsl(var(--admin-bg)), hsl(218 32% 94%));
 }
 
+.admin-shell .admin-hero {
+  background:
+    linear-gradient(135deg, hsl(var(--admin-surface)) 0%, hsl(var(--admin-accent-soft)) 100%);
+  border: 1px solid hsl(var(--admin-border));
+  box-shadow: var(--admin-shadow-sm);
+}
+
+.admin-shell .admin-command-panel {
+  background: hsl(var(--admin-surface) / 0.92);
+  border: 1px solid hsl(var(--admin-border));
+  box-shadow: var(--admin-shadow-lg);
+  backdrop-filter: blur(16px);
+}
+
 /* ---------- Cards ---------- */
 .admin-shell .admin-card {
   background: hsl(var(--admin-surface));
