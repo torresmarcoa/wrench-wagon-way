@@ -17,6 +17,7 @@ import { ADMIN_NAV } from "./adminNav";
 import { useAdminAlerts } from "@/lib/admin/useAdminAlerts";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { RoleSwitcher } from "@/components/RoleSwitcher";
 
 function currentTitle(pathname: string) {
   const match = [...ADMIN_NAV]
@@ -166,6 +167,8 @@ export function AdminTopbar() {
           <span className="admin-pulse-dot" />
           <span>Operativo</span>
         </div>
+
+        <RoleSwitcher />
 
         <Button
           variant="ghost" size="icon"
