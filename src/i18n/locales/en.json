@@ -1,0 +1,61 @@
+{
+  "common": {
+    "language": "Language",
+    "spanish": "Spanish",
+    "english": "English",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "loading": "Loading…",
+    "back": "Back"
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Customize your experience",
+    "preferences": "Preferences",
+    "application": "Application",
+    "notifications": "Notifications",
+    "notificationsDesc": "Receive alerts and updates",
+    "sounds": "Sounds",
+    "soundsDesc": "Application sounds",
+    "location": "Location",
+    "locationDesc": "Share real-time location",
+    "darkMode": "Dark mode",
+    "darkModeDesc": "Visual theme of the app",
+    "language": "Language"
+  },
+  "roles": {
+    "switcher": "Switch view",
+    "client": "Client",
+    "provider": "Provider",
+    "admin": "Admin"
+  },
+  "admin": {
+    "brand": "LIBRA Admin",
+    "tagline": "Operations OS",
+    "groups": {
+      "operations": "Operations",
+      "network": "Network",
+      "finance": "Finance",
+      "system": "System"
+    },
+    "nav": {
+      "dashboard": "Dashboard",
+      "dispatch": "Dispatch",
+      "services": "Services",
+      "evidence": "Evidence",
+      "providers": "Providers",
+      "customers": "Customers",
+      "payments": "Payments",
+      "memberships": "Memberships",
+      "analytics": "Analytics",
+      "support": "Support",
+      "webhooks": "Webhooks",
+      "settings": "Settings"
+    },
+    "footer": {
+      "network": "Network",
+      "live": "live"
+    }
+  }
+}

@@ -1,44 +1,46 @@
 import { AdminNavItem } from "./types";
 
 export type AdminNavGroup = {
-  label: string;
+  /** i18n key under `admin.groups.*` */
+  key: "operations" | "network" | "finance" | "system";
   items: AdminNavItem[];
 };
 
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
-    label: "Operación",
+    key: "operations",
     items: [
-      { to: "/admin", label: "Dashboard", iconKey: "dashboard" },
-      { to: "/admin/dispatch", label: "Despacho", iconKey: "dispatch", roles: ["super_admin", "operator"] },
-      { to: "/admin/servicios", label: "Services", iconKey: "services" },
-      { to: "/admin/evidencia", label: "Evidence", iconKey: "evidence" },
+      { to: "/admin", label: "dashboard", iconKey: "dashboard" },
+      { to: "/admin/dispatch", label: "dispatch", iconKey: "dispatch", roles: ["super_admin", "operator"] },
+      { to: "/admin/servicios", label: "services", iconKey: "services" },
+      { to: "/admin/evidencia", label: "evidence", iconKey: "evidence" },
     ],
   },
   {
-    label: "Red",
+    key: "network",
     items: [
-      { to: "/admin/proveedores", label: "Providers", iconKey: "providers", roles: ["super_admin", "provider_manager"] },
-      { to: "/admin/clientes", label: "Clients", iconKey: "customers", roles: ["super_admin", "support"] },
+      { to: "/admin/proveedores", label: "providers", iconKey: "providers", roles: ["super_admin", "provider_manager"] },
+      { to: "/admin/clientes", label: "customers", iconKey: "customers", roles: ["super_admin", "support"] },
     ],
   },
   {
-    label: "Finanzas",
+    key: "finance",
     items: [
-      { to: "/admin/pagos", label: "Payments", iconKey: "payments", roles: ["super_admin", "finance"] },
-      { to: "/admin/membresias", label: "Membresías", iconKey: "memberships", roles: ["super_admin", "finance"] },
+      { to: "/admin/pagos", label: "payments", iconKey: "payments", roles: ["super_admin", "finance"] },
+      { to: "/admin/membresias", label: "memberships", iconKey: "memberships", roles: ["super_admin", "finance"] },
     ],
   },
   {
-    label: "Sistema",
+    key: "system",
     items: [
-      { to: "/admin/analiticas", label: "Analytics", iconKey: "analytics" },
-      { to: "/admin/soporte", label: "Soporte", iconKey: "support", roles: ["super_admin", "support"] },
-      { to: "/admin/webhooks", label: "Webhooks", iconKey: "webhooks", roles: ["super_admin", "finance"] },
-      { to: "/admin/ajustes", label: "Settings", iconKey: "settings", roles: ["super_admin"] },
+      { to: "/admin/analiticas", label: "analytics", iconKey: "analytics" },
+      { to: "/admin/soporte", label: "support", iconKey: "support", roles: ["super_admin", "support"] },
+      { to: "/admin/webhooks", label: "webhooks", iconKey: "webhooks", roles: ["super_admin", "finance"] },
+      { to: "/admin/ajustes", label: "settings", iconKey: "settings", roles: ["super_admin"] },
     ],
   },
 ];
 
-/** Flat list — kept for backward compat with Topbar title resolution. */
+/** Flat list — kept for backward compat with Topbar title resolution. The `label`
+ *  here is an i18n key under `admin.nav.*` — consumers should translate it. */
 export const ADMIN_NAV: AdminNavItem[] = ADMIN_NAV_GROUPS.flatMap((g) => g.items);
