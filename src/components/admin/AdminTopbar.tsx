@@ -18,12 +18,13 @@ import { useAdminAlerts } from "@/lib/admin/useAdminAlerts";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { RoleSwitcher } from "@/components/RoleSwitcher";
+import { useTranslation } from "react-i18next";
 
-function currentTitle(pathname: string) {
+function findNavKey(pathname: string): string | null {
   const match = [...ADMIN_NAV]
     .sort((a, b) => b.to.length - a.to.length)
     .find((i) => (i.to === "/admin" ? pathname === "/admin" : pathname.startsWith(i.to)));
-  return match?.label ?? "Admin";
+  return match?.label ?? null;
 }
 
 interface SearchHit {
