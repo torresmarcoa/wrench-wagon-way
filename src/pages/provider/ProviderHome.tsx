@@ -383,6 +383,7 @@ export default function ProviderHome() {
                 svc={activeSvc}
                 distKm={activeDist}
                 etaMin={activeEta}
+                userId={user!.id}
                 onAdvance={advanceStatus}
                 onDetail={() => nav(`/request/${activeReq.id}`)}
                 onEvidence={() => nav("/proveedor/evidencia")}
