@@ -22,7 +22,7 @@ function ProviderBottomNavImpl() {
       <ul
         className="grid grid-cols-5 items-stretch border-t"
         style={{
-          background: "linear-gradient(180deg, hsl(222 36% 11% / 0.96), hsl(222 47% 7% / 0.98))",
+          background: "linear-gradient(180deg, hsl(0 0% 100% / 0.98), hsl(220 30% 97% / 0.98))",
           borderColor: "hsl(var(--op-line))",
           backdropFilter: "blur(12px)",
         }}

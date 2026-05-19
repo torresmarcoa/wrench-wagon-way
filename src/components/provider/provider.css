@@ -5,46 +5,47 @@
  * ============================================================ */
 
 .provider-shell {
-  /* core palette */
-  --background: 222 47% 7%;          /* deep navy */
-  --foreground: 210 40% 96%;
-  --card: 222 36% 11%;               /* slate panel */
-  --card-foreground: 210 40% 96%;
-  --popover: 222 36% 11%;
-  --popover-foreground: 210 40% 96%;
-  --primary: 210 100% 56%;           /* electric blue */
-  --primary-foreground: 222 47% 6%;
-  --secondary: 220 25% 16%;
-  --secondary-foreground: 210 40% 96%;
-  --muted: 220 22% 14%;
-  --muted-foreground: 215 16% 60%;
-  --accent: 220 28% 18%;
-  --accent-foreground: 210 40% 96%;
-  --border: 220 22% 18%;
-  --input: 220 22% 18%;
-  --ring: 210 100% 56%;
+  /* core palette — light operational */
+  --background: 220 30% 97%;          /* near-white cool */
+  --foreground: 222 35% 14%;
+  --card: 0 0% 100%;                  /* white panel */
+  --card-foreground: 222 35% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 35% 14%;
+  --primary: 214 95% 48%;             /* operational blue */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 24% 94%;
+  --secondary-foreground: 222 35% 14%;
+  --muted: 220 22% 95%;
+  --muted-foreground: 220 12% 42%;
+  --accent: 214 95% 96%;
+  --accent-foreground: 214 95% 30%;
+  --border: 220 18% 88%;
+  --input: 220 18% 88%;
+  --ring: 214 95% 48%;
 
   /* operational accents */
-  --op-bg: 222 47% 7%;
-  --op-panel: 222 36% 11%;
-  --op-panel-2: 222 32% 14%;
-  --op-line: 220 22% 20%;
-  --op-fg: 210 40% 96%;
-  --op-muted: 215 16% 62%;
+  --op-bg: 220 30% 97%;
+  --op-panel: 0 0% 100%;
+  --op-panel-2: 220 28% 96%;
+  --op-line: 220 18% 88%;
+  --op-fg: 222 35% 14%;
+  --op-muted: 220 12% 42%;
 
-  --op-blue: 210 100% 56%;
-  --op-blue-soft: 210 100% 56% / 0.14;
-  --op-amber: 35 100% 58%;           /* alerts / status */
-  --op-amber-soft: 35 100% 58% / 0.16;
-  --op-green: 152 70% 44%;           /* available / success */
-  --op-green-soft: 152 70% 44% / 0.16;
-  --op-red: 0 75% 58%;               /* sos / reject */
-  --op-red-soft: 0 75% 58% / 0.18;
+  --op-blue: 214 95% 48%;
+  --op-blue-soft: 214 95% 48% / 0.10;
+  --op-amber: 32 95% 48%;
+  --op-amber-soft: 32 95% 48% / 0.12;
+  --op-green: 152 65% 38%;
+  --op-green-soft: 152 65% 38% / 0.12;
+  --op-red: 0 72% 50%;
+  --op-red-soft: 0 72% 50% / 0.10;
 
   color: hsl(var(--op-fg));
   background: hsl(var(--op-bg));
   -webkit-font-smoothing: antialiased;
 }
+
 
 /* ===== Surfaces ===== */
 .provider-shell .op-surface {
@@ -64,7 +65,7 @@
 
 /* Floating glass header/sheet with subtle blue glow */
 .provider-shell .op-float {
-  background: linear-gradient(180deg, hsl(222 36% 13% / 0.94), hsl(222 36% 11% / 0.94));
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.96), hsl(220 28% 98% / 0.96));
   border: 1px solid hsl(var(--op-line));
   box-shadow:
     0 10px 30px -10px hsl(0 0% 0% / 0.55),
@@ -186,7 +187,7 @@
   position: sticky; top: 0; z-index: 30;
   padding: 0.75rem 0.85rem;
   padding-top: calc(env(safe-area-inset-top) + 0.55rem);
-  background: linear-gradient(180deg, hsl(222 47% 7% / 0.98), hsl(222 47% 7% / 0.85));
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.98), hsl(220 30% 97% / 0.88));
   border-bottom: 1px solid hsl(var(--op-line));
   backdrop-filter: blur(12px);
 }

@@ -22,7 +22,7 @@ export function ProviderShell({
       Object.assign(document.createElement("meta"), { name: "theme-color" });
     if (!meta.isConnected) document.head.appendChild(meta);
     const prev = meta.content;
-    meta.content = "#0a1020";
+    meta.content = "#f5f7fb";
     return () => {
       meta.content = prev || "";
     };
