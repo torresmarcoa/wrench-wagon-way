@@ -635,3 +635,104 @@ function nextStatus(s: string): { value: string; label: string } | null {
     default: return null;
   }
 }
+
+/* ---------- Active-service evidence capture ---------- */
+function ActiveEvidenceCapture({ requestId, userId }: { requestId: string; userId: string }) {
+  const [count, setCount] = useState<number>(0);
+  const [uploading, setUploading] = useState(false);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { count: c } = await supabase
+        .from("evidence")
+        .select("id", { count: "exact", head: true })
+        .eq("request_id", requestId);
+      if (!cancelled) setCount(c ?? 0);
+    })();
+    const ch = supabase
+      .channel(`ev-${requestId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "evidence", filter: `request_id=eq.${requestId}` },
+        async () => {
+          const { count: c } = await supabase
+            .from("evidence")
+            .select("id", { count: "exact", head: true })
+            .eq("request_id", requestId);
+          setCount(c ?? 0);
+        },
+      )
+      .subscribe();
+    return () => { cancelled = true; supabase.removeChannel(ch); };
+  }, [requestId]);
+
+  async function upload(file: File) {
+    setUploading(true);
+    try {
+      const isImg = file.type.startsWith("image/");
+      const isVid = file.type.startsWith("video/");
+      const kind: "photo" | "video" | "audio" = isImg ? "photo" : isVid ? "video" : "audio";
+      const ext = (file.name.split(".").pop() || "bin").toLowerCase();
+      const path = `evidence/${userId}/${requestId}-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("support-attachments")
+        .upload(path, file, { contentType: file.type, upsert: false });
+      if (upErr) throw upErr;
+      const { error: insErr } = await supabase.from("evidence").insert({
+        user_id: userId,
+        request_id: requestId,
+        kind,
+        storage_path: path,
+        mime_type: file.type,
+      });
+      if (insErr) throw insErr;
+      toast.success("Evidencia guardada");
+    } catch (e: any) {
+      toast.error(e.message ?? "No se pudo subir");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div className="op-panel-2 p-2.5 space-y-2">
+      <div className="flex items-center justify-between px-0.5">
+        <p className="text-[10.5px] font-bold uppercase tracking-wider" style={{ color: "hsl(var(--op-muted))" }}>
+          Evidencia del servicio
+        </p>
+        <span className="op-chip op-chip--blue">{count} archivos</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          onClick={() => photoRef.current?.click()}
+          disabled={uploading}
+          className="op-action op-action--ghost text-[12px]"
+          style={{ minHeight: 44 }}
+        >
+          {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+          Foto
+        </button>
+        <button
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          className="op-action op-action--ghost text-[12px]"
+          style={{ minHeight: 44 }}
+        >
+          {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ChevronUp className="h-4 w-4" />}
+          Archivo
+        </button>
+      </div>
+      <input
+        ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden"
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }}
+      />
+      <input
+        ref={fileRef} type="file" accept="image/*,video/*,audio/*,application/pdf" className="hidden"
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }}
+      />
+    </div>
+  );
+}
