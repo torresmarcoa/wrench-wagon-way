@@ -1,4 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   LayoutDashboard, Radio, Wrench, Users, Truck, CreditCard, Webhook, BarChart3,
   LifeBuoy, BadgeCheck, Settings, ShieldCheck, UserRound, Camera,
