@@ -1,8 +1,8 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 
-const LABEL: Record<string, string> = { cliente: "Cliente", proveedor: "Proveedor", admin: "Admin" };
 const ROLE_HOME: Record<string, string> = { cliente: "/", proveedor: "/proveedor", admin: "/admin" };
 const ALL: Array<"cliente" | "proveedor" | "admin"> = ["cliente", "proveedor", "admin"];
 
@@ -11,21 +11,24 @@ export function FloatingRoleSwitcher() {
   const { user, role, roles, setActiveRole } = useAuth();
   const nav = useNavigate();
   const { pathname } = useLocation();
+  const { t } = useTranslation();
   if (!user) return null;
+
+  const label = (r: string) => t(`roles.${r === "cliente" ? "client" : r === "proveedor" ? "provider" : "admin"}`);
 
   const handle = (r: "cliente" | "proveedor" | "admin") => {
     if (!roles.includes(r)) {
-      toast.error(`No tienes el rol ${LABEL[r]} asignado`);
+      toast.error(`${label(r)} —`);
       return;
     }
     setActiveRole(r);
     nav(ROLE_HOME[r]);
-    toast.success(`Cambiaste a ${LABEL[r]}`);
+    toast.success(label(r));
   };
 
   return (
     <div className="fixed top-20 right-3 z-[9999] flex flex-col gap-1 rounded-xl border border-border bg-background/95 backdrop-blur-md shadow-2xl p-2">
-      <span className="text-[9px] uppercase tracking-wider text-muted-foreground px-1">Cambiar vista</span>
+      <span className="text-[9px] uppercase tracking-wider text-muted-foreground px-1">{t("roles.switcher")}</span>
       {ALL.map((r) => {
         const active = role === r;
         const enabled = roles.includes(r);
@@ -41,9 +44,9 @@ export function FloatingRoleSwitcher() {
                 ? "bg-muted hover:bg-muted/70 text-foreground"
                 : "bg-muted/30 text-muted-foreground cursor-not-allowed"
             }`}
-            title={enabled ? `Ir a ${LABEL[r]}` : `Sin rol ${LABEL[r]}`}
+            title={label(r)}
           >
-            {LABEL[r]} {active && "•"}
+            {label(r)} {active && "•"}
           </button>
         );
       })}
