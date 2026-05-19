@@ -2,11 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ArrowLeft, Loader2, MapPin } from "lucide-react";
 import { ProviderBottomNav } from "@/components/provider/ProviderBottomNav";
+import { ProviderShell } from "@/components/provider/ProviderShell";
 import { ServicesPicker } from "@/components/provider/ServicesPicker";
 import { getService, REQUEST_STATUS_LABEL, type ServiceType } from "@/lib/services";
 import { toast } from "sonner";
@@ -27,7 +25,10 @@ export default function ProviderServices() {
       const { data: p } = await supabase.from("providers").select("*").eq("user_id", user.id).maybeSingle();
       setProvider(p);
       if (p) {
-        const { data: svc } = await supabase.from("provider_services").select("service_type, active").eq("provider_id", p.id);
+        const { data: svc } = await supabase
+          .from("provider_services")
+          .select("service_type, active")
+          .eq("provider_id", p.id);
         setActive(new Set((svc ?? []).filter((s) => s.active).map((s) => s.service_type as ServiceType)));
         const { data: r } = await supabase
           .from("service_requests")
@@ -47,7 +48,10 @@ export default function ProviderServices() {
     if (next) {
       const { error } = await supabase
         .from("provider_services")
-        .upsert({ provider_id: provider.id, service_type: type, active: true }, { onConflict: "provider_id,service_type" });
+        .upsert(
+          { provider_id: provider.id, service_type: type, active: true },
+          { onConflict: "provider_id,service_type" },
+        );
       if (error) toast.error(error.message);
       else setActive((s) => new Set(s).add(type));
     } else {
@@ -62,27 +66,45 @@ export default function ProviderServices() {
     setBusy(false);
   }
 
-  if (loading) return <div className="min-h-screen grid place-items-center"><Loader2 className="animate-spin" /></div>;
+  if (loading) {
+    return (
+      <ProviderShell>
+        <div className="grid place-items-center min-h-screen">
+          <Loader2 className="animate-spin" style={{ color: "hsl(var(--op-blue))" }} />
+        </div>
+      </ProviderShell>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-background pb-28">
-      <header className="sticky top-0 z-30 surface-float px-3 py-3 flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => nav("/proveedor")}><ArrowLeft className="h-5 w-5" /></Button>
+    <ProviderShell className="pb-24">
+      <header className="op-header flex items-center gap-2">
+        <button
+          onClick={() => nav("/proveedor")}
+          className="h-9 w-9 grid place-items-center rounded-lg op-panel-2"
+          aria-label="Volver"
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </button>
         <div>
-          <h1 className="font-bold text-lg leading-tight">Servicios</h1>
-          <p className="text-xs text-muted-foreground">Activa los que puedes atender</p>
+          <h1 className="font-bold text-base leading-tight">Servicios</h1>
+          <p className="text-[11px]" style={{ color: "hsl(var(--op-muted))" }}>Activa los que puedes atender</p>
         </div>
       </header>
 
       <main className="px-3 py-4 space-y-5 max-w-md mx-auto">
-        <Card className="p-3">
+        <div className="op-panel p-3">
           <ServicesPicker active={active} onToggle={toggleService} busy={busy} />
-        </Card>
+        </div>
 
         <section>
-          <h2 className="text-sm font-bold mb-2 px-1">Historial de solicitudes</h2>
+          <h2 className="text-[10.5px] font-bold uppercase tracking-wider mb-2 px-1" style={{ color: "hsl(var(--op-muted))" }}>
+            Historial operativo
+          </h2>
           {requests.length === 0 ? (
-            <Card className="p-6 text-center text-sm text-muted-foreground">Aún no tienes servicios registrados.</Card>
+            <div className="op-panel p-6 text-center text-sm" style={{ color: "hsl(var(--op-muted))" }}>
+              Aún no tienes servicios registrados.
+            </div>
           ) : (
             <ul className="space-y-2">
               {requests.map((r) => {
@@ -90,17 +112,29 @@ export default function ProviderServices() {
                 const Ic = sv?.icon;
                 return (
                   <li key={r.id}>
-                    <button onClick={() => nav(`/request/${r.id}`)} className="w-full">
-                      <Card className="p-3 flex items-center gap-3 text-left hover:bg-muted/30 transition-colors">
-                        {Ic && <span className={cn("h-10 w-10 rounded-xl grid place-items-center text-white shrink-0", sv?.color)}><Ic className="h-5 w-5" /></span>}
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-sm capitalize truncate">{sv?.label ?? r.service_type}</p>
-                          <p className="text-[11px] text-muted-foreground truncate flex items-center gap-1">
-                            <MapPin className="h-3 w-3" />{r.origin_address ?? "Ubicación"}
-                          </p>
-                        </div>
-                        <Badge variant="secondary" className="text-[10px]">{REQUEST_STATUS_LABEL[r.status] ?? r.status}</Badge>
-                      </Card>
+                    <button
+                      onClick={() => nav(`/request/${r.id}`)}
+                      className="w-full op-panel-2 p-3 flex items-center gap-3 text-left hover:brightness-125 transition"
+                    >
+                      {Ic && (
+                        <span
+                          className={cn("h-10 w-10 rounded-lg grid place-items-center shrink-0")}
+                          style={{
+                            background: "hsl(var(--op-blue-soft))",
+                            color: "hsl(var(--op-blue))",
+                            border: "1px solid hsl(var(--op-blue) / 0.3)",
+                          }}
+                        >
+                          <Ic className="h-5 w-5" />
+                        </span>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-sm capitalize truncate">{sv?.label ?? r.service_type}</p>
+                        <p className="text-[11px] truncate flex items-center gap-1" style={{ color: "hsl(var(--op-muted))" }}>
+                          <MapPin className="h-3 w-3" />{r.origin_address ?? "Ubicación"}
+                        </p>
+                      </div>
+                      <span className="op-chip op-chip--blue">{REQUEST_STATUS_LABEL[r.status] ?? r.status}</span>
                     </button>
                   </li>
                 );
@@ -111,6 +145,6 @@ export default function ProviderServices() {
       </main>
 
       <ProviderBottomNav />
-    </div>
+    </ProviderShell>
   );
 }

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { AppHeader } from "@/components/AppHeader";
 import { PageMeta } from "@/components/PageMeta";
-import { Image as ImageIcon, Loader2, Search } from "lucide-react";
+import { ArrowLeft, Image as ImageIcon, Loader2, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import {
@@ -12,9 +12,12 @@ import {
   signEvidenceUrls,
   type EvidenceItem,
 } from "@/components/evidence/EvidenceList";
+import { ProviderShell } from "@/components/provider/ProviderShell";
+import { ProviderBottomNav } from "@/components/provider/ProviderBottomNav";
 
 export default function ProviderEvidence() {
   const { user } = useAuth();
+  const nav = useNavigate();
   const [rows, setRows] = useState<EvidenceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "photo" | "video" | "audio">("all");
@@ -89,35 +92,47 @@ export default function ProviderEvidence() {
 
   return (
     <>
-      <PageMeta title="Evidencia de mis servicios · Libra" description="Evidencia de las solicitudes que tienes asignadas." />
-      <div className="min-h-screen bg-background pb-12">
-        <AppHeader back title="Evidencia asignada" />
-        <main className="container max-w-3xl py-6 space-y-5">
-          <div>
-            <h1 className="text-2xl font-bold">Evidencia de tus servicios</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Fotos, videos y notas de voz de las solicitudes que atiendes.</p>
+      <PageMeta title="Evidencia · Operador LIBRA" description="Evidencia de las solicitudes que tienes asignadas." />
+      <ProviderShell className="pb-24">
+        <header className="op-header flex items-center gap-2">
+          <button
+            onClick={() => nav("/proveedor")}
+            className="h-9 w-9 grid place-items-center rounded-lg op-panel-2"
+            aria-label="Volver"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div className="flex-1">
+            <h1 className="font-bold text-base leading-tight">Evidencia operativa</h1>
+            <p className="text-[11px]" style={{ color: "hsl(var(--op-muted))" }}>
+              Fotos · video · audio · metadatos GPS
+            </p>
           </div>
+          <span className="op-chip op-chip--blue">{rows.length}</span>
+        </header>
 
+        <main className="px-3 py-4 space-y-3 max-w-3xl mx-auto">
           <div className="relative">
-            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "hsl(var(--op-muted))" }} />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por cliente, servicio o folio…"
-              className="pl-9"
+              className="pl-9 bg-transparent"
             />
           </div>
 
           <EvidenceFilters filter={filter} onChange={setFilter} />
 
           {loading ? (
-            <div className="grid place-items-center py-20 text-muted-foreground">
+            <div className="grid place-items-center py-20" style={{ color: "hsl(var(--op-muted))" }}>
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
           ) : filtered.length === 0 ? (
-            <div className="bg-card rounded-2xl p-10 text-center text-muted-foreground border border-dashed">
-              <ImageIcon className="h-10 w-10 mx-auto mb-3 opacity-40" />
-              <p className="text-sm">Sin evidencia para mostrar</p>
+            <div className="op-panel p-10 text-center" style={{ color: "hsl(var(--op-muted))" }}>
+              <ImageIcon className="h-10 w-10 mx-auto mb-3 opacity-50" />
+              <p className="text-sm">Sin evidencia registrada todavía.</p>
+              <p className="text-[11px] mt-1">Captura fotos antes, durante y al finalizar cada trabajo.</p>
             </div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
@@ -127,7 +142,9 @@ export default function ProviderEvidence() {
             </div>
           )}
         </main>
-      </div>
+
+        <ProviderBottomNav />
+      </ProviderShell>
     </>
   );
 }

@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Clock, MapPin, Loader2, Navigation } from "lucide-react";
+import {
+  Bell, LifeBuoy, Loader2, MapPin, Navigation, Phone, Camera,
+  CheckCircle2, ChevronUp, Clock, Wrench,
+} from "lucide-react";
 import { ProviderBottomNav } from "@/components/provider/ProviderBottomNav";
 import { ProviderMap, type RequestPin } from "@/components/provider/ProviderMap";
 import { AvailabilityToggle } from "@/components/provider/AvailabilityToggle";
@@ -14,6 +14,7 @@ import {
   IncomingRequestOverlay,
   type IncomingRequest,
 } from "@/components/provider/IncomingRequestOverlay";
+import { ProviderShell } from "@/components/provider/ProviderShell";
 import {
   distanceKm,
   estimatePayout,
@@ -25,6 +26,17 @@ import { getService, REQUEST_STATUS_LABEL, type ServiceType } from "@/lib/servic
 import { cn } from "@/lib/utils";
 import { ProviderStatusChecklist } from "@/components/provider/ProviderStatusChecklist";
 
+/* ---------- status pill helpers ---------- */
+const STATE_CLASS: Record<ProviderOperationalState, string> = {
+  offline: "op-status--offline",
+  available: "op-status--available",
+  pending_request: "op-status--busy",
+  en_route: "op-status--enroute",
+  arrived: "op-status--enroute",
+  servicing: "op-status--service",
+  completed: "op-status--available",
+};
+
 export default function ProviderHome() {
   const { user } = useAuth();
   const nav = useNavigate();
@@ -35,10 +47,12 @@ export default function ProviderHome() {
   const [requests, setRequests] = useState<any[]>([]);
   const [activeReq, setActiveReq] = useState<any | null>(null);
   const [incoming, setIncoming] = useState<IncomingRequest | null>(null);
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
   const dismissedRef = useRef<Set<string>>(new Set());
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [sheetExpanded, setSheetExpanded] = useState(false);
 
-  // bootstrap provider + services
+  /* ---------- bootstrap ---------- */
   useEffect(() => {
     if (!user) return;
     (async () => {
@@ -46,20 +60,24 @@ export default function ProviderHome() {
       const { data: p } = await supabase.from("providers").select("*").eq("user_id", user.id).maybeSingle();
       setProvider(p);
       if (p) {
-        if (p.current_lat && p.current_lng) {
-          setLocation({ lat: p.current_lat, lng: p.current_lng });
-        }
+        if (p.current_lat && p.current_lng) setLocation({ lat: p.current_lat, lng: p.current_lng });
         const { data: svc } = await supabase
           .from("provider_services")
           .select("service_type, active")
           .eq("provider_id", p.id);
         setServices(new Set((svc ?? []).filter((s) => s.active).map((s) => s.service_type as ServiceType)));
       }
+      // notifications count (best-effort)
+      const { count } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .is("read_at", null);
+      setUnreadAlerts(count ?? 0);
       setLoading(false);
     })();
   }, [user]);
 
-  // Realtime: react to status changes on own provider row (e.g. admin approves)
   useEffect(() => {
     if (!user) return;
     const ch = supabase
@@ -67,15 +85,13 @@ export default function ProviderHome() {
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "providers", filter: `user_id=eq.${user.id}` },
-        (payload) => {
-          setProvider((prev: any) => ({ ...(prev ?? {}), ...(payload.new as any) }));
-        }
+        (payload) => setProvider((prev: any) => ({ ...(prev ?? {}), ...(payload.new as any) })),
       )
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [user]);
 
-  // GPS watch
+  /* ---------- GPS watch ---------- */
   useEffect(() => {
     if (!provider) return;
     if (!("geolocation" in navigator)) return;
@@ -83,11 +99,10 @@ export default function ProviderHome() {
       (pos) => {
         const next = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setLocation(next);
-        // throttle DB updates: only push every ~30s OR if moved > 100m
         pushLocation(next);
       },
       () => {},
-      { enableHighAccuracy: true, maximumAge: 15_000, timeout: 20_000 }
+      { enableHighAccuracy: true, maximumAge: 15_000, timeout: 20_000 },
     );
     return () => navigator.geolocation.clearWatch(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -105,7 +120,7 @@ export default function ProviderHome() {
       .eq("id", provider.id);
   }
 
-  // realtime requests
+  /* ---------- realtime requests ---------- */
   useEffect(() => {
     if (!provider) return;
     loadRequests();
@@ -131,7 +146,6 @@ export default function ProviderHome() {
     setActiveReq(mine ?? null);
   }
 
-  // Filter pending requests by enabled services + coverage radius
   const eligible = useMemo(() => {
     if (!provider || provider.status !== "approved" || !provider.is_online) return [];
     const radius = Number(provider.coverage_radius_km ?? 10);
@@ -144,10 +158,8 @@ export default function ProviderHome() {
     });
   }, [requests, services, location, provider]);
 
-  // Surface incoming overlay for the freshest eligible pending request
   useEffect(() => {
-    if (incoming) return;
-    if (activeReq) return;
+    if (incoming || activeReq) return;
     const next = eligible.find((r) => !dismissedRef.current.has(r.id));
     if (!next) return;
     setIncoming({
@@ -164,20 +176,16 @@ export default function ProviderHome() {
   const pins: RequestPin[] = useMemo(() => {
     const out: RequestPin[] = [];
     if (activeReq) {
-      out.push({
-        id: activeReq.id,
-        lat: activeReq.origin_lat,
-        lng: activeReq.origin_lng,
-        highlight: true,
-      });
+      out.push({ id: activeReq.id, lat: activeReq.origin_lat, lng: activeReq.origin_lng, highlight: true });
     } else {
       eligible.slice(0, 12).forEach((r) =>
-        out.push({ id: r.id, lat: r.origin_lat, lng: r.origin_lng, highlight: incoming?.id === r.id })
+        out.push({ id: r.id, lat: r.origin_lat, lng: r.origin_lng, highlight: incoming?.id === r.id }),
       );
     }
     return out;
   }, [eligible, activeReq, incoming]);
 
+  /* ---------- actions ---------- */
   async function toggleOnline(next: boolean) {
     if (!provider) return;
     setBusyOnline(true);
@@ -188,7 +196,7 @@ export default function ProviderHome() {
     setBusyOnline(false);
     if (error) return toast.error(error.message);
     setProvider({ ...provider, is_online: next, operational_state: next ? "available" : "offline" });
-    toast.success(next ? "Conectado" : "Desconectado");
+    toast.success(next ? "En servicio" : "Fuera de servicio");
   }
 
   async function acceptIncoming() {
@@ -199,16 +207,12 @@ export default function ProviderHome() {
       .update({ provider_id: provider.id, status: "accepted", accepted_at: new Date().toISOString() })
       .eq("id", reqId)
       .eq("status", "pending");
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
+    if (error) return toast.error(error.message);
     await supabase.from("providers").update({ operational_state: "en_route" }).eq("id", provider.id);
     setIncoming(null);
-    toast.success("Solicitud aceptada");
+    toast.success("Trabajo aceptado");
     loadRequests();
   }
-
   function rejectIncoming() {
     if (!incoming) return;
     dismissedRef.current.add(incoming.id);
@@ -229,19 +233,17 @@ export default function ProviderHome() {
     }
   }
 
+  /* ---------- early returns ---------- */
   if (loading) {
     return (
-      <div className="min-h-screen grid place-items-center">
-        <Loader2 className="animate-spin text-primary" />
-      </div>
+      <ProviderShell fullscreen>
+        <div className="absolute inset-0 grid place-items-center">
+          <Loader2 className="animate-spin" style={{ color: "hsl(var(--op-blue))" }} />
+        </div>
+      </ProviderShell>
     );
   }
-
-  // Provider not yet registered → wizard
-  if (!provider) {
-    nav("/proveedor/registro", { replace: true });
-    return null;
-  }
+  if (!provider) { nav("/proveedor/registro", { replace: true }); return null; }
   if (provider.status !== "approved") {
     return <ProviderStatusChecklist provider={provider} servicesCount={services.size} />;
   }
@@ -250,15 +252,17 @@ export default function ProviderHome() {
     (provider.operational_state as ProviderOperationalState) ??
     (provider.is_online ? "available" : "offline");
 
-  const activeSvc = activeReq ? (() => { try { return getService(activeReq.service_type); } catch { return null; } })() : null;
+  const activeSvc = activeReq
+    ? (() => { try { return getService(activeReq.service_type); } catch { return null; } })()
+    : null;
   const activeDist = activeReq && location
     ? distanceKm(location, { lat: activeReq.origin_lat, lng: activeReq.origin_lng })
     : null;
   const activeEta = activeDist != null ? etaMinutes(activeDist) : null;
 
   return (
-    <div className="fixed inset-0 bg-background overflow-hidden">
-      {/* MAP layer */}
+    <ProviderShell fullscreen>
+      {/* MAP */}
       <ProviderMap
         providerLocation={location}
         requests={pins}
@@ -267,24 +271,64 @@ export default function ProviderHome() {
         className="absolute inset-0"
       />
 
-      {/* TOP status pill */}
-      <div className="absolute top-0 inset-x-0 pt-[calc(env(safe-area-inset-top)+0.5rem)] px-3 z-30 pointer-events-none">
-        <div className="flex items-center justify-between gap-2">
-          <div className="surface-float rounded-full px-3 py-1.5 flex items-center gap-2 pointer-events-auto">
-            <span className={cn(
-              "h-2.5 w-2.5 rounded-full",
-              opState === "offline" ? "bg-muted-foreground" :
-              opState === "available" ? "bg-success animate-pulse" :
-              "bg-primary"
-            )} />
-            <span className="text-xs font-semibold">{OPERATIONAL_LABEL[opState]}</span>
+      {/* dim gradient for legibility */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-32"
+        style={{ background: "linear-gradient(180deg, hsl(222 47% 5% / 0.55), transparent)" }}
+      />
+
+      {/* TOP BAR */}
+      <div
+        className="absolute top-0 inset-x-0 z-30 px-3 pointer-events-none"
+        style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.55rem)" }}
+      >
+        <div className="flex items-center gap-2">
+          {/* Status pill (left) */}
+          <div className="op-float rounded-full px-3 py-1.5 flex items-center gap-2 pointer-events-auto">
+            <span className={cn("op-status-dot", STATE_CLASS[opState])} />
+            <span className="text-[11.5px] font-bold uppercase tracking-wider" style={{ color: "hsl(var(--op-fg))" }}>
+              {OPERATIONAL_LABEL[opState]}
+            </span>
           </div>
+
+          <div className="flex-1" />
+
+          {/* Notifications */}
           <button
+            type="button"
+            onClick={() => toast.message(unreadAlerts ? `${unreadAlerts} alertas pendientes` : "Sin alertas")}
+            className="op-float rounded-full h-10 w-10 grid place-items-center pointer-events-auto relative"
+            aria-label="Alertas"
+          >
+            <Bell className="h-4 w-4" style={{ color: "hsl(var(--op-fg))" }} />
+            {unreadAlerts > 0 && (
+              <span
+                className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full grid place-items-center text-[10px] font-bold"
+                style={{ background: "hsl(var(--op-amber))", color: "hsl(35 100% 10%)" }}
+              >
+                {unreadAlerts > 9 ? "9+" : unreadAlerts}
+              </span>
+            )}
+          </button>
+
+          {/* Recenter */}
+          <button
+            type="button"
             onClick={() => location && nav(0)}
-            className="surface-float rounded-full h-9 w-9 grid place-items-center pointer-events-auto"
+            className="op-float rounded-full h-10 w-10 grid place-items-center pointer-events-auto"
             aria-label="Recentrar"
           >
-            <Navigation className="h-4 w-4 text-primary" />
+            <Navigation className="h-4 w-4" style={{ color: "hsl(var(--op-blue))" }} />
+          </button>
+
+          {/* Quick support */}
+          <button
+            type="button"
+            onClick={() => nav("/ayuda")}
+            className="op-float rounded-full h-10 w-10 grid place-items-center pointer-events-auto"
+            aria-label="Soporte"
+          >
+            <LifeBuoy className="h-4 w-4" style={{ color: "hsl(var(--op-amber))" }} />
           </button>
         </div>
       </div>
@@ -301,7 +345,7 @@ export default function ProviderHome() {
                   distanceKm(location, { lat: incoming.origin_lat, lng: incoming.origin_lng }),
                   Number(provider.base_fee ?? 0),
                   Number(provider.per_km_fee ?? 0),
-                  Number(provider.commission_pct ?? 15)
+                  Number(provider.commission_pct ?? 15),
                 )
               : undefined
           }
@@ -313,10 +357,26 @@ export default function ProviderHome() {
       {/* BOTTOM SHEET */}
       <div
         className="absolute left-0 right-0 z-30"
-        style={{ bottom: "calc(env(safe-area-inset-bottom) + 4.5rem)" }}
+        style={{ bottom: "calc(env(safe-area-inset-bottom) + 4rem)" }}
       >
-        <div className="mx-3">
-          <Card className="surface-float p-4 space-y-3 max-h-[55vh] overflow-y-auto">
+        <div className="mx-2">
+          <div
+            className={cn(
+              "op-float rounded-2xl p-3 transition-all",
+              sheetExpanded ? "max-h-[65vh]" : "max-h-[44vh]",
+              "overflow-y-auto",
+            )}
+          >
+            {/* drag handle */}
+            <button
+              type="button"
+              onClick={() => setSheetExpanded((v) => !v)}
+              className="w-full flex flex-col items-center -mt-1 mb-2 pointer-events-auto"
+              aria-label="Expandir panel"
+            >
+              <span className="h-1 w-10 rounded-full" style={{ background: "hsl(var(--op-line))" }} />
+            </button>
+
             {activeReq ? (
               <ActiveServicePanel
                 req={activeReq}
@@ -325,132 +385,246 @@ export default function ProviderHome() {
                 etaMin={activeEta}
                 onAdvance={advanceStatus}
                 onDetail={() => nav(`/request/${activeReq.id}`)}
+                onEvidence={() => nav("/proveedor/evidencia")}
               />
             ) : (
-              <>
-                <AvailabilityToggle
-                  online={!!provider.is_online}
-                  busy={busyOnline}
-                  onToggle={toggleOnline}
-                />
-
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                      {provider.is_online ? "Solicitudes cercanas" : "Activa para ver solicitudes"}
-                    </p>
-                    {provider.is_online && (
-                      <Badge variant="secondary" className="text-[10px]">
-                        {eligible.length}
-                      </Badge>
-                    )}
-                  </div>
-                  {provider.is_online && eligible.length === 0 && (
-                    <div className="text-center py-6 text-sm text-muted-foreground">
-                      <Clock className="h-5 w-5 mx-auto mb-1 opacity-60" />
-                      Sin solicitudes en tu zona ahora.
-                    </div>
-                  )}
-                  <ul className="space-y-1.5">
-                    {eligible.slice(0, 5).map((r) => {
-                      const sv = (() => { try { return getService(r.service_type); } catch { return null; } })();
-                      const Ic = sv?.icon;
-                      const d = location ? distanceKm(location, { lat: r.origin_lat, lng: r.origin_lng }) : null;
-                      return (
-                        <li key={r.id}>
-                          <button
-                            onClick={() => setIncoming({
-                              id: r.id, service_type: r.service_type,
-                              origin_lat: r.origin_lat, origin_lng: r.origin_lng,
-                              origin_address: r.origin_address, quoted_price: r.quoted_price,
-                              priority: (r.notes ?? "").includes("priority=sos") ? "sos" : "normal",
-                            })}
-                            className="w-full text-left flex items-center gap-3 p-2 rounded-xl hover:bg-muted/40 transition-colors"
-                          >
-                            {Ic && (
-                              <span className={cn("h-9 w-9 rounded-lg grid place-items-center text-white shrink-0", sv?.color)}>
-                                <Ic className="h-4 w-4" />
-                              </span>
-                            )}
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-semibold capitalize truncate">{sv?.label ?? r.service_type}</p>
-                              <p className="text-[11px] text-muted-foreground truncate flex items-center gap-1">
-                                <MapPin className="h-3 w-3" />{r.origin_address ?? "Ubicación"}
-                              </p>
-                            </div>
-                            {d != null && <span className="text-xs tabular-nums text-muted-foreground">{d.toFixed(1)} km</span>}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              </>
+              <IdlePanel
+                provider={provider}
+                online={!!provider.is_online}
+                busy={busyOnline}
+                eligibleCount={eligible.length}
+                eligible={eligible}
+                location={location}
+                onToggle={toggleOnline}
+                onPick={(r) => setIncoming({
+                  id: r.id, service_type: r.service_type,
+                  origin_lat: r.origin_lat, origin_lng: r.origin_lng,
+                  origin_address: r.origin_address, quoted_price: r.quoted_price,
+                  priority: (r.notes ?? "").includes("priority=sos") ? "sos" : "normal",
+                })}
+              />
             )}
-          </Card>
+          </div>
         </div>
       </div>
 
       <ProviderBottomNav />
+    </ProviderShell>
+  );
+}
+
+/* ============================ subviews ============================ */
+
+function IdlePanel({
+  provider, online, busy, eligibleCount, eligible, location, onToggle, onPick,
+}: any) {
+  return (
+    <div className="space-y-3">
+      <AvailabilityToggle online={online} busy={busy} onToggle={onToggle} />
+
+      {/* shift stats */}
+      <div className="grid grid-cols-3 gap-2">
+        <ShiftStat label="Hoy" value={`${provider.total_jobs ?? 0}`} sub="trabajos" />
+        <ShiftStat label="Radio" value={`${provider.coverage_radius_km ?? 10}`} sub="km" />
+        <ShiftStat label="Rating" value={`${Number(provider.rating ?? 5).toFixed(1)}★`} sub="" />
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between mb-1.5 px-0.5">
+          <p className="text-[10.5px] font-bold uppercase tracking-wider" style={{ color: "hsl(var(--op-muted))" }}>
+            {online ? "Cola de solicitudes" : "Activa para recibir trabajos"}
+          </p>
+          {online && (
+            <span className="op-chip op-chip--blue">{eligibleCount} en zona</span>
+          )}
+        </div>
+
+        {online && eligibleCount === 0 && (
+          <div className="op-panel-2 text-center py-6 text-sm" style={{ color: "hsl(var(--op-muted))" }}>
+            <Clock className="h-5 w-5 mx-auto mb-1 opacity-70" />
+            Esperando trabajos en tu zona…
+          </div>
+        )}
+
+        <ul className="space-y-1.5">
+          {eligible.slice(0, 6).map((r: any) => {
+            const sv = (() => { try { return getService(r.service_type); } catch { return null; } })();
+            const Ic = sv?.icon;
+            const d = location ? distanceKm(location, { lat: r.origin_lat, lng: r.origin_lng }) : null;
+            const sos = (r.notes ?? "").includes("priority=sos");
+            return (
+              <li key={r.id}>
+                <button
+                  onClick={() => onPick(r)}
+                  className="w-full text-left flex items-center gap-3 p-2.5 op-panel-2 hover:brightness-125 transition"
+                >
+                  <span
+                    className="h-10 w-10 rounded-lg grid place-items-center shrink-0"
+                    style={{
+                      background: "hsl(var(--op-blue-soft))",
+                      color: "hsl(var(--op-blue))",
+                      border: "1px solid hsl(var(--op-blue) / 0.3)",
+                    }}
+                  >
+                    {Ic ? <Ic className="h-5 w-5" /> : <Wrench className="h-5 w-5" />}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-sm font-bold capitalize truncate" style={{ color: "hsl(var(--op-fg))" }}>
+                        {sv?.label ?? r.service_type}
+                      </p>
+                      {sos && <span className="op-chip op-chip--red text-[9px] py-0">SOS</span>}
+                    </div>
+                    <p className="text-[11px] truncate flex items-center gap-1" style={{ color: "hsl(var(--op-muted))" }}>
+                      <MapPin className="h-3 w-3" />{r.origin_address ?? "Ubicación"}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-bold tabular-nums" style={{ color: "hsl(var(--op-fg))" }}>
+                      {d != null ? `${d.toFixed(1)} km` : "—"}
+                    </p>
+                    {r.quoted_price && (
+                      <p className="text-[11px] tabular-nums font-semibold" style={{ color: "hsl(var(--op-green))" }}>
+                        ${Number(r.quoted_price).toLocaleString("es-MX")}
+                      </p>
+                    )}
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function ShiftStat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="op-stat text-center">
+      <div className="op-stat__label">{label}</div>
+      <div className="op-stat__value">
+        {value}
+        {sub && <span className="ml-1 text-[10px] font-medium" style={{ color: "hsl(var(--op-muted))" }}>{sub}</span>}
+      </div>
     </div>
   );
 }
 
 function ActiveServicePanel({
-  req, svc, distKm: dKm, etaMin, onAdvance, onDetail,
+  req, svc, distKm: dKm, etaMin, onAdvance, onDetail, onEvidence,
 }: {
   req: any; svc: any; distKm: number | null; etaMin: number | null;
-  onAdvance: (s: string) => void; onDetail: () => void;
+  onAdvance: (s: string) => void; onDetail: () => void; onEvidence: () => void;
 }) {
   const Ic = svc?.icon;
   const next = nextStatus(req.status);
+  const steps = [
+    { key: "accepted",   label: "Aceptado" },
+    { key: "enroute",    label: "En camino" },
+    { key: "arrived",    label: "En sitio" },
+    { key: "in_progress",label: "En servicio" },
+    { key: "completed",  label: "Completado" },
+  ];
+  const currentIdx = steps.findIndex((s) => s.key === req.status);
+
   return (
     <div className="space-y-3">
+      {/* Header */}
       <div className="flex items-center gap-3">
-        {Ic && (
-          <span className={cn("h-12 w-12 rounded-2xl grid place-items-center text-white shrink-0", svc?.color)}>
-            <Ic className="h-6 w-6" />
-          </span>
-        )}
+        <span
+          className="h-12 w-12 rounded-2xl grid place-items-center shrink-0"
+          style={{
+            background: "hsl(var(--op-blue-soft))",
+            color: "hsl(var(--op-blue))",
+            border: "1px solid hsl(var(--op-blue) / 0.35)",
+          }}
+        >
+          {Ic ? <Ic className="h-6 w-6" /> : <Wrench className="h-6 w-6" />}
+        </span>
         <div className="flex-1 min-w-0">
-          <p className="font-bold capitalize truncate">{svc?.label ?? req.service_type}</p>
-          <p className="text-xs text-muted-foreground truncate">{req.origin_address ?? "Ubicación"}</p>
+          <p className="font-bold capitalize truncate" style={{ color: "hsl(var(--op-fg))" }}>
+            {svc?.label ?? req.service_type}
+          </p>
+          <p className="text-xs truncate" style={{ color: "hsl(var(--op-muted))" }}>
+            {req.origin_address ?? "Ubicación"}
+          </p>
         </div>
-        <Badge variant="secondary">{REQUEST_STATUS_LABEL[req.status] ?? req.status}</Badge>
+        <span className="op-chip op-chip--blue">{REQUEST_STATUS_LABEL[req.status] ?? req.status}</span>
       </div>
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <Stat label="Distancia" value={dKm != null ? `${dKm.toFixed(1)} km` : "—"} />
-        <Stat label="ETA" value={etaMin != null ? `${etaMin} min` : "—"} />
-        <Stat label="Pago" value={req.quoted_price ? `$${req.quoted_price}` : "—"} />
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        {next ? (
-          <Button onClick={() => onAdvance(next.value)}>{next.label}</Button>
-        ) : (
-          <Button disabled>Completado</Button>
-        )}
-        <Button variant="outline" onClick={onDetail}>Detalle</Button>
-      </div>
-    </div>
-  );
-}
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-lg bg-muted/40 py-2">
-      <p className="text-[10px] text-muted-foreground">{label}</p>
-      <p className="text-sm font-semibold tabular-nums">{value}</p>
+      {/* Metrics */}
+      <div className="grid grid-cols-3 gap-2">
+        <div className="op-stat text-center">
+          <div className="op-stat__label">Distancia</div>
+          <div className="op-stat__value">{dKm != null ? `${dKm.toFixed(1)} km` : "—"}</div>
+        </div>
+        <div className="op-stat text-center">
+          <div className="op-stat__label">ETA</div>
+          <div className="op-stat__value">{etaMin != null ? `${etaMin} min` : "—"}</div>
+        </div>
+        <div className="op-stat text-center">
+          <div className="op-stat__label">Pago</div>
+          <div className="op-stat__value" style={{ color: "hsl(var(--op-green))" }}>
+            {req.quoted_price ? `$${Number(req.quoted_price).toLocaleString("es-MX")}` : "—"}
+          </div>
+        </div>
+      </div>
+
+      {/* Timeline */}
+      <ul className="space-y-1.5 px-1">
+        {steps.map((s, i) => (
+          <li
+            key={s.key}
+            className={cn(
+              "op-tick",
+              i < currentIdx && "op-tick--done",
+              i === currentIdx && "op-tick--active",
+            )}
+            style={{ color: i <= currentIdx ? "hsl(var(--op-fg))" : "hsl(var(--op-muted))" }}
+          >
+            {s.label}
+          </li>
+        ))}
+      </ul>
+
+      {/* Big operational actions */}
+      <div className="grid grid-cols-1 gap-2 pt-1">
+        {next ? (
+          <button onClick={() => onAdvance(next.value)} className="op-action op-action--primary">
+            <ChevronUp className="h-5 w-5" />{next.label}
+          </button>
+        ) : (
+          <button disabled className="op-action op-action--ghost opacity-60">
+            <CheckCircle2 className="h-5 w-5" />Completado
+          </button>
+        )}
+
+        <div className="grid grid-cols-3 gap-2">
+          <button onClick={onEvidence} className="op-action op-action--ghost text-[12px]">
+            <Camera className="h-4 w-4" />Evidencia
+          </button>
+          <button onClick={onDetail} className="op-action op-action--ghost text-[12px]">
+            <MapPin className="h-4 w-4" />Detalle
+          </button>
+          <a
+            href="tel:"
+            className="op-action op-action--amber text-[12px]"
+          >
+            <Phone className="h-4 w-4" />Cliente
+          </a>
+        </div>
+      </div>
     </div>
   );
 }
 
 function nextStatus(s: string): { value: string; label: string } | null {
   switch (s) {
-    case "accepted": return { value: "enroute", label: "En camino" };
-    case "enroute": return { value: "arrived", label: "Llegué" };
-    case "arrived": return { value: "in_progress", label: "Iniciar servicio" };
-    case "in_progress": return { value: "completed", label: "Completar" };
+    case "accepted":    return { value: "enroute",     label: "Iniciar ruta" };
+    case "enroute":     return { value: "arrived",     label: "He llegado" };
+    case "arrived":     return { value: "in_progress", label: "Iniciar servicio" };
+    case "in_progress": return { value: "completed",   label: "Completar servicio" };
     default: return null;
   }
 }
-
