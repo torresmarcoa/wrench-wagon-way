@@ -589,7 +589,13 @@ function ActiveServicePanel({
         ))}
       </ul>
 
+      {/* Inline evidence capture (until completed) */}
+      {req.status !== "completed" && (
+        <ActiveEvidenceCapture requestId={req.id} userId={userId} />
+      )}
+
       {/* Big operational actions */}
+
       <div className="grid grid-cols-1 gap-2 pt-1">
         {next ? (
           <button onClick={() => onAdvance(next.value)} className="op-action op-action--primary">
