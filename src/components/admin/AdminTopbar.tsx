@@ -44,6 +44,9 @@ export function AdminTopbar() {
   const { user, signOut } = useAuth();
   const alerts = useAdminAlerts();
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const titleKey = findNavKey(pathname);
+  const title = titleKey ? t(`admin.nav.${titleKey}`) : t("admin.brand");
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -109,7 +112,7 @@ export function AdminTopbar() {
       <SidebarTrigger className="text-[hsl(var(--admin-muted))] hover:text-[hsl(var(--admin-fg))]" />
       <div className="hidden flex-col leading-tight md:flex">
         <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[hsl(var(--admin-muted))]">Admin console</span>
-        <h1 className="text-[14px] font-semibold text-[hsl(var(--admin-fg))]">{currentTitle(pathname)}</h1>
+        <h1 className="text-[14px] font-semibold text-[hsl(var(--admin-fg))]">{title}</h1>
       </div>
 
       {/* Search trigger */}
