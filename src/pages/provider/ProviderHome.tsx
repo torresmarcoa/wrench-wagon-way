@@ -513,9 +513,9 @@ function ShiftStat({ label, value, sub }: { label: string; value: string; sub?: 
 }
 
 function ActiveServicePanel({
-  req, svc, distKm: dKm, etaMin, onAdvance, onDetail, onEvidence,
+  req, svc, distKm: dKm, etaMin, userId, onAdvance, onDetail, onEvidence,
 }: {
-  req: any; svc: any; distKm: number | null; etaMin: number | null;
+  req: any; svc: any; distKm: number | null; etaMin: number | null; userId: string;
   onAdvance: (s: string) => void; onDetail: () => void; onEvidence: () => void;
 }) {
   const Ic = svc?.icon;
