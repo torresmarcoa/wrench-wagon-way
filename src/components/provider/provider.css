@@ -1,0 +1,192 @@
+/* ============================================================
+ * Provider operational theme — scoped to `.provider-shell` only.
+ * Keeps client + admin untouched while giving the provider app
+ * a darker, fleet-tool identity (Uber Driver / Samsara feel).
+ * ============================================================ */
+
+.provider-shell {
+  /* core palette */
+  --background: 222 47% 7%;          /* deep navy */
+  --foreground: 210 40% 96%;
+  --card: 222 36% 11%;               /* slate panel */
+  --card-foreground: 210 40% 96%;
+  --popover: 222 36% 11%;
+  --popover-foreground: 210 40% 96%;
+  --primary: 210 100% 56%;           /* electric blue */
+  --primary-foreground: 222 47% 6%;
+  --secondary: 220 25% 16%;
+  --secondary-foreground: 210 40% 96%;
+  --muted: 220 22% 14%;
+  --muted-foreground: 215 16% 60%;
+  --accent: 220 28% 18%;
+  --accent-foreground: 210 40% 96%;
+  --border: 220 22% 18%;
+  --input: 220 22% 18%;
+  --ring: 210 100% 56%;
+
+  /* operational accents */
+  --op-bg: 222 47% 7%;
+  --op-panel: 222 36% 11%;
+  --op-panel-2: 222 32% 14%;
+  --op-line: 220 22% 20%;
+  --op-fg: 210 40% 96%;
+  --op-muted: 215 16% 62%;
+
+  --op-blue: 210 100% 56%;
+  --op-blue-soft: 210 100% 56% / 0.14;
+  --op-amber: 35 100% 58%;           /* alerts / status */
+  --op-amber-soft: 35 100% 58% / 0.16;
+  --op-green: 152 70% 44%;           /* available / success */
+  --op-green-soft: 152 70% 44% / 0.16;
+  --op-red: 0 75% 58%;               /* sos / reject */
+  --op-red-soft: 0 75% 58% / 0.18;
+
+  color: hsl(var(--op-fg));
+  background: hsl(var(--op-bg));
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== Surfaces ===== */
+.provider-shell .op-surface {
+  background: hsl(var(--op-bg));
+}
+.provider-shell .op-panel {
+  background: hsl(var(--op-panel));
+  border: 1px solid hsl(var(--op-line));
+  border-radius: 0.875rem;
+}
+.provider-shell .op-panel-2 {
+  background: hsl(var(--op-panel-2));
+  border: 1px solid hsl(var(--op-line));
+  border-radius: 0.75rem;
+}
+.provider-shell .op-divider { border-color: hsl(var(--op-line)); }
+
+/* Floating glass header/sheet with subtle blue glow */
+.provider-shell .op-float {
+  background: linear-gradient(180deg, hsl(222 36% 13% / 0.94), hsl(222 36% 11% / 0.94));
+  border: 1px solid hsl(var(--op-line));
+  box-shadow:
+    0 10px 30px -10px hsl(0 0% 0% / 0.55),
+    0 0 0 1px hsl(var(--op-blue) / 0.06) inset;
+  backdrop-filter: blur(14px);
+}
+
+/* ===== Status pill ===== */
+.provider-shell .op-status-dot {
+  width: 0.55rem; height: 0.55rem; border-radius: 999px;
+  display: inline-block;
+}
+.provider-shell .op-status--offline   { background: hsl(var(--op-muted)); }
+.provider-shell .op-status--available { background: hsl(var(--op-green)); box-shadow: 0 0 0 4px hsl(var(--op-green) / 0.2); }
+.provider-shell .op-status--busy      { background: hsl(var(--op-amber)); box-shadow: 0 0 0 4px hsl(var(--op-amber) / 0.2); }
+.provider-shell .op-status--enroute   { background: hsl(var(--op-blue)); box-shadow: 0 0 0 4px hsl(var(--op-blue) / 0.22); }
+.provider-shell .op-status--service   { background: hsl(var(--op-blue)); }
+
+/* ===== Accent tokens ===== */
+.provider-shell .op-accent-blue  { color: hsl(var(--op-blue)); }
+.provider-shell .op-accent-amber { color: hsl(var(--op-amber)); }
+.provider-shell .op-accent-green { color: hsl(var(--op-green)); }
+.provider-shell .op-accent-red   { color: hsl(var(--op-red)); }
+
+.provider-shell .op-bg-blue   { background: hsl(var(--op-blue)); color: hsl(var(--primary-foreground)); }
+.provider-shell .op-bg-amber  { background: hsl(var(--op-amber)); color: hsl(35 100% 10%); }
+.provider-shell .op-bg-green  { background: hsl(var(--op-green)); color: hsl(152 70% 8%); }
+.provider-shell .op-bg-red    { background: hsl(var(--op-red)); color: hsl(0 0% 100%); }
+
+/* Soft chips */
+.provider-shell .op-chip {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.18rem 0.55rem; border-radius: 999px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em;
+  text-transform: uppercase;
+  border: 1px solid hsl(var(--op-line));
+  background: hsl(var(--op-panel-2));
+  color: hsl(var(--op-muted));
+}
+.provider-shell .op-chip--blue  { color: hsl(var(--op-blue));  background: hsl(var(--op-blue-soft));  border-color: hsl(var(--op-blue) / 0.35); }
+.provider-shell .op-chip--green { color: hsl(var(--op-green)); background: hsl(var(--op-green-soft)); border-color: hsl(var(--op-green) / 0.35); }
+.provider-shell .op-chip--amber { color: hsl(var(--op-amber)); background: hsl(var(--op-amber-soft)); border-color: hsl(var(--op-amber) / 0.35); }
+.provider-shell .op-chip--red   { color: hsl(var(--op-red));   background: hsl(var(--op-red-soft));   border-color: hsl(var(--op-red) / 0.4); }
+
+/* ===== Big tactile operational action button ===== */
+.provider-shell .op-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  width: 100%; min-height: 54px;
+  border-radius: 0.85rem;
+  font-weight: 700; font-size: 14px; letter-spacing: 0.02em;
+  text-transform: uppercase;
+  transition: transform 80ms ease, filter 120ms ease, background 120ms ease;
+  border: 1px solid transparent;
+}
+.provider-shell .op-action:active { transform: scale(0.985); }
+.provider-shell .op-action--primary { background: hsl(var(--op-blue)); color: hsl(var(--primary-foreground)); box-shadow: 0 10px 24px -10px hsl(var(--op-blue) / 0.55); }
+.provider-shell .op-action--success { background: hsl(var(--op-green)); color: hsl(152 70% 8%); }
+.provider-shell .op-action--danger  { background: hsl(var(--op-red));   color: white; }
+.provider-shell .op-action--ghost   { background: hsl(var(--op-panel-2)); color: hsl(var(--op-fg)); border-color: hsl(var(--op-line)); }
+.provider-shell .op-action--amber   { background: hsl(var(--op-amber)); color: hsl(35 100% 10%); }
+
+/* ===== Timeline ticks ===== */
+.provider-shell .op-tick {
+  position: relative; padding-left: 1.25rem;
+  font-size: 11px; color: hsl(var(--op-muted));
+}
+.provider-shell .op-tick::before {
+  content: ""; position: absolute; left: 0.25rem; top: 0.45rem;
+  width: 0.45rem; height: 0.45rem; border-radius: 999px;
+  background: hsl(var(--op-line));
+}
+.provider-shell .op-tick--done::before { background: hsl(var(--op-green)); box-shadow: 0 0 0 3px hsl(var(--op-green) / 0.18); }
+.provider-shell .op-tick--active::before { background: hsl(var(--op-blue)); box-shadow: 0 0 0 3px hsl(var(--op-blue) / 0.22); animation: opPulse 1.4s ease-in-out infinite; }
+
+@keyframes opPulse {
+  0%, 100% { box-shadow: 0 0 0 3px hsl(var(--op-blue) / 0.22); }
+  50%      { box-shadow: 0 0 0 6px hsl(var(--op-blue) / 0.06); }
+}
+
+/* Incoming urgency pulse */
+.provider-shell .op-incoming-ring {
+  box-shadow:
+    0 0 0 1px hsl(var(--op-amber) / 0.7),
+    0 0 0 6px hsl(var(--op-amber) / 0.2),
+    0 18px 40px -10px hsl(var(--op-amber) / 0.35);
+  animation: opIncoming 1.6s ease-in-out infinite;
+}
+.provider-shell .op-incoming-ring.sos {
+  box-shadow:
+    0 0 0 1px hsl(var(--op-red) / 0.8),
+    0 0 0 6px hsl(var(--op-red) / 0.2),
+    0 18px 40px -10px hsl(var(--op-red) / 0.45);
+}
+@keyframes opIncoming {
+  0%, 100% { filter: brightness(1.0); }
+  50%      { filter: brightness(1.12); }
+}
+
+/* Stat tile */
+.provider-shell .op-stat {
+  background: hsl(var(--op-panel-2));
+  border: 1px solid hsl(var(--op-line));
+  border-radius: 0.75rem;
+  padding: 0.55rem 0.65rem;
+}
+.provider-shell .op-stat__label {
+  font-size: 9.5px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: hsl(var(--op-muted));
+}
+.provider-shell .op-stat__value {
+  font-size: 15px; font-weight: 700; line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--op-fg));
+  margin-top: 2px;
+}
+
+/* Sticky page header used by sub-pages */
+.provider-shell .op-header {
+  position: sticky; top: 0; z-index: 30;
+  padding: 0.75rem 0.85rem;
+  padding-top: calc(env(safe-area-inset-top) + 0.55rem);
+  background: linear-gradient(180deg, hsl(222 47% 7% / 0.98), hsl(222 47% 7% / 0.85));
+  border-bottom: 1px solid hsl(var(--op-line));
+  backdrop-filter: blur(12px);
+}
