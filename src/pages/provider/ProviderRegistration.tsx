@@ -2,19 +2,24 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { AppHeader } from "@/components/AppHeader";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { ProviderShell } from "@/components/provider/ProviderShell";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
 import { ServicesPicker } from "@/components/provider/ServicesPicker";
 import { SERVICES, type ServiceType } from "@/lib/services";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Check, FileText, Loader2, ShieldCheck, Upload } from "lucide-react";
+import {
+  ArrowLeft, ArrowRight, Check, FileText, Loader2, ShieldCheck, Upload,
+  Radio, DollarSign, IdCard,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type StepKey = 1 | 2 | 3;
+
+const STEPS: { n: StepKey; label: string; icon: any }[] = [
+  { n: 1, label: "Operación", icon: Radio },
+  { n: 2, label: "Tarifa",    icon: DollarSign },
+  { n: 3, label: "Identidad", icon: IdCard },
+];
 
 export default function ProviderRegistration() {
   const { user } = useAuth();
@@ -24,21 +29,15 @@ export default function ProviderRegistration() {
   const [loading, setLoading] = useState(true);
   const [providerId, setProviderId] = useState<string | null>(null);
 
-  // Step 1
   const [businessName, setBusinessName] = useState("");
   const [services, setServices] = useState<Set<ServiceType>>(new Set(["librador"]));
-
-  // Step 2
   const [baseFee, setBaseFee] = useState("350");
   const [perKm, setPerKm] = useState("0");
   const [radius, setRadius] = useState("10");
-
-  // Step 3
   const [licenseUrl, setLicenseUrl] = useState<string | null>(null);
   const [ineUrl, setIneUrl] = useState<string | null>(null);
   const [uploadingDoc, setUploadingDoc] = useState<"license" | "ine" | null>(null);
 
-  // Bootstrap: if provider already exists, prefill and jump to docs step.
   useEffect(() => {
     if (!user) return;
     (async () => {
@@ -56,11 +55,7 @@ export default function ProviderRegistration() {
           .from("provider_services").select("service_type, active").eq("provider_id", p.id);
         const set = new Set((svc ?? []).filter((s) => s.active).map((s) => s.service_type as ServiceType));
         if (set.size > 0) setServices(set);
-        if (p.status === "approved") {
-          nav("/proveedor", { replace: true });
-          return;
-        }
-        // missing docs → jump to step 3
+        if (p.status === "approved") { nav("/proveedor", { replace: true }); return; }
         if (!p.license_url || !p.ine_url) setStep(3);
       }
       setLoading(false);
@@ -68,25 +63,19 @@ export default function ProviderRegistration() {
   }, [user, nav]);
 
   function toggleService(t: ServiceType, next: boolean) {
-    setServices((prev) => {
-      const n = new Set(prev);
-      if (next) n.add(t); else n.delete(t);
-      return n;
-    });
+    setServices((prev) => { const n = new Set(prev); next ? n.add(t) : n.delete(t); return n; });
   }
-
-  function validateStep1(): boolean {
-    if (!businessName.trim()) { toast.error("Pon el nombre de tu negocio"); return false; }
+  function validateStep1() {
+    if (!businessName.trim()) { toast.error("Pon el nombre de tu unidad"); return false; }
     if (services.size === 0) { toast.error("Selecciona al menos un servicio"); return false; }
     return true;
   }
-  function validateStep2(): boolean {
+  function validateStep2() {
     if (!baseFee || isNaN(Number(baseFee))) { toast.error("Tarifa base inválida"); return false; }
-    if (!radius || Number(radius) <= 0) { toast.error("Radio de cobertura inválido"); return false; }
+    if (!radius || Number(radius) <= 0) { toast.error("Radio inválido"); return false; }
     return true;
   }
 
-  // Persist provider row + services after step 2 (so we have providerId for uploads in step 3)
   async function persistProvider(): Promise<string | null> {
     if (!user) return null;
     const primary = Array.from(services)[0];
@@ -100,7 +89,6 @@ export default function ProviderRegistration() {
       coverage_radius_km: parseFloat(radius || "10"),
       status: "pending" as const,
     };
-
     if (providerId) {
       const { error } = await supabase.from("providers").update(payload).eq("id", providerId);
       if (error) { toast.error(error.message); return null; }
@@ -109,11 +97,8 @@ export default function ProviderRegistration() {
       if (error) { toast.error(error.message); return null; }
       setProviderId(data.id);
     }
-
     const pid = providerId ?? (await supabase.from("providers").select("id").eq("user_id", user.id).single()).data?.id;
     if (!pid) return null;
-
-    // Reset and reinsert services (simple sync)
     await supabase.from("provider_services").delete().eq("provider_id", pid);
     if (services.size > 0) {
       await supabase.from("provider_services").insert(
@@ -124,10 +109,8 @@ export default function ProviderRegistration() {
   }
 
   async function handleNext() {
-    if (step === 1) {
-      if (!validateStep1()) return;
-      setStep(2);
-    } else if (step === 2) {
+    if (step === 1) { if (!validateStep1()) return; setStep(2); }
+    else if (step === 2) {
       if (!validateStep2()) return;
       setBusy(true);
       const pid = await persistProvider();
@@ -138,211 +121,251 @@ export default function ProviderRegistration() {
 
   const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
   const MAX_SIZE = 10 * 1024 * 1024;
-
   function validateFile(file: File): string | null {
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      return "Formato no permitido. Usa JPG, PNG, WEBP o PDF.";
-    }
-    if (file.size > MAX_SIZE) {
-      return `El archivo pesa ${(file.size / 1024 / 1024).toFixed(1)} MB. Máximo 10 MB.`;
-    }
-    if (file.size < 1024) {
-      return "El archivo parece estar vacío o dañado.";
-    }
+    if (!ALLOWED_TYPES.includes(file.type)) return "Formato no permitido. Usa JPG, PNG, WEBP o PDF.";
+    if (file.size > MAX_SIZE) return `Máximo 10 MB.`;
+    if (file.size < 1024) return "Archivo vacío o dañado.";
     return null;
-  }
-
-  function describeUploadError(e: any): string {
-    const msg = (e?.message ?? "").toLowerCase();
-    if (!navigator.onLine) return "Sin conexión a internet. Revisa tu red.";
-    if (msg.includes("payload") || msg.includes("too large")) return "El archivo es demasiado grande.";
-    if (msg.includes("permission") || msg.includes("not authorized") || msg.includes("rls"))
-      return "No tienes permisos para subir este archivo. Inicia sesión otra vez.";
-    if (msg.includes("network") || msg.includes("fetch")) return "Error de red. Reintentando…";
-    if (msg.includes("duplicate")) return "Ya existe un archivo con ese nombre.";
-    return e?.message ?? "No se pudo subir el archivo.";
   }
 
   async function uploadDoc(kind: "license" | "ine", file: File) {
     if (!user) return;
-    const validationError = validateFile(file);
-    if (validationError) { toast.error(validationError); return; }
-
+    const err = validateFile(file);
+    if (err) { toast.error(err); return; }
     setUploadingDoc(kind);
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
     const path = `${user.id}/${kind}-${Date.now()}.${ext}`;
-    const MAX_RETRIES = 3;
-    let lastError: any = null;
-
-    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-      try {
-        const { error: upErr } = await supabase.storage
-          .from("provider-docs")
-          .upload(path, file, { upsert: true, contentType: file.type });
-        if (upErr) throw upErr;
-
-        let pid = providerId;
-        if (!pid) pid = await persistProvider();
-        if (!pid) throw new Error("No se encontró tu registro de proveedor.");
-        const patch = kind === "license" ? { license_url: path } : { ine_url: path };
-        const { error: updErr } = await supabase.from("providers").update(patch).eq("id", pid);
-        if (updErr) throw updErr;
-
-        if (kind === "license") setLicenseUrl(path); else setIneUrl(path);
-        toast.success(attempt > 1 ? `Documento subido (intento ${attempt})` : "Documento subido");
-        setUploadingDoc(null);
-        return;
-      } catch (e: any) {
-        lastError = e;
-        const isLast = attempt === MAX_RETRIES;
-        const msg = describeUploadError(e);
-        // Don't retry on permission/validation errors
-        const fatal = /permission|not authorized|rls|payload|too large|duplicate/i.test(e?.message ?? "");
-        if (fatal || isLast) {
-          toast.error(`${msg}${!fatal && isLast ? " (sin reintentos restantes)" : ""}`);
-          setUploadingDoc(null);
-          return;
-        }
-        toast.message(`${msg} Reintento ${attempt + 1}/${MAX_RETRIES}…`);
-        await new Promise((r) => setTimeout(r, 800 * attempt));
-      }
+    try {
+      const { error: upErr } = await supabase.storage.from("provider-docs")
+        .upload(path, file, { upsert: true, contentType: file.type });
+      if (upErr) throw upErr;
+      let pid = providerId;
+      if (!pid) pid = await persistProvider();
+      if (!pid) throw new Error("Sin registro de proveedor.");
+      const patch = kind === "license" ? { license_url: path } : { ine_url: path };
+      const { error: updErr } = await supabase.from("providers").update(patch).eq("id", pid);
+      if (updErr) throw updErr;
+      if (kind === "license") setLicenseUrl(path); else setIneUrl(path);
+      toast.success("Documento cargado");
+    } catch (e: any) {
+      toast.error(e.message ?? "No se pudo subir");
+    } finally {
+      setUploadingDoc(null);
     }
-    if (lastError) toast.error(describeUploadError(lastError));
-    setUploadingDoc(null);
   }
 
-  async function finalizeRegistration() {
-    if (!licenseUrl || !ineUrl) {
-      toast.error("Sube ambos documentos para enviar tu registro");
-      return;
-    }
-    toast.success("Registro enviado. El equipo LIBRA revisará tu cuenta.");
+  async function finalize() {
+    if (!licenseUrl || !ineUrl) { toast.error("Sube ambos documentos"); return; }
+    toast.success("Registro enviado. El equipo LIBRA revisará tu unidad.");
     nav("/proveedor", { replace: true });
   }
 
   if (loading) {
     return (
-      <div className="min-h-screen grid place-items-center">
-        <Loader2 className="animate-spin text-primary" />
-      </div>
+      <ProviderShell fullscreen>
+        <div className="h-full grid place-items-center">
+          <Loader2 className="animate-spin" style={{ color: "hsl(var(--op-blue))" }} />
+        </div>
+      </ProviderShell>
     );
   }
 
-  const progress = step === 1 ? 33 : step === 2 ? 66 : 100;
-
   return (
-    <div className="min-h-screen bg-background pb-32">
-      <AppHeader />
-      <main className="container max-w-md py-6 space-y-4">
-        <div className="text-center space-y-1">
-          <div className="mx-auto h-12 w-12 rounded-2xl bg-primary/10 grid place-items-center">
-            <ShieldCheck className="h-6 w-6 text-primary" />
+    <ProviderShell className="pb-32">
+      {/* Sticky operational header — full-bleed, no centered card */}
+      <header className="op-header">
+        <div className="flex items-center gap-3">
+          <div
+            className="h-9 w-9 rounded-lg grid place-items-center shrink-0"
+            style={{ background: "hsl(var(--op-blue-soft))", color: "hsl(var(--op-blue))" }}
+          >
+            <ShieldCheck className="h-5 w-5" />
           </div>
-          <h1 className="text-xl font-bold">Únete como proveedor</h1>
-          <p className="text-sm text-muted-foreground">Paso {step} de 3</p>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold tracking-[0.18em] uppercase" style={{ color: "hsl(var(--op-muted))" }}>
+              Onboarding · Operador
+            </p>
+            <h1 className="text-[15px] font-bold leading-tight">Activar unidad</h1>
+          </div>
+          <span className="op-chip op-chip--amber">PENDIENTE</span>
         </div>
 
-        <Progress value={progress} className="h-1.5" />
+        {/* Segmented step indicator */}
+        <div className="mt-3 grid grid-cols-3 gap-1.5">
+          {STEPS.map((s) => {
+            const done = step > s.n;
+            const active = step === s.n;
+            const Icon = s.icon;
+            return (
+              <button
+                key={s.n}
+                onClick={() => (done ? setStep(s.n) : undefined)}
+                className={cn(
+                  "rounded-md px-2 py-2 text-left transition-all border",
+                  active && "ring-1",
+                )}
+                style={{
+                  background: active
+                    ? "hsl(var(--op-blue-soft))"
+                    : done
+                    ? "hsl(var(--op-panel-2))"
+                    : "transparent",
+                  borderColor: active
+                    ? "hsl(var(--op-blue) / 0.55)"
+                    : "hsl(var(--op-line))",
+                  color: active
+                    ? "hsl(var(--op-blue))"
+                    : done
+                    ? "hsl(var(--op-fg))"
+                    : "hsl(var(--op-muted))",
+                }}
+              >
+                <div className="flex items-center gap-1.5">
+                  <Icon className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  <span className="text-[9.5px] font-bold tracking-[0.12em] uppercase">
+                    {String(s.n).padStart(2, "0")}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] font-semibold leading-tight">{s.label}</p>
+              </button>
+            );
+          })}
+        </div>
+      </header>
 
+      <main className="px-3 pt-3 space-y-3">
         {step === 1 && (
-          <Card className="p-4 space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="biz">Nombre del negocio</Label>
-              <Input id="biz" value={businessName} onChange={(e) => setBusinessName(e.target.value)}
-                placeholder="Ej. Grúas Hernández" />
-            </div>
-            <div>
-              <Label className="mb-2 block">Servicios que ofreces</Label>
+          <section className="op-panel p-4 space-y-4">
+            <SectionHead n="01" title="Identidad operativa" hint="Nombre con el que verás tus solicitudes en pantalla." />
+            <Field label="Nombre de la unidad">
+              <Input
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                placeholder="Ej. Grúas Hernández"
+                className="op-input"
+              />
+            </Field>
+            <Field label="Servicios habilitados">
               <ServicesPicker active={services} onToggle={toggleService} busy={busy} />
-            </div>
-          </Card>
+            </Field>
+          </section>
         )}
 
         {step === 2 && (
-          <Card className="p-4 space-y-4">
+          <section className="op-panel p-4 space-y-4">
+            <SectionHead n="02" title="Configuración tarifaria" hint="Estos valores se usarán para calcular cada despacho." />
             <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="base">Banderazo ($)</Label>
-                <Input id="base" type="number" inputMode="decimal" value={baseFee}
-                  onChange={(e) => setBaseFee(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="km">Por km ($)</Label>
-                <Input id="km" type="number" inputMode="decimal" value={perKm}
-                  onChange={(e) => setPerKm(e.target.value)} />
-              </div>
+              <Field label="Banderazo (MXN)">
+                <Input type="number" inputMode="decimal" value={baseFee}
+                  onChange={(e) => setBaseFee(e.target.value)} className="op-input" />
+              </Field>
+              <Field label="Por km (MXN)">
+                <Input type="number" inputMode="decimal" value={perKm}
+                  onChange={(e) => setPerKm(e.target.value)} className="op-input" />
+              </Field>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="rad">Radio de cobertura (km)</Label>
-              <Input id="rad" type="number" inputMode="decimal" value={radius}
-                onChange={(e) => setRadius(e.target.value)} />
-              <p className="text-[11px] text-muted-foreground">
-                Solo recibirás solicitudes dentro de este radio desde tu ubicación actual.
-              </p>
-            </div>
-          </Card>
+            <Field label="Radio de cobertura (km)" hint="Solo recibirás despachos dentro de este radio.">
+              <Input type="number" inputMode="decimal" value={radius}
+                onChange={(e) => setRadius(e.target.value)} className="op-input" />
+            </Field>
+          </section>
         )}
 
         {step === 3 && (
-          <Card className="p-4 space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Sube tus documentos para verificar tu identidad. El admin los revisará antes de aprobarte.
-            </p>
-            <DocUploader
+          <section className="op-panel p-4 space-y-3">
+            <SectionHead n="03" title="Verificación de identidad" hint="Documentos requeridos por la unidad de control." />
+            <DocSlot
               label="Licencia de conducir"
+              code="LIC-01"
               uploaded={!!licenseUrl}
               uploading={uploadingDoc === "license"}
               onFile={(f) => uploadDoc("license", f)}
               validate={validateFile}
             />
-            <DocUploader
-              label="INE / identificación oficial"
+            <DocSlot
+              label="INE / Identificación oficial"
+              code="ID-02"
               uploaded={!!ineUrl}
               uploading={uploadingDoc === "ine"}
               onFile={(f) => uploadDoc("ine", f)}
               validate={validateFile}
             />
-          </Card>
+          </section>
         )}
+      </main>
 
+      {/* Sticky operational footer with primary action */}
+      <div
+        className="fixed bottom-0 inset-x-0 z-40 px-3 pt-3 pb-3 op-float"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.75rem)", borderTopWidth: 1 }}
+      >
         <div className="flex gap-2">
           {step > 1 && (
-            <Button variant="outline" className="flex-1" onClick={() => setStep((s) => (s - 1) as StepKey)} disabled={busy}>
+            <button
+              className="op-action op-action--ghost"
+              style={{ flex: "0 0 38%" }}
+              onClick={() => setStep((s) => (s - 1) as StepKey)}
+              disabled={busy}
+            >
               <ArrowLeft className="h-4 w-4" /> Atrás
-            </Button>
+            </button>
           )}
           {step < 3 ? (
-            <Button className="flex-1" onClick={handleNext} disabled={busy}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <>Continuar <ArrowRight className="h-4 w-4 ml-1" /></>}
-            </Button>
+            <button className="op-action op-action--primary flex-1" onClick={handleNext} disabled={busy}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : (<>Continuar <ArrowRight className="h-4 w-4" /></>)}
+            </button>
           ) : (
-            <Button className="flex-1" onClick={finalizeRegistration} disabled={!licenseUrl || !ineUrl || busy}>
-              Enviar registro
-            </Button>
+            <button className="op-action op-action--success flex-1"
+              onClick={finalize} disabled={!licenseUrl || !ineUrl || busy}>
+              <Check className="h-4 w-4" /> Enviar a control
+            </button>
           )}
         </div>
-      </main>
+      </div>
+    </ProviderShell>
+  );
+}
+
+/* ───────── helpers ───────── */
+
+function SectionHead({ n, title, hint }: { n: string; title: string; hint?: string }) {
+  return (
+    <div className="flex items-start justify-between gap-3 pb-1">
+      <div>
+        <p className="text-[10px] font-bold tracking-[0.16em] uppercase" style={{ color: "hsl(var(--op-muted))" }}>
+          BLOQUE {n}
+        </p>
+        <h2 className="text-[15px] font-bold mt-0.5">{title}</h2>
+        {hint && <p className="text-[11px] mt-1" style={{ color: "hsl(var(--op-muted))" }}>{hint}</p>}
+      </div>
     </div>
   );
 }
 
-function DocUploader({
-  label, uploaded, uploading, onFile, validate,
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-[10.5px] font-bold tracking-[0.1em] uppercase"
+        style={{ color: "hsl(var(--op-muted))" }}>{label}</label>
+      {children}
+      {hint && <p className="text-[10.5px]" style={{ color: "hsl(var(--op-muted))" }}>{hint}</p>}
+    </div>
+  );
+}
+
+function DocSlot({
+  label, code, uploaded, uploading, onFile, validate,
 }: {
-  label: string;
-  uploaded: boolean;
-  uploading: boolean;
-  onFile: (f: File) => void;
-  validate: (f: File) => string | null;
+  label: string; code: string; uploaded: boolean; uploading: boolean;
+  onFile: (f: File) => void; validate: (f: File) => string | null;
 }) {
-  const id = `doc-${label.replace(/\s+/g, "-")}`;
+  const id = `doc-${code}`;
   const [pending, setPending] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!pending) { setPreviewUrl(null); return; }
-    if (!pending.type.startsWith("image/")) { setPreviewUrl(null); return; }
+    if (!pending || !pending.type.startsWith("image/")) { setPreviewUrl(null); return; }
     const url = URL.createObjectURL(pending);
     setPreviewUrl(url);
     return () => URL.revokeObjectURL(url);
@@ -351,87 +374,87 @@ function DocUploader({
   function handleSelect(f: File) {
     const err = validate(f);
     if (err) { setError(err); setPending(null); return; }
-    setError(null);
-    setPending(f);
+    setError(null); setPending(f);
   }
 
-  function confirmUpload() {
-    if (!pending) return;
-    onFile(pending);
-    setPending(null);
-  }
-
-  // Preview state
   if (pending) {
     const isImage = pending.type.startsWith("image/");
     return (
-      <div className="rounded-xl border-2 border-primary/30 bg-primary/5 p-3 space-y-2">
+      <div className="op-panel-2 p-3 space-y-2" style={{ borderColor: "hsl(var(--op-blue) / 0.5)" }}>
         <div className="flex items-center gap-3">
           {isImage && previewUrl ? (
-            <img src={previewUrl} alt="vista previa" className="h-16 w-16 rounded-lg object-cover border border-border" />
+            <img src={previewUrl} alt="" className="h-14 w-14 rounded-md object-cover"
+              style={{ border: "1px solid hsl(var(--op-line))" }} />
           ) : (
-            <span className="h-16 w-16 rounded-lg bg-muted grid place-items-center text-muted-foreground">
+            <span className="h-14 w-14 rounded-md grid place-items-center"
+              style={{ background: "hsl(var(--op-panel))", color: "hsl(var(--op-muted))" }}>
               <FileText className="h-6 w-6" />
             </span>
           )}
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-            <p className="text-sm font-medium truncate">{pending.name}</p>
-            <p className="text-[11px] text-muted-foreground">
-              {(pending.size / 1024).toFixed(0)} KB · {pending.type || "archivo"}
+            <p className="text-[10px] font-bold tracking-[0.14em] uppercase" style={{ color: "hsl(var(--op-blue))" }}>
+              {code} · preview
+            </p>
+            <p className="text-sm font-semibold truncate">{pending.name}</p>
+            <p className="text-[10.5px]" style={{ color: "hsl(var(--op-muted))" }}>
+              {(pending.size / 1024).toFixed(0)} KB
             </p>
           </div>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" className="flex-1" onClick={confirmUpload} disabled={uploading}>
-            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar y subir"}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setPending(null)} disabled={uploading}>
+          <button className="op-action op-action--primary flex-1" style={{ minHeight: 44 }}
+            onClick={() => { onFile(pending); setPending(null); }} disabled={uploading}>
+            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Subir"}
+          </button>
+          <button className="op-action op-action--ghost" style={{ minHeight: 44, flex: "0 0 38%" }}
+            onClick={() => setPending(null)} disabled={uploading}>
             Cambiar
-          </Button>
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className={cn(
-        "flex items-center gap-3 p-3 rounded-xl border-2 border-dashed cursor-pointer transition-colors",
-        uploaded ? "border-success/40 bg-success/5" : "border-border hover:bg-muted/40",
-        error && "border-destructive/50 bg-destructive/5"
-      )}>
-        <span className={cn(
-          "h-10 w-10 rounded-xl grid place-items-center shrink-0",
-          uploaded ? "bg-success/15 text-success" : "bg-muted text-muted-foreground"
-        )}>
-          {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> :
-           uploaded ? <Check className="h-5 w-5" strokeWidth={3} /> :
-           <FileText className="h-5 w-5" />}
-        </span>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold">{label}</p>
-          <p className="text-[11px] text-muted-foreground">
-            {uploading ? "Subiendo… no cierres la app" :
-             uploaded ? "Cargado · toca para reemplazar" :
-             "JPG, PNG, WEBP o PDF · máx 10 MB"}
-          </p>
-        </div>
-        <Upload className="h-4 w-4 text-muted-foreground" />
-        <input
-          id={id}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,application/pdf"
-          className="hidden"
-          disabled={uploading}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) handleSelect(f);
-            e.target.value = "";
+    <div>
+      <label htmlFor={id} className="block cursor-pointer">
+        <div
+          className="flex items-center gap-3 p-3 rounded-lg transition-colors"
+          style={{
+            background: uploaded ? "hsl(var(--op-green-soft))" : "hsl(var(--op-panel-2))",
+            border: `1px dashed ${uploaded
+              ? "hsl(var(--op-green) / 0.5)"
+              : error ? "hsl(var(--op-red) / 0.55)" : "hsl(var(--op-line))"}`,
           }}
+        >
+          <span className="h-10 w-10 rounded-md grid place-items-center shrink-0"
+            style={{
+              background: uploaded ? "hsl(var(--op-green) / 0.18)" : "hsl(var(--op-panel))",
+              color: uploaded ? "hsl(var(--op-green))" : "hsl(var(--op-muted))",
+            }}>
+            {uploading ? <Loader2 className="h-5 w-5 animate-spin" />
+              : uploaded ? <Check className="h-5 w-5" strokeWidth={3} />
+              : <FileText className="h-5 w-5" />}
+          </span>
+          <div className="flex-1 min-w-0">
+            <p className="text-[10px] font-bold tracking-[0.14em] uppercase"
+              style={{ color: uploaded ? "hsl(var(--op-green))" : "hsl(var(--op-muted))" }}>
+              {code} {uploaded ? "· verificado" : "· requerido"}
+            </p>
+            <p className="text-sm font-semibold">{label}</p>
+            <p className="text-[10.5px]" style={{ color: "hsl(var(--op-muted))" }}>
+              {uploading ? "Subiendo…" : uploaded ? "Toca para reemplazar" : "JPG · PNG · WEBP · PDF · máx 10MB"}
+            </p>
+          </div>
+          <Upload className="h-4 w-4" style={{ color: "hsl(var(--op-muted))" }} />
+        </div>
+        <input id={id} type="file" className="hidden"
+          accept="image/jpeg,image/png,image/webp,application/pdf"
+          disabled={uploading}
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) handleSelect(f); e.target.value = ""; }}
         />
       </label>
-      {error && <p className="text-[11px] text-destructive px-1">{error}</p>}
+      {error && <p className="text-[11px] mt-1 px-1" style={{ color: "hsl(var(--op-red))" }}>{error}</p>}
     </div>
   );
 }

@@ -190,3 +190,20 @@
   border-bottom: 1px solid hsl(var(--op-line));
   backdrop-filter: blur(12px);
 }
+
+/* Dark operational input */
+.provider-shell .op-input,
+.provider-shell input.op-input {
+  background: hsl(var(--op-panel-2)) !important;
+  border: 1px solid hsl(var(--op-line)) !important;
+  color: hsl(var(--op-fg)) !important;
+  height: 44px;
+  border-radius: 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.provider-shell .op-input::placeholder { color: hsl(var(--op-muted)); }
+.provider-shell .op-input:focus-visible {
+  outline: none !important;
+  border-color: hsl(var(--op-blue) / 0.7) !important;
+  box-shadow: 0 0 0 3px hsl(var(--op-blue) / 0.18) !important;
+}
