@@ -65,7 +65,7 @@
 
 /* Floating glass header/sheet with subtle blue glow */
 .provider-shell .op-float {
-  background: linear-gradient(180deg, hsl(222 36% 13% / 0.94), hsl(222 36% 11% / 0.94));
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.96), hsl(220 28% 98% / 0.96));
   border: 1px solid hsl(var(--op-line));
   box-shadow:
     0 10px 30px -10px hsl(0 0% 0% / 0.55),
@@ -187,7 +187,7 @@
   position: sticky; top: 0; z-index: 30;
   padding: 0.75rem 0.85rem;
   padding-top: calc(env(safe-area-inset-top) + 0.55rem);
-  background: linear-gradient(180deg, hsl(222 47% 7% / 0.98), hsl(222 47% 7% / 0.85));
+  background: linear-gradient(180deg, hsl(0 0% 100% / 0.98), hsl(220 30% 97% / 0.88));
   border-bottom: 1px solid hsl(var(--op-line));
   backdrop-filter: blur(12px);
 }
