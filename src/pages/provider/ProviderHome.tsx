@@ -24,7 +24,7 @@ import {
 } from "@/lib/provider";
 import { getService, REQUEST_STATUS_LABEL, type ServiceType } from "@/lib/services";
 import { cn } from "@/lib/utils";
-import { ProviderStatusChecklist } from "@/components/provider/ProviderStatusChecklist";
+
 
 /* ---------- status pill helpers ---------- */
 const STATE_CLASS: Record<ProviderOperationalState, string> = {
