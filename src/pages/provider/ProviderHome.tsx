@@ -243,10 +243,8 @@ export default function ProviderHome() {
       </ProviderShell>
     );
   }
-  if (!provider) { nav("/proveedor/registro", { replace: true }); return null; }
-  if (provider.status !== "approved") {
-    return <ProviderStatusChecklist provider={provider} servicesCount={services.size} />;
-  }
+  if (!provider) return null;
+  if (provider.status !== "approved") return null;
 
   const opState: ProviderOperationalState =
     (provider.operational_state as ProviderOperationalState) ??
