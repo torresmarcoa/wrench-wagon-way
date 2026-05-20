@@ -62,7 +62,7 @@ const FeedbackThanks = lazy(() => import("./pages/FeedbackThanks"));
 const RequestGruaWizard = lazy(() => import("./pages/RequestGruaWizard"));
 const RequestAmbulanciaWizard = lazy(() => import("./pages/RequestAmbulanciaWizard"));
 const ServiceTracking = lazy(() => import("./pages/ServiceTracking"));
-const ProviderHome = lazy(() => import("./pages/provider/ProviderHome"));
+const ProviderGate = lazy(() => import("./components/provider/ProviderGate"));
 const ProviderRegistration = lazy(() => import("./pages/provider/ProviderRegistration"));
 const ProviderServices = lazy(() => import("./pages/provider/ProviderServices"));
 const ProviderEarnings = lazy(() => import("./pages/provider/ProviderEarnings"));
