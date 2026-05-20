@@ -133,7 +133,7 @@ const App = () => (
                 <Route path="/request/grua" element={<RequestGruaWizard />} />
                 <Route path="/request/ambulancia" element={<RequestAmbulanciaWizard />} />
                 <Route path="/seguimiento/:requestId" element={<ServiceTracking />} />
-                <Route path="/proveedor" element={<RoleProtected allow={["proveedor"]}><ProviderHome /></RoleProtected>} />
+                <Route path="/proveedor" element={<RoleProtected allow={["proveedor"]}><ProviderGate /></RoleProtected>} />
                 <Route path="/proveedor/registro" element={<RoleProtected allow={["proveedor"]}><ProviderRegistration /></RoleProtected>} />
                 <Route path="/proveedor/servicios" element={<RoleProtected allow={["proveedor"]}><ProviderServices /></RoleProtected>} />
                 <Route path="/proveedor/ganancias" element={<RoleProtected allow={["proveedor"]}><ProviderEarnings /></RoleProtected>} />
