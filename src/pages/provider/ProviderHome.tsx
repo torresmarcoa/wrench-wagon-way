@@ -24,7 +24,7 @@ import {
 } from "@/lib/provider";
 import { getService, REQUEST_STATUS_LABEL, type ServiceType } from "@/lib/services";
 import { cn } from "@/lib/utils";
-import { ProviderStatusChecklist } from "@/components/provider/ProviderStatusChecklist";
+
 
 /* ---------- status pill helpers ---------- */
 const STATE_CLASS: Record<ProviderOperationalState, string> = {
@@ -243,10 +243,8 @@ export default function ProviderHome() {
       </ProviderShell>
     );
   }
-  if (!provider) { nav("/proveedor/registro", { replace: true }); return null; }
-  if (provider.status !== "approved") {
-    return <ProviderStatusChecklist provider={provider} servicesCount={services.size} />;
-  }
+  if (!provider) return null;
+  if (provider.status !== "approved") return null;
 
   const opState: ProviderOperationalState =
     (provider.operational_state as ProviderOperationalState) ??
