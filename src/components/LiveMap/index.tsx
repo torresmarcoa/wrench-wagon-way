@@ -38,6 +38,7 @@ function LiveMapImpl({
   zoom = 14,
   markers = [],
   followUser = true,
+  autoCenterOnUser = true,
   onUserLocation,
   onAddressResolved,
   onPermissionChange,
@@ -132,7 +133,7 @@ function LiveMapImpl({
 
   function syncCameraToUser(fix: LocationFix, immediate = false) {
     const map = mapRef.current;
-    if (!map || !mapReadyRef.current || centerRef.current) return;
+    if (!autoCenterOnUser || !map || !mapReadyRef.current || centerRef.current) return;
 
     const movedEnough =
       !lastCameraFixRef.current || distanceMeters(lastCameraFixRef.current, fix) > 7;
@@ -270,7 +271,7 @@ function LiveMapImpl({
       setDebugInfo((d) => ({ ...d, tilesLoaded: true }));
       map.resize();
       requestAnimationFrame(() => map.resize());
-      if (latestFixRef.current) applyLocationFixToMap(latestFixRef.current, true);
+      if (latestFixRef.current) applyLocationFixToMap(latestFixRef.current, autoCenterOnUser);
     };
 
     map.once("load", onMapReady);

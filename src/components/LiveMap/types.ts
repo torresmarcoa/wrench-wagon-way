@@ -35,6 +35,7 @@ export interface LiveMapProps {
   zoom?: number;
   markers?: MapMarker[];
   followUser?: boolean;
+  autoCenterOnUser?: boolean;
   onUserLocation?: (coords: { lng: number; lat: number; accuracy?: number }) => void;
   onAddressResolved?: (address: string) => void;
   onPermissionChange?: (state: PermissionStateValue) => void;

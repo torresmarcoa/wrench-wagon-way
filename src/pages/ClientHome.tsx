@@ -29,11 +29,12 @@ import {
   Layers,
   CheckCircle2,
   ChevronDown,
+  Repeat,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function ClientHome() {
-  const { user } = useAuth();
+  const { user, role, roles, setActiveRole } = useAuth();
   const nav = useNavigate();
   const layout = useLayout();
   const { breakpoint, height: vh, prefersSidePanel } = layout;
@@ -160,6 +161,17 @@ export default function ClientHome() {
   const greetingInitial = (profile?.full_name?.[0] ?? "L").toUpperCase();
   const hasSearchMarker = Boolean(searchMarker);
   const hasUserCoords = Boolean(userCoords);
+  const isAdmin = roles.includes("admin");
+  const showProviderSwitch = roles.includes("proveedor") || isAdmin;
+
+  const switchRole = useCallback(
+    (nextRole: "proveedor" | "admin") => {
+      if (!roles.includes(nextRole) && !isAdmin) return;
+      setActiveRole(nextRole);
+      window.location.assign(nextRole === "admin" ? "/admin" : "/proveedor");
+    },
+    [isAdmin, roles, setActiveRole]
+  );
 
   // Stable identity to keep <LiveMap /> markers prop from changing every render.
   const mapMarkers = useMemo(
@@ -414,6 +426,7 @@ export default function ClientHome() {
             <LiveMap
               className="w-full h-full"
               showRecenter={false}
+              autoCenterOnUser={false}
               center={mapCenter}
               zoom={mapZoom}
               markers={mapMarkers}
@@ -484,6 +497,31 @@ export default function ClientHome() {
                 placeholder="¿Dónde necesitas asistencia?"
               />
             </div>
+
+            {(showProviderSwitch || isAdmin) && role === "cliente" && (
+              <div className="mt-2 flex items-center gap-2 overflow-x-auto scrollbar-none">
+                {showProviderSwitch && (
+                  <button
+                    onClick={() => switchRole("proveedor")}
+                    aria-label="Cambiar a vista proveedor"
+                    className="h-10 px-4 surface-float rounded-full inline-flex items-center gap-2 active:scale-95 transition-transform shrink-0"
+                  >
+                    <Repeat className="h-[15px] w-[15px] text-primary" strokeWidth={2.3} />
+                    <span className="text-[12px] font-semibold text-foreground/90">Vista proveedor</span>
+                  </button>
+                )}
+                {isAdmin && (
+                  <button
+                    onClick={() => switchRole("admin")}
+                    aria-label="Cambiar a vista admin"
+                    className="h-10 px-4 surface-float rounded-full inline-flex items-center gap-2 active:scale-95 transition-transform shrink-0"
+                  >
+                    <Repeat className="h-[15px] w-[15px] text-primary" strokeWidth={2.3} />
+                    <span className="text-[12px] font-semibold text-foreground/90">Vista admin</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* ===== Floating quick actions (above sheet) ===== */}
@@ -592,6 +630,7 @@ export default function ClientHome() {
           <LiveMap
             className="w-full h-full"
             showRecenter={false}
+            autoCenterOnUser={false}
             center={mapCenter}
             zoom={mapZoom}
             markers={mapMarkers}

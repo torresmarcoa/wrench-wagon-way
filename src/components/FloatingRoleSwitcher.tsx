@@ -37,8 +37,8 @@ export function FloatingRoleSwitcher() {
   };
 
   return (
-    <div className="fixed top-20 right-3 z-[9999] flex flex-col gap-1 rounded-xl border border-border bg-background/95 backdrop-blur-md shadow-2xl p-2">
-      <span className="text-[9px] uppercase tracking-wider text-muted-foreground px-1">{t("roles.switcher")}</span>
+    <div className="fixed left-3 right-3 bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] z-[9999] flex gap-1.5 rounded-xl border border-border bg-background/95 p-2 shadow-2xl backdrop-blur-md md:bottom-auto md:left-auto md:right-3 md:top-20 md:flex-col md:gap-1">
+      <span className="hidden px-1 text-[9px] uppercase tracking-wider text-muted-foreground md:block">{t("roles.switcher")}</span>
       {ALL.map((r) => {
         const active = role === r;
         const hasRole = roles.includes(r);
@@ -50,7 +50,7 @@ export function FloatingRoleSwitcher() {
             key={r}
             onClick={() => handle(r)}
             disabled={!enabled}
-            className={`text-xs px-3 py-1.5 rounded-md font-medium text-left transition ${
+            className={`min-h-10 flex-1 rounded-md px-3 py-2 text-center text-xs font-semibold transition md:min-h-0 md:flex-none md:py-1.5 md:text-left ${
               active
                 ? "bg-primary text-primary-foreground"
                 : enabled
