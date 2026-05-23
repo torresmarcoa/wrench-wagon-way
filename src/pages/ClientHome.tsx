@@ -29,11 +29,12 @@ import {
   Layers,
   CheckCircle2,
   ChevronDown,
+  Repeat,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function ClientHome() {
-  const { user } = useAuth();
+  const { user, role, roles, setActiveRole } = useAuth();
   const nav = useNavigate();
   const layout = useLayout();
   const { breakpoint, height: vh, prefersSidePanel } = layout;
@@ -160,6 +161,17 @@ export default function ClientHome() {
   const greetingInitial = (profile?.full_name?.[0] ?? "L").toUpperCase();
   const hasSearchMarker = Boolean(searchMarker);
   const hasUserCoords = Boolean(userCoords);
+  const isAdmin = roles.includes("admin");
+  const showProviderSwitch = roles.includes("proveedor") || isAdmin;
+
+  const switchRole = useCallback(
+    (nextRole: "proveedor" | "admin") => {
+      if (!roles.includes(nextRole) && !isAdmin) return;
+      setActiveRole(nextRole);
+      window.location.assign(nextRole === "admin" ? "/admin" : "/proveedor");
+    },
+    [isAdmin, roles, setActiveRole]
+  );
 
   // Stable identity to keep <LiveMap /> markers prop from changing every render.
   const mapMarkers = useMemo(
