@@ -627,6 +627,7 @@ export default function ClientHome() {
           <LiveMap
             className="w-full h-full"
             showRecenter={false}
+            autoCenterOnUser={false}
             center={mapCenter}
             zoom={mapZoom}
             markers={mapMarkers}
