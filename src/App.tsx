@@ -67,6 +67,8 @@ const ProviderRegistration = lazy(() => import("./pages/provider/ProviderRegistr
 const ProviderServices = lazy(() => import("./pages/provider/ProviderServices"));
 const ProviderEarnings = lazy(() => import("./pages/provider/ProviderEarnings"));
 const ProviderProfileTab = lazy(() => import("./pages/provider/ProviderProfileTab"));
+const PricingPage = lazy(() => import("./pages/PricingPage"));
+const MembershipReturn = lazy(() => import("./pages/MembershipReturn"));
 
 const queryClient = new QueryClient();
 
@@ -127,6 +129,9 @@ const App = () => (
                 <Route path="/privacidad" element={<Privacy />} />
                 <Route path="/terminos" element={<Terms />} />
                 <Route path="/checkout/return" element={<CheckoutReturn />} />
+                <Route path="/membresias" element={<PricingPage audience="cliente" />} />
+                <Route path="/proveedor/membresias" element={<PricingPage audience="proveedor" />} />
+                <Route path="/membership/return" element={<MembershipReturn />} />
                 <Route path="/pago/exitoso/:requestId" element={<PaymentSuccess />} />
                 <Route path="/calificar/:requestId" element={<RateService />} />
                 <Route path="/feedback/gracias" element={<FeedbackThanks />} />

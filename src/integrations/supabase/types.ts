@@ -240,88 +240,171 @@ export type Database = {
         }
         Relationships: []
       }
+      membership_credits: {
+        Row: {
+          created_at: string
+          credits_total: number
+          credits_used: number
+          id: string
+          membership_id: string
+          period_end: string
+          period_start: string
+          request_ids: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          credits_total?: number
+          credits_used?: number
+          id?: string
+          membership_id: string
+          period_end: string
+          period_start: string
+          request_ids?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          credits_total?: number
+          credits_used?: number
+          id?: string
+          membership_id?: string
+          period_end?: string
+          period_start?: string
+          request_ids?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "membership_credits_membership_id_fkey"
+            columns: ["membership_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       membership_plans: {
         Row: {
           active: boolean
+          audience: string
           benefits: Json
           billing_cycle: string
           created_at: string
           currency: string
           description: string | null
           id: string
+          included_services_per_month: number
           key: string
           name: string
           price_cents: number
+          provider_commission_pct: number | null
+          stripe_price_id: string | null
+          stripe_product_id: string | null
+          tier: number
           updated_at: string
         }
         Insert: {
           active?: boolean
+          audience?: string
           benefits?: Json
           billing_cycle?: string
           created_at?: string
           currency?: string
           description?: string | null
           id?: string
+          included_services_per_month?: number
           key: string
           name: string
           price_cents: number
+          provider_commission_pct?: number | null
+          stripe_price_id?: string | null
+          stripe_product_id?: string | null
+          tier?: number
           updated_at?: string
         }
         Update: {
           active?: boolean
+          audience?: string
           benefits?: Json
           billing_cycle?: string
           created_at?: string
           currency?: string
           description?: string | null
           id?: string
+          included_services_per_month?: number
           key?: string
           name?: string
           price_cents?: number
+          provider_commission_pct?: number | null
+          stripe_price_id?: string | null
+          stripe_product_id?: string | null
+          tier?: number
           updated_at?: string
         }
         Relationships: []
       }
       memberships: {
         Row: {
+          cancel_at_period_end: boolean
           cancelled_at: string | null
           complimentary: boolean
           created_at: string
           current_period_end: string | null
+          current_period_start: string | null
+          environment: string
           granted_by: string | null
           id: string
           notes: string | null
           plan_id: string
+          price_id: string | null
           started_at: string
           status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          cancel_at_period_end?: boolean
           cancelled_at?: string | null
           complimentary?: boolean
           created_at?: string
           current_period_end?: string | null
+          current_period_start?: string | null
+          environment?: string
           granted_by?: string | null
           id?: string
           notes?: string | null
           plan_id: string
+          price_id?: string | null
           started_at?: string
           status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          cancel_at_period_end?: boolean
           cancelled_at?: string | null
           complimentary?: boolean
           created_at?: string
           current_period_end?: string | null
+          current_period_start?: string | null
+          environment?: string
           granted_by?: string | null
           id?: string
           notes?: string | null
           plan_id?: string
+          price_id?: string | null
           started_at?: string
           status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -1150,6 +1233,10 @@ export type Database = {
     }
     Functions: {
       find_user_id_by_email: { Args: { _email: string }; Returns: string }
+      has_active_membership: {
+        Args: { _env?: string; _user_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
