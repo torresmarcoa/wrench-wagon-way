@@ -16,14 +16,19 @@ export function FloatingRoleSwitcher() {
 
   const label = (r: string) => t(`roles.${r === "cliente" ? "client" : r === "proveedor" ? "provider" : "admin"}`);
 
+  const isAdmin = roles.includes("admin");
+
   const handle = (r: "cliente" | "proveedor" | "admin") => {
-    if (!roles.includes(r)) {
+    const hasRole = roles.includes(r);
+    if (!hasRole && !isAdmin) {
       toast.error(`${label(r)} —`);
       return;
     }
-    setActiveRole(r);
+    if (hasRole) setActiveRole(r);
     nav(ROLE_HOME[r]);
-    toast.success(label(r));
+    toast.success(
+      hasRole ? label(r) : `${label(r)} (vista previa de admin)`,
+    );
   };
 
   return (
@@ -31,7 +36,9 @@ export function FloatingRoleSwitcher() {
       <span className="text-[9px] uppercase tracking-wider text-muted-foreground px-1">{t("roles.switcher")}</span>
       {ALL.map((r) => {
         const active = role === r;
-        const enabled = roles.includes(r);
+        const hasRole = roles.includes(r);
+        const enabled = hasRole || isAdmin;
+        const isPreview = !hasRole && isAdmin;
         return (
           <button
             key={r}
@@ -44,9 +51,9 @@ export function FloatingRoleSwitcher() {
                 ? "bg-muted hover:bg-muted/70 text-foreground"
                 : "bg-muted/30 text-muted-foreground cursor-not-allowed"
             }`}
-            title={label(r)}
+            title={isPreview ? `${label(r)} (vista previa de admin)` : label(r)}
           >
-            {label(r)} {active && "•"}
+            {label(r)} {active && "•"} {isPreview && <span className="text-[9px] opacity-70">(preview)</span>}
           </button>
         );
       })}
