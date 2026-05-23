@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
+    versionManifestPlugin(),
     mode === "development" && componentTagger(),
     VitePWA({
       registerType: "autoUpdate",
