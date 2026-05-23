@@ -25,7 +25,12 @@ export function FloatingRoleSwitcher() {
       return;
     }
     setActiveRole(r);
-    nav(ROLE_HOME[r]);
+    const target = ROLE_HOME[r];
+    if (window.location.pathname !== target) {
+      window.location.assign(target);
+    } else {
+      nav(target, { replace: true });
+    }
     toast.success(
       hasRole ? label(r) : `${label(r)} (vista previa de admin)`,
     );
@@ -41,6 +46,7 @@ export function FloatingRoleSwitcher() {
         const isPreview = !hasRole && isAdmin;
         return (
           <button
+            type="button"
             key={r}
             onClick={() => handle(r)}
             disabled={!enabled}
