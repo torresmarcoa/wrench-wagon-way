@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 
 type AppRole = "cliente" | "proveedor" | "admin" | "agente";
 
+const SWITCHABLE_ROLES: AppRole[] = ["cliente", "proveedor", "admin"];
+
 interface AuthCtx {
   user: User | null;
   session: Session | null;
@@ -54,13 +56,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const list = (data ?? []).map((r) => r.role as AppRole);
     setRoles(list);
     const stored = localStorage.getItem(ROLE_KEY) as AppRole | null;
-    const active = stored && list.includes(stored) ? stored : list[0] ?? null;
+    const canPreviewAsAdmin = list.includes("admin") && !!stored && SWITCHABLE_ROLES.includes(stored);
+    const active = stored && (list.includes(stored) || canPreviewAsAdmin) ? stored : list[0] ?? null;
     setRole(active);
     setLoading(false);
   }
 
   function setActiveRole(r: AppRole) {
-    if (!roles.includes(r)) return;
+    if (!roles.includes(r) && !roles.includes("admin")) return;
     localStorage.setItem(ROLE_KEY, r);
     setRole(r);
   }

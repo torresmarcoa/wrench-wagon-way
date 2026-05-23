@@ -24,7 +24,7 @@ export function FloatingRoleSwitcher() {
       toast.error(`${label(r)} —`);
       return;
     }
-    if (hasRole) setActiveRole(r);
+    setActiveRole(r);
     nav(ROLE_HOME[r]);
     toast.success(
       hasRole ? label(r) : `${label(r)} (vista previa de admin)`,
