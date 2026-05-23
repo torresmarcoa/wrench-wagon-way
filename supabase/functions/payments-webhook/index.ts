@@ -179,6 +179,135 @@ async function handleChargeRefunded(charge: any) {
   await refreshPaymentStatus(stage.payment_id);
 }
 
+// ---------- Membership subscription handlers ----------
+
+async function handleSubscriptionUpsert(sub: any, env: StripeEnv) {
+  const userId = sub.metadata?.userId;
+  const kind = sub.metadata?.kind;
+  if (!userId || kind !== "membership") {
+    console.log("[sub] skipped, missing userId or not a membership");
+    return;
+  }
+
+  const item = sub.items?.data?.[0];
+  const priceId = item?.price?.lookup_key
+    || item?.price?.metadata?.lovable_external_id
+    || item?.price?.id;
+
+  const supa = getSupabase();
+  const { data: plan } = await supa
+    .from("membership_plans")
+    .select("id, key, audience, included_services_per_month, provider_commission_pct")
+    .eq("stripe_price_id", priceId)
+    .maybeSingle();
+  if (!plan) {
+    console.error("[sub] plan not found for price", priceId);
+    return;
+  }
+
+  const periodStart = item?.current_period_start ?? sub.current_period_start;
+  const periodEnd = item?.current_period_end ?? sub.current_period_end;
+  const periodStartIso = periodStart ? new Date(periodStart * 1000).toISOString() : null;
+  const periodEndIso = periodEnd ? new Date(periodEnd * 1000).toISOString() : null;
+
+  const { data: existing } = await supa
+    .from("memberships")
+    .select("id, status")
+    .eq("stripe_subscription_id", sub.id)
+    .maybeSingle();
+
+  const wasActive = existing?.status === "active" || existing?.status === "trialing";
+  const isActive = sub.status === "active" || sub.status === "trialing";
+
+  const upsertRow: any = {
+    user_id: userId,
+    plan_id: plan.id,
+    price_id: priceId,
+    status: sub.status,
+    stripe_subscription_id: sub.id,
+    stripe_customer_id: sub.customer,
+    current_period_start: periodStartIso,
+    current_period_end: periodEndIso,
+    cancel_at_period_end: sub.cancel_at_period_end || false,
+    environment: env,
+    started_at: existing ? undefined : new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+  Object.keys(upsertRow).forEach((k) => upsertRow[k] === undefined && delete upsertRow[k]);
+
+  const { data: upserted, error: upErr } = await supa
+    .from("memberships")
+    .upsert(upsertRow, { onConflict: "stripe_subscription_id" })
+    .select("id")
+    .single();
+  if (upErr) {
+    console.error("[sub] upsert failed", upErr);
+    return;
+  }
+
+  // Provider commission override
+  if (plan.audience === "proveedor" && plan.provider_commission_pct != null && isActive) {
+    await supa.from("providers")
+      .update({ commission_pct: plan.provider_commission_pct, updated_at: new Date().toISOString() })
+      .eq("user_id", userId);
+  }
+
+  // Credits ledger for client plans with included services
+  if (plan.audience === "cliente" && (plan.included_services_per_month ?? 0) > 0 && isActive && periodStartIso && periodEndIso) {
+    await supa.from("membership_credits").upsert({
+      membership_id: upserted.id,
+      user_id: userId,
+      period_start: periodStartIso,
+      period_end: periodEndIso,
+      credits_total: plan.included_services_per_month,
+    }, { onConflict: "membership_id,period_start" });
+  }
+
+  // Welcome notification on first activation
+  if (!wasActive && isActive) {
+    const isProvider = plan.audience === "proveedor";
+    await supa.from("notifications").insert({
+      user_id: userId,
+      type: isProvider ? "membership_activated_provider" : "membership_activated_client",
+      title: "¡Membresía activa!",
+      body: isProvider
+        ? `Tu plan ${plan.key} está activo. Tu comisión ahora es ${plan.provider_commission_pct}%.`
+        : `Tu plan ${plan.key} está activo. Disfruta tus beneficios.`,
+    });
+  }
+}
+
+async function handleSubscriptionDeleted(sub: any, env: StripeEnv) {
+  const supa = getSupabase();
+  const { data: existing } = await supa
+    .from("memberships")
+    .select("id, user_id, plan_id")
+    .eq("stripe_subscription_id", sub.id)
+    .maybeSingle();
+
+  await supa.from("memberships").update({
+    status: "canceled",
+    cancelled_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  }).eq("stripe_subscription_id", sub.id).eq("environment", env);
+
+  if (existing) {
+    // Revert provider commission to default if this was a provider plan
+    const { data: plan } = await supa.from("membership_plans").select("audience").eq("id", existing.plan_id).maybeSingle();
+    if (plan?.audience === "proveedor") {
+      await supa.from("providers")
+        .update({ commission_pct: 15.0, updated_at: new Date().toISOString() })
+        .eq("user_id", existing.user_id);
+    }
+    await supa.from("notifications").insert({
+      user_id: existing.user_id,
+      type: "membership_ended",
+      title: "Tu membresía terminó",
+      body: "Tu membresía ya no está activa. Puedes renovarla cuando quieras.",
+    });
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
   const rawEnv = new URL(req.url).searchParams.get("env");
