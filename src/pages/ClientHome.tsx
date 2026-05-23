@@ -467,28 +467,6 @@ export default function ClientHome() {
                 <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" strokeWidth={2.4} />
               </button>
 
-              {showProviderSwitch && role === "cliente" && (
-                <button
-                  onClick={() => switchRole("proveedor")}
-                  aria-label="Cambiar a vista proveedor"
-                  className="h-11 px-3 surface-float rounded-full inline-flex items-center gap-1.5 active:scale-95 transition-transform shrink-0"
-                >
-                  <Repeat className="h-[15px] w-[15px] text-primary" strokeWidth={2.3} />
-                  <span className="text-[12px] font-semibold text-foreground/90">Proveedor</span>
-                </button>
-              )}
-
-              {isAdmin && role !== "admin" && (
-                <button
-                  onClick={() => switchRole("admin")}
-                  aria-label="Cambiar a vista admin"
-                  className="h-11 px-3 surface-float rounded-full inline-flex items-center gap-1.5 active:scale-95 transition-transform shrink-0"
-                >
-                  <Repeat className="h-[15px] w-[15px] text-primary" strokeWidth={2.3} />
-                  <span className="text-[12px] font-semibold text-foreground/90">Admin</span>
-                </button>
-              )}
-
               {/* Notifications */}
               <button
                 onClick={() => nav("/historial")}
@@ -519,6 +497,31 @@ export default function ClientHome() {
                 placeholder="¿Dónde necesitas asistencia?"
               />
             </div>
+
+            {(showProviderSwitch || isAdmin) && role === "cliente" && (
+              <div className="mt-2 flex items-center gap-2 overflow-x-auto scrollbar-none">
+                {showProviderSwitch && (
+                  <button
+                    onClick={() => switchRole("proveedor")}
+                    aria-label="Cambiar a vista proveedor"
+                    className="h-10 px-4 surface-float rounded-full inline-flex items-center gap-2 active:scale-95 transition-transform shrink-0"
+                  >
+                    <Repeat className="h-[15px] w-[15px] text-primary" strokeWidth={2.3} />
+                    <span className="text-[12px] font-semibold text-foreground/90">Vista proveedor</span>
+                  </button>
+                )}
+                {isAdmin && (
+                  <button
+                    onClick={() => switchRole("admin")}
+                    aria-label="Cambiar a vista admin"
+                    className="h-10 px-4 surface-float rounded-full inline-flex items-center gap-2 active:scale-95 transition-transform shrink-0"
+                  >
+                    <Repeat className="h-[15px] w-[15px] text-primary" strokeWidth={2.3} />
+                    <span className="text-[12px] font-semibold text-foreground/90">Vista admin</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           {/* ===== Floating quick actions (above sheet) ===== */}
