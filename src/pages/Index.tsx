@@ -9,6 +9,6 @@ export default function Index() {
   if (loading) return <div className="min-h-screen grid place-items-center"><Loader2 className="animate-spin" /></div>;
   if (!user) return <Navigate to="/auth" replace />;
   if (role === "admin") return <Navigate to="/admin" replace />;
-  if (role === "proveedor") return <ProviderHome />;
+  if (role === "proveedor") return <Navigate to="/proveedor" replace />;
   return <ClientHome />;
 }
