@@ -1,11 +1,38 @@
-import { defineConfig } from "vite";
+import { defineConfig, type PluginOption } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import fs from "fs";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 
+const BUILD_VERSION = `${Date.now().toString(36)}`;
+const BUILT_AT = new Date().toISOString();
+
+function versionManifestPlugin(): PluginOption {
+  return {
+    name: "libra-version-manifest",
+    apply: "build",
+    writeBundle(options) {
+      const outDir = options.dir ?? path.resolve(__dirname, "dist");
+      try {
+        fs.mkdirSync(outDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(outDir, "version.json"),
+          JSON.stringify({ version: BUILD_VERSION, builtAt: BUILT_AT }, null, 2),
+        );
+      } catch {
+        /* non-fatal */
+      }
+    },
+  };
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  define: {
+    __APP_VERSION__: JSON.stringify(mode === "development" ? "dev" : BUILD_VERSION),
+    __APP_BUILT_AT__: JSON.stringify(mode === "development" ? "dev" : BUILT_AT),
+  },
   server: {
     host: "::",
     port: 8080,
