@@ -34,7 +34,8 @@ export function RoleProtected({ allow, children }: Props) {
   const { loading, user, role, roles } = useAuth();
   const { pathname } = useLocation();
 
-  const ok = !!role && allow.includes(role);
+  // Admins can preview any panel even without holding the target role.
+  const ok = !!role && (allow.includes(role) || roles.includes("admin"));
 
   useEffect(() => {
     if (loading || !user) return;
