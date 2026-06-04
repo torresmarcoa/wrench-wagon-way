@@ -18,21 +18,22 @@
     --popover-foreground: 222 45% 11%;
 
     /* LIBRA brand: deep institutional navy */
-    --primary: 222 55% 20%;
+    --primary: 222 65% 18%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 222 60% 32%;
-    --primary-soft: 222 55% 96%;
+    --primary-glow: 222 70% 28%;
+    --primary-soft: 222 70% 96%;
 
-    /* Electric blue accent — for CTAs, active dots, focus, markers */
-    --accent-electric: 220 95% 60%;
+    /* Electric LIBRA blue — for CTAs, active dots, focus, markers */
+    --accent-electric: 224 100% 56%;
     --accent-electric-foreground: 0 0% 100%;
-    --accent-electric-soft: 220 95% 96%;
+    --accent-electric-soft: 224 100% 95%;
 
     /* Emergency action red */
     --emergency: 358 72% 54%;
     --emergency-foreground: 0 0% 100%;
     --emergency-glow: 358 80% 64%;
     --emergency-soft: 358 80% 97%;
+
 
     /* Success */
     --success: 152 50% 40%;
