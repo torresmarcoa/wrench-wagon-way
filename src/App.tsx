@@ -72,6 +72,7 @@ const ProviderRegistration = lazy(() => import("./pages/provider/ProviderRegistr
 const ProviderServices = lazy(() => import("./pages/provider/ProviderServices"));
 const ProviderEarnings = lazy(() => import("./pages/provider/ProviderEarnings"));
 const ProviderProfileTab = lazy(() => import("./pages/provider/ProviderProfileTab"));
+const ProviderDashboard = lazy(() => import("./pages/provider/ProviderDashboard"));
 const PricingPage = lazy(() => import("./pages/PricingPage"));
 const MembershipReturn = lazy(() => import("./pages/MembershipReturn"));
 const CotizarPlan = lazy(() => import("./pages/CotizarPlan"));
