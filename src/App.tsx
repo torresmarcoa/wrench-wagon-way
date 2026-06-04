@@ -37,6 +37,7 @@ const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 const Emergency = lazy(() => import("./pages/Emergency"));
 const EmergencyWizard = lazy(() => import("./pages/EmergencyWizard"));
 const SupportChat = lazy(() => import("./pages/SupportChat"));
+const HelpCenter = lazy(() => import("./pages/HelpCenter"));
 const SupportAgentDesk = lazy(() => import("./pages/SupportAgentDesk"));
 const SupportLogin = lazy(() => import("./pages/SupportLogin"));
 const AdminAgents = lazy(() => import("./pages/AdminAgents"));
@@ -99,7 +100,8 @@ const App = () => (
                 <Route path="/servicio/:type" element={<ServiceDetail />} />
                 <Route path="/emergencia" element={<Emergency />} />
                 <Route path="/emergencia/wizard" element={<EmergencyWizard />} />
-                <Route path="/ayuda" element={<SupportChat />} />
+                <Route path="/ayuda" element={<HelpCenter />} />
+                <Route path="/ayuda/chat" element={<SupportChat />} />
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<AdminHome />} />
                   <Route path="dispatch" element={<AdminDispatch />} />
