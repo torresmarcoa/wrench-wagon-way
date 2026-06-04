@@ -73,6 +73,8 @@ const PricingPage = lazy(() => import("./pages/PricingPage"));
 const MembershipReturn = lazy(() => import("./pages/MembershipReturn"));
 const CotizarPlan = lazy(() => import("./pages/CotizarPlan"));
 const MiPoliza = lazy(() => import("./pages/MiPoliza"));
+const PaymentMethods = lazy(() => import("./pages/PaymentMethods"));
+const Notifications = lazy(() => import("./pages/Notifications"));
 
 const queryClient = new QueryClient();
 
