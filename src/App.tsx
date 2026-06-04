@@ -79,6 +79,12 @@ const CotizarPlan = lazy(() => import("./pages/CotizarPlan"));
 const MiPoliza = lazy(() => import("./pages/MiPoliza"));
 const PaymentMethods = lazy(() => import("./pages/PaymentMethods"));
 const Notifications = lazy(() => import("./pages/Notifications"));
+const LegalHome = lazy(() => import("./pages/legal/LegalHome"));
+const LegalCatalog = lazy(() => import("./pages/legal/LegalCatalog"));
+const LegalQuote = lazy(() => import("./pages/legal/LegalQuote"));
+const LegalQuoteDetail = lazy(() => import("./pages/legal/LegalQuoteDetail"));
+const LegalPayment = lazy(() => import("./pages/legal/LegalPayment"));
+const LegalSuccess = lazy(() => import("./pages/legal/LegalSuccess"));
 
 const queryClient = new QueryClient();
 
@@ -152,6 +158,14 @@ const App = () => (
                 <Route path="/mi-poliza/:id" element={<MiPoliza />} />
                 <Route path="/pagos/metodos" element={<PaymentMethods />} />
                 <Route path="/notificaciones" element={<Notifications />} />
+                <Route path="/legal" element={<LegalHome />} />
+                <Route path="/legal/servicios" element={<LegalCatalog />} />
+                <Route path="/legal/cotizar" element={<LegalQuote />} />
+                <Route path="/legal/cotizar/:serviceId" element={<LegalQuote />} />
+                <Route path="/legal/cotizar/:serviceId/detalle" element={<LegalQuoteDetail />} />
+                <Route path="/legal/pago" element={<LegalPayment />} />
+                <Route path="/legal/pago/exito" element={<LegalSuccess />} />
+                <Route path="/legal/pagos" element={<LegalCatalog />} />
                 <Route path="/pago/exitoso/:requestId" element={<PaymentSuccess />} />
                 <Route path="/calificar/:requestId" element={<RateService />} />
                 <Route path="/feedback/gracias" element={<FeedbackThanks />} />
