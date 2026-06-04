@@ -138,6 +138,8 @@ const App = () => (
                 <Route path="/cobertura" element={<Coverage />} />
                 <Route path="/lealtad" element={<Loyalty />} />
                 <Route path="/perfil/config" element={<Settings />} />
+                <Route path="/perfil/seguridad" element={<Security />} />
+                <Route path="/costos" element={<ServiceCosts />} />
                 <Route path="/privacidad" element={<Privacy />} />
                 <Route path="/terminos" element={<Terms />} />
                 <Route path="/checkout/return" element={<CheckoutReturn />} />
