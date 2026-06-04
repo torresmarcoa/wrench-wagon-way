@@ -633,6 +633,69 @@ export type Database = {
         }
         Relationships: []
       }
+      policies: {
+        Row: {
+          amount_cents: number
+          circulation_card_path: string | null
+          created_at: string
+          ends_at: string
+          holder_address: string | null
+          holder_email: string
+          holder_name: string
+          holder_phone: string | null
+          id: string
+          ine_back_path: string | null
+          ine_front_path: string | null
+          plan_type: string
+          policy_number: string
+          starts_at: string
+          status: string
+          updated_at: string
+          user_id: string
+          vehicle_type: string
+        }
+        Insert: {
+          amount_cents: number
+          circulation_card_path?: string | null
+          created_at?: string
+          ends_at: string
+          holder_address?: string | null
+          holder_email: string
+          holder_name: string
+          holder_phone?: string | null
+          id?: string
+          ine_back_path?: string | null
+          ine_front_path?: string | null
+          plan_type: string
+          policy_number: string
+          starts_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          vehicle_type: string
+        }
+        Update: {
+          amount_cents?: number
+          circulation_card_path?: string | null
+          created_at?: string
+          ends_at?: string
+          holder_address?: string | null
+          holder_email?: string
+          holder_name?: string
+          holder_phone?: string | null
+          id?: string
+          ine_back_path?: string | null
+          ine_front_path?: string | null
+          plan_type?: string
+          policy_number?: string
+          starts_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          vehicle_type?: string
+        }
+        Relationships: []
+      }
       pricing_config: {
         Row: {
           active: boolean
