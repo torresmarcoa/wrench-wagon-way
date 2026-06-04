@@ -143,6 +143,8 @@ const App = () => (
                 <Route path="/cotizar" element={<CotizarPlan />} />
                 <Route path="/mi-poliza" element={<MiPoliza />} />
                 <Route path="/mi-poliza/:id" element={<MiPoliza />} />
+                <Route path="/pagos/metodos" element={<PaymentMethods />} />
+                <Route path="/notificaciones" element={<Notifications />} />
                 <Route path="/pago/exitoso/:requestId" element={<PaymentSuccess />} />
                 <Route path="/calificar/:requestId" element={<RateService />} />
                 <Route path="/feedback/gracias" element={<FeedbackThanks />} />
