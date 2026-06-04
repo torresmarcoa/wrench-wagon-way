@@ -126,13 +126,33 @@ export default function Notifications() {
             >
               <CheckCheck className="h-3.5 w-3.5" /> Marcar todas como leídas
             </button>
-            <button
-              onClick={clearAll}
-              disabled={items.length === 0}
-              className="inline-flex items-center gap-1 text-destructive font-medium disabled:opacity-40"
-            >
-              <Trash2 className="h-3.5 w-3.5" /> Borrar todas
-            </button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <button
+                  disabled={items.length === 0}
+                  className="inline-flex items-center gap-1 text-destructive font-medium disabled:opacity-40"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Borrar todas
+                </button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>¿Borrar todas las notificaciones?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta acción no se puede deshacer. Se eliminarán {items.length} notificaciones.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={clearAll}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Borrar todas
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
 
           <TabsContent value={tab} className="mt-4">
