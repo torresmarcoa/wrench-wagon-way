@@ -5,8 +5,12 @@ import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { getStripeEnvironment } from "@/lib/stripe";
-import { CreditCard, Plus, Banknote, Trash2, Loader2, Check } from "lucide-react";
+import { CreditCard, Plus, Banknote, Trash2, Loader2, Check, RefreshCw, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
 interface PaymentMethodRow {
@@ -19,6 +23,8 @@ interface PaymentMethodRow {
   stripe_payment_method_id: string;
 }
 
+type AddState = "idle" | "checking" | "opening" | "error";
+
 function brandLabel(brand: string | null) {
   if (!brand) return "Tarjeta";
   const b = brand.toLowerCase();
@@ -30,68 +36,160 @@ function brandLabel(brand: string | null) {
 
 export default function PaymentMethods() {
   const { user } = useAuth();
+  const env = getStripeEnvironment();
   const [methods, setMethods] = useState<PaymentMethodRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [opening, setOpening] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [addState, setAddState] = useState<AddState>("idle");
+  const [addError, setAddError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PaymentMethodRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  const load = async () => {
+  const loadLocal = async () => {
     if (!user) return;
-    setLoading(true);
-    const { data } = await supabase
-      .from("payment_methods")
-      .select("*")
-      .eq("user_id", user.id)
-      .eq("environment", getStripeEnvironment())
+    const { data, error } = await supabase
+      .from("payment_methods").select("*")
+      .eq("user_id", user.id).eq("environment", env)
       .order("is_default", { ascending: false });
+    if (error) throw error;
     setMethods((data ?? []) as any);
-    setLoading(false);
   };
 
-  useEffect(() => { load(); }, [user]);
-
-  const openPortal = async () => {
-    setOpening(true);
+  const syncFromStripe = async () => {
+    setSyncing(true);
+    setError(null);
     try {
-      const { data, error } = await supabase.functions.invoke("create-portal-session", {
-        body: { returnUrl: window.location.href, environment: getStripeEnvironment() },
+      const { data, error } = await supabase.functions.invoke("sync-payment-methods", {
+        body: { environment: env },
       });
-      if (error || !data?.url) throw new Error(error?.message ?? "No se pudo abrir el portal");
-      window.location.href = data.url;
+      if (error) throw new Error(error.message);
+      if (data?.error) throw new Error(data.error);
+      await loadLocal();
     } catch (e: any) {
-      toast.error(e.message ?? "Necesitas un plan activo para gestionar tarjetas");
+      setError(e?.message ?? "No pudimos sincronizar tus tarjetas");
     } finally {
-      setOpening(false);
+      setSyncing(false);
     }
   };
 
-  const remove = async (id: string) => {
-    const prev = methods;
-    setMethods((m) => m.filter((x) => x.id !== id));
-    const { error } = await supabase.from("payment_methods").delete().eq("id", id);
-    if (error) { setMethods(prev); toast.error("No se pudo eliminar"); }
-    else toast.success("Método eliminado");
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      setLoading(true);
+      try { await loadLocal(); } catch (e: any) { setError(e?.message ?? "Error al cargar"); }
+      setLoading(false);
+      // Sync silently in the background
+      syncFromStripe();
+    })();
+    // realtime
+    const ch = supabase
+      .channel(`pm:${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "payment_methods", filter: `user_id=eq.${user.id}` }, () => loadLocal())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  const openPortal = async () => {
+    setAddState("checking");
+    setAddError(null);
+    try {
+      setAddState("opening");
+      const { data, error } = await supabase.functions.invoke("create-portal-session", {
+        body: { returnUrl: window.location.href, environment: env },
+      });
+      if (error) throw new Error(error.message);
+      if (data?.error) throw new Error(data.error);
+      if (!data?.url) throw new Error("No se pudo abrir el portal de pagos");
+      window.location.href = data.url;
+    } catch (e: any) {
+      const msg = e?.message?.includes("404") || /no customer/i.test(e?.message ?? "")
+        ? "Necesitas un plan activo o un pago previo para gestionar tarjetas."
+        : e?.message ?? "No se pudo abrir el portal de pagos";
+      setAddState("error");
+      setAddError(msg);
+      toast.error(msg);
+    }
   };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    const target = pendingDelete;
+    const prev = methods;
+    setMethods((m) => m.filter((x) => x.id !== target.id));
+    try {
+      const { data, error } = await supabase.functions.invoke("detach-payment-method", {
+        body: { environment: env, paymentMethodId: target.stripe_payment_method_id },
+      });
+      if (error) throw new Error(error.message);
+      if (data?.error) throw new Error(data.error);
+      toast.success("Tarjeta eliminada");
+      setPendingDelete(null);
+    } catch (e: any) {
+      setMethods(prev);
+      toast.error(e?.message ?? "No se pudo eliminar la tarjeta");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const addBtnLabel =
+    addState === "checking" ? "Verificando..." :
+    addState === "opening" ? "Abriendo portal..." :
+    "Agregar método de pago";
+  const addBtnDisabled = addState === "checking" || addState === "opening";
 
   return (
     <div className="min-h-screen bg-background pb-32">
       <AppHeader back="/perfil" title="Métodos de Pago" />
       <main className="container max-w-2xl py-6 space-y-4">
-        <div>
-          <h1 className="font-bold text-xl">Métodos de Pago</h1>
-          <p className="text-sm text-muted-foreground">Gestiona tus formas de pago</p>
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-bold text-xl">Métodos de Pago</h1>
+            <p className="text-sm text-muted-foreground">Gestiona tus formas de pago</p>
+          </div>
+          <Button
+            variant="ghost" size="icon"
+            className="rounded-full shrink-0"
+            onClick={syncFromStripe}
+            disabled={syncing}
+            aria-label="Actualizar"
+          >
+            <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
+          </Button>
         </div>
 
         <Button
           onClick={openPortal}
-          disabled={opening}
-          className="w-full justify-center rounded-2xl h-12 bg-accent-electric text-white hover:bg-accent-electric/90"
+          disabled={addBtnDisabled}
+          className="w-full justify-center rounded-2xl h-12 bg-accent-electric text-white hover:bg-accent-electric/90 disabled:opacity-70"
         >
-          {opening ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-          Agregar método de pago
+          {addBtnDisabled ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+          {addBtnLabel}
         </Button>
 
+        {addState === "error" && addError && (
+          <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-[12.5px] text-destructive">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+            <div className="flex-1">
+              <p className="font-medium">No se pudo abrir el portal</p>
+              <p className="opacity-90">{addError}</p>
+            </div>
+            <button onClick={openPortal} className="font-semibold underline shrink-0">Reintentar</button>
+          </div>
+        )}
+
+        {error && (
+          <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/5 p-3 text-[12.5px] text-warning-foreground">
+            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0 text-warning" />
+            <div className="flex-1"><p>{error}</p></div>
+            <button onClick={syncFromStripe} className="font-semibold underline shrink-0">Reintentar</button>
+          </div>
+        )}
+
         <div className="bg-card rounded-2xl border border-border/40 shadow-card overflow-hidden divide-y divide-border/40">
-          {/* Cash option, always available */}
           <div className="flex items-center gap-3 px-4 py-3.5">
             <div className="h-10 w-10 rounded-xl bg-success/10 grid place-items-center shrink-0">
               <Banknote className="h-5 w-5 text-success" />
@@ -109,7 +207,7 @@ export default function PaymentMethods() {
             </div>
           ) : methods.length === 0 ? (
             <div className="p-6 text-center text-sm text-muted-foreground">
-              Aún no tienes tarjetas guardadas.
+              {syncing ? "Sincronizando tarjetas..." : "Aún no tienes tarjetas guardadas."}
             </div>
           ) : (
             methods.map((m) => (
@@ -133,10 +231,9 @@ export default function PaymentMethods() {
                   )}
                 </div>
                 <Button
-                  variant="ghost"
-                  size="icon"
+                  variant="ghost" size="icon"
                   className="rounded-full text-destructive hover:text-destructive hover:bg-destructive/10"
-                  onClick={() => remove(m.id)}
+                  onClick={() => setPendingDelete(m)}
                   aria-label="Eliminar"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -151,6 +248,30 @@ export default function PaymentMethods() {
         </p>
       </main>
       <BottomNav />
+
+      <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar tarjeta?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete && (
+                <>Se desvinculará {brandLabel(pendingDelete.brand)} ····{pendingDelete.last4 ?? "0000"} de tu cuenta. Podrás agregarla nuevamente cuando quieras.</>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); confirmDelete(); }}
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
