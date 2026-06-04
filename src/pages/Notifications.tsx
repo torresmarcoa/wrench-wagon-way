@@ -89,7 +89,6 @@ export default function Notifications() {
 
   const clearAll = async () => {
     if (items.length === 0) return;
-    if (!window.confirm("¿Borrar todas las notificaciones?")) return;
     const prev = items;
     setItems([]);
     const { error } = await supabase.from("notifications").delete().eq("user_id", user!.id);
