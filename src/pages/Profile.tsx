@@ -20,6 +20,8 @@ const DEFAULT_BENEFITS = [
 const items = [
   { to: "/perfil/info", label: "Información Personal", icon: User },
   { to: "/vehiculos", label: "Mis Vehículos", icon: Car },
+  { to: "/pagos/metodos", label: "Métodos de Pago", icon: CreditCard },
+  { to: "/notificaciones", label: "Notificaciones", icon: Bell },
   { to: "/historial", label: "Historial", icon: Clock },
   { to: "/cobertura", label: "Cobertura de Servicios", icon: MapPin },
   { to: "/lealtad", label: "Programa de Lealtad", icon: Award },
