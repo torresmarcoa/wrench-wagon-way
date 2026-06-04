@@ -5,7 +5,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star, Briefcase } from "lucide-react";
+import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star, Briefcase, BadgeCheck } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { useMembership } from "@/hooks/use-membership";
 
 const items = [
   { to: "/perfil/info", label: "Información Personal", icon: User },
@@ -21,6 +23,7 @@ const items = [
 
 export default function Profile() {
   const { user, roles, signOut } = useAuth();
+  const { plan, isActive } = useMembership();
   const nav = useNavigate();
   const [profile, setProfile] = useState<{ full_name: string | null; phone: string | null } | null>(null);
   const [stats, setStats] = useState({ completed: 0, rating: 0 });
@@ -50,6 +53,11 @@ export default function Profile() {
           </div>
           <div className="flex-1 min-w-0">
             <h1 className="font-bold text-xl truncate">{profile?.full_name ?? "Usuario"}</h1>
+            {plan && isActive && (
+              <Badge className="mt-1 mb-0.5 gap-1 bg-success/15 text-success hover:bg-success/20 border-success/30" variant="outline">
+                <BadgeCheck className="h-3 w-3" /> {plan.name} · Activo
+              </Badge>
+            )}
             <p className="text-sm text-muted-foreground truncate">{user?.email}</p>
           </div>
           <Button variant="ghost" size="sm" className="rounded-full" asChild>
