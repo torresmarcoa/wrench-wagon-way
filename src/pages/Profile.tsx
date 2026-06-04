@@ -26,6 +26,8 @@ const items = [
   { to: "/cobertura", label: "Cobertura de Servicios", icon: MapPin },
   { to: "/lealtad", label: "Programa de Lealtad", icon: Award },
   { to: "/perfil/config", label: "Configuración", icon: Settings },
+  { to: "/perfil/seguridad", label: "Seguridad", icon: Shield },
+  { to: "/costos", label: "Costo por Servicio", icon: CreditCard },
   { to: "/privacidad", label: "Política de Privacidad", icon: Shield },
   { to: "/terminos", label: "Términos y Condiciones", icon: FileText },
   { to: "/ayuda", label: "Ayuda y Soporte", icon: HelpCircle },

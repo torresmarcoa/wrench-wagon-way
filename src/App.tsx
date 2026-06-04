@@ -32,6 +32,8 @@ const Terms = lazy(() => import("./pages/Terms"));
 const Coverage = lazy(() => import("./pages/Coverage"));
 const Loyalty = lazy(() => import("./pages/Loyalty"));
 const Settings = lazy(() => import("./pages/Settings"));
+const Security = lazy(() => import("./pages/Security"));
+const ServiceCosts = lazy(() => import("./pages/ServiceCosts"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 const Emergency = lazy(() => import("./pages/Emergency"));
@@ -136,6 +138,8 @@ const App = () => (
                 <Route path="/cobertura" element={<Coverage />} />
                 <Route path="/lealtad" element={<Loyalty />} />
                 <Route path="/perfil/config" element={<Settings />} />
+                <Route path="/perfil/seguridad" element={<Security />} />
+                <Route path="/costos" element={<ServiceCosts />} />
                 <Route path="/privacidad" element={<Privacy />} />
                 <Route path="/terminos" element={<Terms />} />
                 <Route path="/checkout/return" element={<CheckoutReturn />} />
