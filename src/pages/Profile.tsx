@@ -53,17 +53,36 @@ export default function Profile() {
           </div>
           <div className="flex-1 min-w-0">
             <h1 className="font-bold text-xl truncate">{profile?.full_name ?? "Usuario"}</h1>
-            {plan && isActive && (
-              <Badge className="mt-1 mb-0.5 gap-1 bg-success/15 text-success hover:bg-success/20 border-success/30" variant="outline">
-                <BadgeCheck className="h-3 w-3" /> {plan.name} · Activo
-              </Badge>
-            )}
             <p className="text-sm text-muted-foreground truncate">{user?.email}</p>
           </div>
           <Button variant="ghost" size="sm" className="rounded-full" asChild>
             <Link to="/perfil/info">Editar</Link>
           </Button>
         </div>
+
+        {/* Active plan card */}
+        {plan && isActive && (
+          <Link
+            to="/mi-poliza"
+            className="block rounded-2xl p-4 border border-accent-electric/30 bg-gradient-to-br from-accent-electric/10 via-accent-electric/5 to-transparent shadow-card hover:shadow-glow transition-smooth"
+          >
+            <div className="flex items-center gap-3">
+              <div className="h-12 w-12 rounded-2xl bg-accent-electric text-white grid place-items-center shrink-0 shadow-glow">
+                <BadgeCheck className="h-6 w-6" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-accent-electric">
+                  Tu plan LIBRA
+                </p>
+                <p className="font-bold text-base leading-tight truncate">{plan.name}</p>
+              </div>
+              <Badge className="gap-1 bg-success text-white hover:bg-success border-0 shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                Activo
+              </Badge>
+            </div>
+          </Link>
+        )}
 
         {/* Stats */}
         <div className="grid grid-cols-2 gap-3">
