@@ -31,7 +31,7 @@ const items = [
 
 export default function Profile() {
   const { user, roles, signOut } = useAuth();
-  const { plan, isActive } = useMembership();
+  const { plan, isActive, membership } = useMembership();
   const nav = useNavigate();
   const [profile, setProfile] = useState<{ full_name: string | null; phone: string | null } | null>(null);
   const [stats, setStats] = useState({ completed: 0, rating: 0 });
