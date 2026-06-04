@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
     const defaultPm = (customer as any)?.invoice_settings?.default_payment_method as string | null | undefined;
 
     // Build upsert payload
-    const rows = pmList.data.map((pm) => ({
+    const rows = (pmList?.data ?? []).map((pm) => ({
       user_id: user.id,
       environment: body.environment,
       stripe_customer_id: customerId,
