@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star, Briefcase, BadgeCheck, Check, Sparkles, CalendarDays } from "lucide-react";
+import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star, Briefcase, BadgeCheck, Check, Sparkles, CalendarDays, CreditCard, Bell } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useMembership } from "@/hooks/use-membership";
 
@@ -20,6 +20,8 @@ const DEFAULT_BENEFITS = [
 const items = [
   { to: "/perfil/info", label: "Información Personal", icon: User },
   { to: "/vehiculos", label: "Mis Vehículos", icon: Car },
+  { to: "/pagos/metodos", label: "Métodos de Pago", icon: CreditCard },
+  { to: "/notificaciones", label: "Notificaciones", icon: Bell },
   { to: "/historial", label: "Historial", icon: Clock },
   { to: "/cobertura", label: "Cobertura de Servicios", icon: MapPin },
   { to: "/lealtad", label: "Programa de Lealtad", icon: Award },
