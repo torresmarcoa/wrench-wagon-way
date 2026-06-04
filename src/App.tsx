@@ -72,6 +72,7 @@ const ProviderRegistration = lazy(() => import("./pages/provider/ProviderRegistr
 const ProviderServices = lazy(() => import("./pages/provider/ProviderServices"));
 const ProviderEarnings = lazy(() => import("./pages/provider/ProviderEarnings"));
 const ProviderProfileTab = lazy(() => import("./pages/provider/ProviderProfileTab"));
+const ProviderDashboard = lazy(() => import("./pages/provider/ProviderDashboard"));
 const PricingPage = lazy(() => import("./pages/PricingPage"));
 const MembershipReturn = lazy(() => import("./pages/MembershipReturn"));
 const CotizarPlan = lazy(() => import("./pages/CotizarPlan"));
@@ -162,6 +163,7 @@ const App = () => (
                 <Route path="/proveedor/servicios" element={<RoleProtected allow={["proveedor"]}><ProviderServices /></RoleProtected>} />
                 <Route path="/proveedor/ganancias" element={<RoleProtected allow={["proveedor"]}><ProviderEarnings /></RoleProtected>} />
                 <Route path="/proveedor/perfil" element={<RoleProtected allow={["proveedor"]}><ProviderProfileTab /></RoleProtected>} />
+                <Route path="/proveedor/inicio" element={<RoleProtected allow={["proveedor"]}><ProviderDashboard /></RoleProtected>} />
                 <Route path="/proveedor/evidencia" element={<RoleProtected allow={["proveedor"]}><ProviderEvidence /></RoleProtected>} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
