@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star, Briefcase, BadgeCheck, Check, Sparkles, CalendarDays } from "lucide-react";
+import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star, Briefcase, BadgeCheck, Check, Sparkles, CalendarDays, CreditCard, Bell } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useMembership } from "@/hooks/use-membership";
 
