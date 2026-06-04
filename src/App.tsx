@@ -32,6 +32,8 @@ const Terms = lazy(() => import("./pages/Terms"));
 const Coverage = lazy(() => import("./pages/Coverage"));
 const Loyalty = lazy(() => import("./pages/Loyalty"));
 const Settings = lazy(() => import("./pages/Settings"));
+const Security = lazy(() => import("./pages/Security"));
+const ServiceCosts = lazy(() => import("./pages/ServiceCosts"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 const Emergency = lazy(() => import("./pages/Emergency"));
