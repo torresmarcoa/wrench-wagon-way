@@ -71,6 +71,8 @@ const ProviderEarnings = lazy(() => import("./pages/provider/ProviderEarnings"))
 const ProviderProfileTab = lazy(() => import("./pages/provider/ProviderProfileTab"));
 const PricingPage = lazy(() => import("./pages/PricingPage"));
 const MembershipReturn = lazy(() => import("./pages/MembershipReturn"));
+const CotizarPlan = lazy(() => import("./pages/CotizarPlan"));
+const MiPoliza = lazy(() => import("./pages/MiPoliza"));
 
 const queryClient = new QueryClient();
 
@@ -136,6 +138,9 @@ const App = () => (
                 <Route path="/membresias" element={<PricingPage audience="cliente" />} />
                 <Route path="/proveedor/membresias" element={<PricingPage audience="proveedor" />} />
                 <Route path="/membership/return" element={<MembershipReturn />} />
+                <Route path="/cotizar" element={<CotizarPlan />} />
+                <Route path="/mi-poliza" element={<MiPoliza />} />
+                <Route path="/mi-poliza/:id" element={<MiPoliza />} />
                 <Route path="/pago/exitoso/:requestId" element={<PaymentSuccess />} />
                 <Route path="/calificar/:requestId" element={<RateService />} />
                 <Route path="/feedback/gracias" element={<FeedbackThanks />} />
