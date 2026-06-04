@@ -5,9 +5,17 @@ import { useAuth } from "@/contexts/AuthContext";
 import { AppHeader } from "@/components/AppHeader";
 import { BottomNav } from "@/components/BottomNav";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star, Briefcase, BadgeCheck } from "lucide-react";
+import { ChevronRight, User, HelpCircle, Settings, Shield, FileText, Clock, LogOut, Car, MapPin, Award, Star, Briefcase, BadgeCheck, Check, Sparkles, CalendarDays } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useMembership } from "@/hooks/use-membership";
+
+const DEFAULT_BENEFITS = [
+  "Asistencia vial 24/7",
+  "Grúa a tu ubicación",
+  "Ambulancia médica",
+  "Asesoría legal telefónica",
+  "Ajustador de siniestros",
+];
 
 const items = [
   { to: "/perfil/info", label: "Información Personal", icon: User },
