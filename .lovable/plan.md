@@ -1,27 +1,13 @@
-## Plan
+## Botón para colapsar el panel de servicios
 
-Cambiaré el botón de emergencia para que deje de flotar encima del contenido y quede integrado en la barra superior.
+**Cambio único, solo UI, en `src/components/BottomSheet.tsx`:**
 
-### Cambios propuestos
+1. Añadir un botón chevron redondo (pequeño, ~28px) posicionado a la derecha del "grabber" en la zona del handle superior del sheet.
+2. Comportamiento del botón:
+   - Si `snap === "expanded"` o `"medium"` → icono ▼ (`ChevronDown`), al click llama `onSnapChange("collapsed")` (baja el panel totalmente).
+   - Si `snap === "collapsed"` → icono ▲ (`ChevronUp`), al click llama `onSnapChange("medium")` (vuelve a mostrarlo).
+   - `aria-label` dinámico: "Contraer panel" / "Expandir panel".
+3. Marcar el botón con `data-bottom-sheet-drag-ignore` para que el gesto de arrastre no lo intercepte (esta clase ya está soportada en `isInteractiveTarget`).
+4. Mantener el handle drag/teclado tal cual — no toco la lógica de gestos, snaps ni el mapa.
 
-1. **Quitar el botón SOS flotante actual**
-   - Remover la píldora fija que está tapando elementos de la pantalla.
-   - Evitar cualquier posición flotante sobre mapa, cards o navegación inferior.
-
-2. **Agregar SOS en la barra superior**
-   - Colocarlo como botón compacto en el header/topbar, alineado a la derecha.
-   - Usar un estilo rojo de emergencia, con ícono y texto corto `SOS`.
-   - Mantenerlo visible y fácil de tocar en móvil sin bloquear contenido.
-
-3. **Respetar la estética actual de LIBRA**
-   - Mantener la paleta azul/blanco existente y usar rojo solo como acento funcional de emergencia.
-   - Botón de alto contraste, tamaño táctil adecuado y sin invadir otras vistas.
-
-### Archivos a revisar/modificar
-
-- `src/components/BottomNav.tsx` para retirar el SOS flotante actual.
-- El componente de header/topbar usado en la vista cliente para insertar el botón SOS en la parte superior.
-
-### Resultado esperado
-
-El usuario verá el botón `SOS` arriba, dentro de la barra superior, sin que tape el mapa, botones de navegación, contenido o acciones principales.
+**Resultado:** el usuario ve un botón claro junto a la barrita para bajar el panel de un click con mouse (y también sirve para volver a subirlo desde `collapsed`).
