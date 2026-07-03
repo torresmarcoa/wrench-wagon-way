@@ -64,26 +64,31 @@ function BottomNavImpl({ hideSOS = false }: BottomNavProps) {
 
   return (
     <>
-      {/* Floating SOS — lateral FAB, esquina inferior derecha */}
+      {/* Floating SOS — píldora superior derecha, siempre visible */}
       <button
         aria-label="Emergencia SOS"
         onClick={handleSosTap}
         disabled={cooling}
-        style={{ bottom: "calc(5.25rem + env(safe-area-inset-bottom))" }}
+        style={{ top: "calc(env(safe-area-inset-top) + 0.75rem)" }}
         className={cn(
-          "fixed right-4 z-50 h-[54px] w-[54px] rounded-full",
-          "bg-emergency text-emergency-foreground grid place-items-center",
-          "shadow-emergency ring-[3px] ring-background md:hidden",
+          "fixed right-3 z-[70] h-11 pl-3 pr-4 rounded-full md:hidden",
+          "bg-emergency text-emergency-foreground inline-flex items-center gap-1.5",
+          "shadow-emergency ring-2 ring-background",
           "transition-all duration-300 motion-reduce:transition-none",
-          "hover:scale-105 active:scale-95",
-          cooling && "opacity-60 grayscale",
-          hideSOS && "opacity-0 pointer-events-none translate-y-3 scale-90"
+          "hover:scale-105 active:scale-95 font-bold text-[13px] tracking-wide",
+          cooling && "opacity-70 grayscale"
         )}
       >
         {cooling ? (
-          <span className="text-[13px] font-bold tabular-nums leading-none">{remainingSec}s</span>
+          <>
+            <AlertTriangle className="h-[18px] w-[18px]" strokeWidth={2.6} />
+            <span className="tabular-nums">{remainingSec}s</span>
+          </>
         ) : (
-          <AlertTriangle className="h-[22px] w-[22px]" strokeWidth={2.4} />
+          <>
+            <AlertTriangle className="h-[18px] w-[18px]" strokeWidth={2.6} />
+            <span>SOS</span>
+          </>
         )}
       </button>
 
