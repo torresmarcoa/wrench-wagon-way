@@ -16,6 +16,7 @@ interface BottomNavProps {
 }
 
 function BottomNavImpl({ hideSOS: _hideSOS = false }: BottomNavProps) {
+  void _hideSOS;
   const loc = useLocation();
 
   return (
