@@ -460,10 +460,25 @@ export const BottomSheet = memo(
               onSnapChangeRef.current(snap === "expanded" ? "collapsed" : "expanded");
             }
           }}
-          className="pt-3 pb-2 grid place-items-center select-none cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-electric/40 rounded-t-[28px]"
+          className="pt-3 pb-2 px-4 grid grid-cols-[1fr_auto_1fr] items-center select-none cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-electric/40 rounded-t-[28px]"
           style={{ touchAction: "none" }}
         >
+          <span aria-hidden />
           <span className="h-[5px] w-10 rounded-full bg-muted-foreground/35" />
+          <div className="justify-self-end">
+            <button
+              type="button"
+              data-bottom-sheet-drag-ignore
+              onClick={(e) => {
+                e.stopPropagation();
+                onSnapChangeRef.current(snap === "collapsed" ? "medium" : "collapsed");
+              }}
+              aria-label={snap === "collapsed" ? "Expandir panel" : "Contraer panel"}
+              className="h-7 w-7 rounded-full grid place-items-center bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {snap === "collapsed" ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
 
         <div
