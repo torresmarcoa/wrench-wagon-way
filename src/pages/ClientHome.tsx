@@ -32,8 +32,11 @@ import {
   Repeat,
   ShieldCheck,
   FileText,
+  AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getSosRemainingMs } from "@/lib/sos-cooldown";
+import { toast } from "sonner";
 
 export default function ClientHome() {
   const { user, role, roles, setActiveRole } = useAuth();
@@ -54,6 +57,7 @@ export default function ClientHome() {
   const [searchMarker, setSearchMarker] = useState<MapMarker | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number] | undefined>(undefined);
   const [mapZoom, setMapZoom] = useState<number>(14);
+  const [sosRemainingMs, setSosRemainingMs] = useState(() => getSosRemainingMs());
   const hasAssistancePoint = Boolean(searchMarker || userCoords);
   const hasGps = Boolean(userCoords);
 
@@ -64,6 +68,16 @@ export default function ClientHome() {
   useEffect(() => {
     if (prefersSidePanel) setSheetSnap("collapsed");
   }, [prefersSidePanel]);
+
+  useEffect(() => {
+    if (sosRemainingMs <= 0) return;
+    const id = window.setInterval(() => {
+      const remaining = getSosRemainingMs();
+      setSosRemainingMs(remaining);
+      if (remaining <= 0) window.clearInterval(id);
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [sosRemainingMs > 0]);
 
   const handleSelectLocation = useCallback((r: SearchResult) => {
     setSearchMarker({ id: "search", lng: r.lng, lat: r.lat, color: "hsl(var(--accent-electric))" });
@@ -136,6 +150,15 @@ export default function ClientHome() {
   }, [userCoords]);
 
   const navigateTo = useCallback((to: string) => nav(to), [nav]);
+  const handleSosTap = useCallback(() => {
+    const remaining = getSosRemainingMs();
+    if (remaining > 0) {
+      setSosRemainingMs(remaining);
+      toast.info(`Espera ${Math.ceil(remaining / 1000)}s antes de enviar otra emergencia`);
+      return;
+    }
+    nav("/emergencia");
+  }, [nav]);
   const toggleExpand = useCallback(
     () => setSheetSnap((s) => (s === "expanded" ? "collapsed" : "expanded")),
     []
@@ -167,6 +190,8 @@ export default function ClientHome() {
   const hasUserCoords = Boolean(userCoords);
   const isAdmin = roles.includes("admin");
   const showProviderSwitch = roles.includes("proveedor") || isAdmin;
+  const sosCooling = sosRemainingMs > 0;
+  const sosRemainingSec = Math.ceil(sosRemainingMs / 1000);
 
   const switchRole = useCallback(
     (nextRole: "proveedor" | "admin") => {
@@ -471,6 +496,24 @@ export default function ClientHome() {
                 <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" strokeWidth={2.4} />
               </button>
 
+              {/* Emergency */}
+              <button
+                onClick={handleSosTap}
+                disabled={sosCooling}
+                aria-label="Emergencia SOS"
+                className={cn(
+                  "h-11 px-3 rounded-full grid grid-flow-col place-items-center gap-1.5 shrink-0",
+                  "bg-emergency text-emergency-foreground shadow-emergency",
+                  "active:scale-95 transition-transform touch-manipulation",
+                  "disabled:opacity-70 disabled:grayscale"
+                )}
+              >
+                <AlertTriangle className="h-[16px] w-[16px]" strokeWidth={2.6} />
+                <span className="text-[12px] font-bold tracking-wide tabular-nums">
+                  {sosCooling ? `${sosRemainingSec}s` : "SOS"}
+                </span>
+              </button>
+
               {/* Notifications */}
               <button
                 onClick={() => nav("/historial")}
@@ -610,6 +653,19 @@ export default function ClientHome() {
             <Logo size={28} />
 
             <div className="flex items-center gap-1">
+              <button
+                onClick={handleSosTap}
+                disabled={sosCooling}
+                aria-label="Emergencia SOS"
+                className={cn(
+                  "h-10 px-3 rounded-full bg-emergency text-emergency-foreground inline-flex items-center gap-1.5",
+                  "shadow-emergency hover:bg-emergency/90 active:scale-95 transition-smooth touch-manipulation",
+                  "disabled:opacity-70 disabled:grayscale"
+                )}
+              >
+                <AlertTriangle className="h-4 w-4" strokeWidth={2.5} />
+                <span className="text-xs font-bold tabular-nums">{sosCooling ? `${sosRemainingSec}s` : "SOS"}</span>
+              </button>
               <button
                 onClick={() => nav("/historial")}
                 aria-label="Historial"
