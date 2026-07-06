@@ -621,6 +621,24 @@ export default function ClientHome() {
             </div>
           </div>
 
+          {/* ===== Collapse Sheet FAB ===== */}
+          <div
+            style={{ bottom: collapsedHeight + 72 }}
+            className={cn(
+              "absolute right-3 z-30 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
+              sheetSnap === "collapsed" ? "opacity-0 pointer-events-none translate-y-2" : "opacity-100 translate-y-0"
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => setSheetSnap("collapsed")}
+              aria-label="Contraer panel y ver mapa"
+              className="h-11 w-11 surface-float rounded-full grid place-items-center active:scale-90 transition-transform touch-manipulation"
+            >
+              <ChevronDown className="h-[18px] w-[18px] text-foreground/80" strokeWidth={2} />
+            </button>
+          </div>
+
           {/* ===== Bottom Sheet ===== */}
           <BottomSheet snap={sheetSnap} onSnapChange={setSheetSnap}>
             {bottomSheetContent}
