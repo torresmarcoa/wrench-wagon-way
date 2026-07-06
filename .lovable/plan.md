@@ -1,13 +1,25 @@
-## Botón para colapsar el panel de servicios
+## Plan: Botón flotante para colapsar el panel de servicios
 
-**Cambio único, solo UI, en `src/components/BottomSheet.tsx`:**
+### Objetivo
+Agregar un botón visible **fuera del BottomSheet** que permita bajar totalmente el panel y ver únicamente el mapa.
 
-1. Añadir un botón chevron redondo (pequeño, ~28px) posicionado a la derecha del "grabber" en la zona del handle superior del sheet.
-2. Comportamiento del botón:
-   - Si `snap === "expanded"` o `"medium"` → icono ▼ (`ChevronDown`), al click llama `onSnapChange("collapsed")` (baja el panel totalmente).
-   - Si `snap === "collapsed"` → icono ▲ (`ChevronUp`), al click llama `onSnapChange("medium")` (vuelve a mostrarlo).
-   - `aria-label` dinámico: "Contraer panel" / "Expandir panel".
-3. Marcar el botón con `data-bottom-sheet-drag-ignore` para que el gesto de arrastre no lo intercepte (esta clase ya está soportada en `isInteractiveTarget`).
-4. Mantener el handle drag/teclado tal cual — no toco la lógica de gestos, snaps ni el mapa.
+### Ubicación propuesta
+Un FAB (Floating Action Button) en la esquina inferior derecha del mapa, justo arriba del FAB de recenter existente. Esto mantiene el patrón de controles flotantes ya establecido en la app y no satura la barra superior.
 
-**Resultado:** el usuario ve un botón claro junto a la barrita para bajar el panel de un click con mouse (y también sirve para volver a subirlo desde `collapsed`).
+### Comportamiento
+- **Visible** cuando `sheetSnap` es `"medium"` o `"expanded"`.
+- **Oculto** (con fade) cuando `sheetSnap` es `"collapsed"`.
+- **Click**: ejecuta `setSheetSnap("collapsed")` con transición suave del BottomSheet.
+- **Icono**: `ChevronDown` (flecha hacia abajo) para indicar "bajar panel".
+- **Estilo**: circular, fondo `surface-float` (glass), borde sutil, con sombra `shadow-float`. Mismo tamaño que el FAB de recenter (h-11 w-11).
+- **Label accesible**: "Contraer panel y ver mapa".
+
+### Archivos a modificar
+- **`src/pages/ClientHome.tsx`** — agregar el FAB flotante en la sección del mapa, condicional al snap state, y posicionarlo justo encima del FAB de recenter existente con un gap de 12px.
+
+### Fuera de scope
+- No se modifica `BottomSheet.tsx` (la lógica de snaps ya funciona).
+- No se agrega botón para re-expandir desde collapsed (eso ya lo hace el chevron del handle o el gesto de arrastre).
+
+### Criterio de aceptación
+En viewport mobile/tablet portrait, al expandir el panel de servicios, aparece un botón circular en la esquina inferior derecha del mapa. Al clicarlo, el panel baja suavemente a collapsed y el mapa se ve a pantalla completa.
