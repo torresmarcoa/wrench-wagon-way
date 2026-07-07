@@ -51,14 +51,14 @@ export function AppHeader({ back, title }: AppHeaderProps = {}) {
   }, [nav]);
 
   return (
-    <header className="bg-background/80 backdrop-blur-xl sticky top-0 z-40 border-b border-border/60">
+    <header className="bg-gradient-primary text-primary-foreground sticky top-0 z-40 shadow-elevated">
       <div className="container flex h-16 items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {back && (
             <Button
               variant="ghost"
               size="icon"
-              className="rounded-full -ml-2 shrink-0"
+              className="rounded-full -ml-2 shrink-0 text-primary-foreground hover:bg-white/15 hover:text-primary-foreground"
               onClick={handleBack}
               aria-label="Volver"
             >
@@ -74,7 +74,7 @@ export function AppHeader({ back, title }: AppHeaderProps = {}) {
         {user && (
           <div className="flex items-center gap-1.5 shrink-0">
             <RoleSwitcher />
-            <span className="hidden sm:inline text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-primary font-semibold">{label}</span>
+            <span className="hidden sm:inline text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/15 text-primary-foreground font-semibold backdrop-blur">{label}</span>
             {role === "cliente" && (
               <button
                 onClick={handleSosTap}
@@ -90,7 +90,7 @@ export function AppHeader({ back, title }: AppHeaderProps = {}) {
                 <span className="text-xs font-bold tabular-nums">{sosCooling ? `${sosRemainingSec}s` : "SOS"}</span>
               </button>
             )}
-            <Button variant="ghost" size="icon" className="rounded-full" asChild>
+            <Button variant="ghost" size="icon" className="rounded-full text-primary-foreground hover:bg-white/15 hover:text-primary-foreground" asChild>
               <Link to="/notificaciones"><Bell className="h-4 w-4" /></Link>
             </Button>
           </div>
