@@ -21,7 +21,7 @@ function BottomNavImpl({ hideSOS: _hideSOS = false }: BottomNavProps) {
 
   return (
     <nav className="fixed bottom-2 inset-x-3 z-40 md:hidden pb-[env(safe-area-inset-bottom)]">
-        <ul className="grid grid-cols-4 items-center surface-float rounded-full px-2 py-1.5 relative">
+        <ul className="grid grid-cols-4 items-center surface-float rounded-full px-2 py-2 relative shadow-elevated">
           {items.map((it) => {
             const active = it.to === "/" ? loc.pathname === "/" : loc.pathname.startsWith(it.to);
             const Icon = it.icon;
@@ -32,24 +32,21 @@ function BottomNavImpl({ hideSOS: _hideSOS = false }: BottomNavProps) {
                   to={it.to}
                   className={cn(
                     "flex flex-col items-center justify-center gap-[3px] py-1.5 rounded-full",
-                    "text-[10px] font-medium tracking-[0.02em]",
+                    "text-[10px] font-semibold tracking-[0.02em]",
                     "transition-colors duration-200 motion-reduce:transition-none",
                     active ? (isEmergency ? "text-emergency" : "text-primary") : "text-muted-foreground/70"
                   )}
                 >
                   <span
                     className={cn(
-                      "relative grid place-items-center transition-transform duration-200 motion-reduce:transition-none",
-                      active && "scale-105"
+                      "relative grid place-items-center h-8 w-10 rounded-full transition-all duration-200 motion-reduce:transition-none",
+                      active && (isEmergency ? "bg-emergency/10 scale-105" : "bg-primary-soft scale-105")
                     )}
                   >
                     <Icon
                       className="h-[19px] w-[19px]"
-                      strokeWidth={active ? 2.2 : 1.7}
+                      strokeWidth={active ? 2.4 : 1.8}
                     />
-                    {active && (
-                      <span className="absolute -bottom-[5px] h-[3px] w-[3px] rounded-full bg-accent-electric" />
-                    )}
                   </span>
                   <span>{it.label}</span>
                 </NavLink>

@@ -8,19 +8,19 @@
 @layer base {
   :root {
     /* Cool, slightly bluish neutrals */
-    --background: 220 33% 98%;
-    --foreground: 222 45% 11%;
+    --background: 215 40% 98%;
+    --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 45% 11%;
+    --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 45% 11%;
+    --popover-foreground: 222 47% 11%;
 
     /* LIBRA brand: vivid electric blue (roadside assist / insurance modern) */
-    --primary: 222 89% 52%;
+    --primary: 224 92% 52%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 222 95% 62%;
+    --primary-glow: 220 95% 64%;
     --primary-soft: 222 100% 96%;
 
     /* Electric LIBRA blue — for CTAs, active dots, focus, markers */
@@ -36,7 +36,7 @@
 
 
     /* Success — vibrant assistance green */
-    --success: 148 62% 42%;
+    --success: 148 68% 42%;
     --success-foreground: 0 0% 100%;
     --success-soft: 148 60% 94%;
 
@@ -44,6 +44,7 @@
     --warning: 32 92% 52%;
     --warning-foreground: 30 50% 14%;
     --warning-soft: 38 100% 96%;
+
 
     --secondary: 220 25% 96%;
     --secondary-foreground: 222 55% 20%;
@@ -61,7 +62,7 @@
     --input: 220 22% 91%;
     --ring: 220 95% 60%;
 
-    --radius: 1.25rem;
+    --radius: 1.5rem;
 
     /* Service category accents — controlled, slightly desaturated */
     --svc-emergency: 358 72% 54%;   /* SOS / librador alert */
@@ -79,17 +80,17 @@
 
     /* Gradients */
     --gradient-emergency: linear-gradient(135deg, hsl(358 78% 55%), hsl(358 85% 65%));
-    --gradient-primary: linear-gradient(135deg, hsl(222 89% 52%), hsl(222 95% 62%));
-    --gradient-electric: linear-gradient(135deg, hsl(222 95% 56%), hsl(220 92% 48%));
-    --gradient-hero: linear-gradient(160deg, hsl(222 89% 52%) 0%, hsl(224 92% 44%) 100%);
-    --gradient-soft: linear-gradient(180deg, hsl(220 33% 99%) 0%, hsl(220 30% 96%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(224 92% 52%) 0%, hsl(220 95% 62%) 100%);
+    --gradient-electric: linear-gradient(135deg, hsl(222 95% 60%), hsl(224 92% 50%));
+    --gradient-hero: linear-gradient(160deg, hsl(224 92% 52%) 0%, hsl(228 92% 42%) 100%);
+    --gradient-soft: linear-gradient(180deg, hsl(215 40% 99%) 0%, hsl(215 40% 96%) 100%);
 
-    /* Shadows — softer, more layered */
+    /* Shadows — soft, premium, slightly blue-tinted */
     --shadow-emergency: 0 14px 36px -14px hsl(358 78% 55% / 0.40);
-    --shadow-card: 0 1px 2px hsl(222 30% 12% / 0.04), 0 8px 22px -10px hsl(222 40% 20% / 0.10);
-    --shadow-elevated: 0 12px 34px -14px hsl(222 40% 20% / 0.18);
-    --shadow-float: 0 6px 18px -4px hsl(222 40% 20% / 0.12), 0 2px 6px -2px hsl(222 40% 20% / 0.08);
-    --shadow-glow: 0 0 0 1px hsl(222 95% 56% / 0.10), 0 14px 34px -14px hsl(222 95% 56% / 0.35);
+    --shadow-card: 0 1px 2px hsl(222 40% 20% / 0.03), 0 10px 30px -14px hsl(222 60% 30% / 0.14);
+    --shadow-elevated: 0 20px 45px -18px hsl(222 60% 30% / 0.22);
+    --shadow-float: 0 8px 24px -6px hsl(222 60% 30% / 0.16), 0 2px 6px -2px hsl(222 40% 20% / 0.08);
+    --shadow-glow: 0 0 0 1px hsl(224 92% 52% / 0.12), 0 18px 40px -14px hsl(224 92% 52% / 0.40);
 
     --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
@@ -192,6 +193,13 @@
   .surface-sheet {
     background: hsl(var(--card) / 0.985);
     box-shadow: 0 -10px 28px -18px hsl(var(--foreground) / 0.22), 0 -1px 0 hsl(var(--border) / 0.7);
+  }
+
+  .card-modern {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border) / 0.5);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-card);
   }
 
   .native-bottom-sheet[data-dragging="true"] {
