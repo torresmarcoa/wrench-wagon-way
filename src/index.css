@@ -8,19 +8,19 @@
 @layer base {
   :root {
     /* Cool, slightly bluish neutrals */
-    --background: 220 33% 98%;
-    --foreground: 222 45% 11%;
+    --background: 215 40% 98%;
+    --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 45% 11%;
+    --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 45% 11%;
+    --popover-foreground: 222 47% 11%;
 
     /* LIBRA brand: vivid electric blue (roadside assist / insurance modern) */
-    --primary: 222 89% 52%;
+    --primary: 224 92% 52%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 222 95% 62%;
+    --primary-glow: 220 95% 64%;
     --primary-soft: 222 100% 96%;
 
     /* Electric LIBRA blue — for CTAs, active dots, focus, markers */
@@ -36,7 +36,7 @@
 
 
     /* Success — vibrant assistance green */
-    --success: 148 62% 42%;
+    --success: 148 68% 42%;
     --success-foreground: 0 0% 100%;
     --success-soft: 148 60% 94%;
 
@@ -44,6 +44,7 @@
     --warning: 32 92% 52%;
     --warning-foreground: 30 50% 14%;
     --warning-soft: 38 100% 96%;
+
 
     --secondary: 220 25% 96%;
     --secondary-foreground: 222 55% 20%;
