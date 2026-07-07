@@ -78,18 +78,18 @@
     --svc-help: 220 95% 60%;        /* electric */
 
     /* Gradients */
-    --gradient-emergency: linear-gradient(135deg, hsl(358 72% 54%), hsl(358 80% 64%));
-    --gradient-primary: linear-gradient(135deg, hsl(222 55% 20%), hsl(222 60% 32%));
-    --gradient-electric: linear-gradient(135deg, hsl(220 95% 60%), hsl(218 92% 52%));
-    --gradient-hero: linear-gradient(165deg, hsl(222 55% 20%) 0%, hsl(222 65% 14%) 100%);
+    --gradient-emergency: linear-gradient(135deg, hsl(358 78% 55%), hsl(358 85% 65%));
+    --gradient-primary: linear-gradient(135deg, hsl(222 89% 52%), hsl(222 95% 62%));
+    --gradient-electric: linear-gradient(135deg, hsl(222 95% 56%), hsl(220 92% 48%));
+    --gradient-hero: linear-gradient(160deg, hsl(222 89% 52%) 0%, hsl(224 92% 44%) 100%);
     --gradient-soft: linear-gradient(180deg, hsl(220 33% 99%) 0%, hsl(220 30% 96%) 100%);
 
     /* Shadows — softer, more layered */
-    --shadow-emergency: 0 14px 36px -14px hsl(358 72% 54% / 0.40);
-    --shadow-card: 0 1px 2px hsl(222 30% 12% / 0.04), 0 6px 18px -8px hsl(222 30% 12% / 0.08);
-    --shadow-elevated: 0 10px 30px -12px hsl(222 30% 12% / 0.16);
-    --shadow-float: 0 4px 14px -2px hsl(222 30% 12% / 0.10), 0 2px 4px -1px hsl(222 30% 12% / 0.06);
-    --shadow-glow: 0 0 0 1px hsl(220 95% 60% / 0.10), 0 14px 34px -14px hsl(220 95% 60% / 0.35);
+    --shadow-emergency: 0 14px 36px -14px hsl(358 78% 55% / 0.40);
+    --shadow-card: 0 1px 2px hsl(222 30% 12% / 0.04), 0 8px 22px -10px hsl(222 40% 20% / 0.10);
+    --shadow-elevated: 0 12px 34px -14px hsl(222 40% 20% / 0.18);
+    --shadow-float: 0 6px 18px -4px hsl(222 40% 20% / 0.12), 0 2px 6px -2px hsl(222 40% 20% / 0.08);
+    --shadow-glow: 0 0 0 1px hsl(222 95% 56% / 0.10), 0 14px 34px -14px hsl(222 95% 56% / 0.35);
 
     --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
