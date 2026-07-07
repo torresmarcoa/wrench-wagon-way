@@ -17,31 +17,31 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 45% 11%;
 
-    /* LIBRA brand: deep institutional navy */
-    --primary: 222 65% 18%;
+    /* LIBRA brand: vivid electric blue (roadside assist / insurance modern) */
+    --primary: 222 89% 52%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 222 70% 28%;
-    --primary-soft: 222 70% 96%;
+    --primary-glow: 222 95% 62%;
+    --primary-soft: 222 100% 96%;
 
     /* Electric LIBRA blue — for CTAs, active dots, focus, markers */
-    --accent-electric: 224 100% 56%;
+    --accent-electric: 222 95% 56%;
     --accent-electric-foreground: 0 0% 100%;
-    --accent-electric-soft: 224 100% 95%;
+    --accent-electric-soft: 222 100% 95%;
 
     /* Emergency action red */
-    --emergency: 358 72% 54%;
+    --emergency: 358 78% 55%;
     --emergency-foreground: 0 0% 100%;
-    --emergency-glow: 358 80% 64%;
-    --emergency-soft: 358 80% 97%;
+    --emergency-glow: 358 85% 65%;
+    --emergency-soft: 358 85% 97%;
 
 
-    /* Success */
-    --success: 152 50% 40%;
+    /* Success — vibrant assistance green */
+    --success: 148 62% 42%;
     --success-foreground: 0 0% 100%;
-    --success-soft: 152 55% 95%;
+    --success-soft: 148 60% 94%;
 
     /* Warning */
-    --warning: 32 88% 50%;
+    --warning: 32 92% 52%;
     --warning-foreground: 30 50% 14%;
     --warning-soft: 38 100% 96%;
 
