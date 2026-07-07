@@ -96,12 +96,12 @@
 
     --sidebar-background: 0 0% 99%;
     --sidebar-foreground: 222 25% 25%;
-    --sidebar-primary: 222 55% 20%;
+    --sidebar-primary: 222 89% 52%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 50% 96%;
-    --sidebar-accent-foreground: 222 55% 20%;
+    --sidebar-accent: 222 100% 96%;
+    --sidebar-accent-foreground: 222 89% 32%;
     --sidebar-border: 220 22% 91%;
-    --sidebar-ring: 220 95% 60%;
+    --sidebar-ring: 222 95% 56%;
   }
 
   .dark {
