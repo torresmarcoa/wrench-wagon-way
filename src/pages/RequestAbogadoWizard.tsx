@@ -34,7 +34,7 @@ export default function RequestAbogadoWizard({ emergency = false }: { emergency?
   const { user } = useAuth();
   const nav = useNavigate();
   const DRAFT_KEY = emergency ? "emergencia-wizard-draft" : "abogado-wizard-draft";
-  const [draft, setDraft] = useState<LibradorDraft>(() => {
+  const [draft, setDraft] = useState<AbogadoDraft>(() => {
     try {
       const raw = sessionStorage.getItem(DRAFT_KEY);
       if (raw) return { ...EMPTY_DRAFT, ...JSON.parse(raw) };
