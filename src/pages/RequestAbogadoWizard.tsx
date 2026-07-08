@@ -17,7 +17,7 @@ import { MapSearch } from "@/components/MapSearch";
 import {
   EMPTY_DRAFT, INCIDENT_OPTIONS, type LibradorDraft, type IncidentType, type ClientKind,
   buildNotes, INCIDENT_LABEL,
-} from "@/lib/librador";
+} from "@/lib/abogado";
 import { quote } from "@/lib/services";
 import { PageMeta } from "@/components/PageMeta";
 import { VoiceRecorder } from "@/components/VoiceRecorder";

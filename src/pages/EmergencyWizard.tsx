@@ -1,5 +1,5 @@
-import RequestLibradorWizard from "./RequestLibradorWizard";
+import RequestAbogadoWizard from "./RequestAbogadoWizard";
 
 export default function EmergencyWizard() {
-  return <RequestLibradorWizard emergency />;
+  return <RequestAbogadoWizard emergency />;
 }

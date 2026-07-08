@@ -19,7 +19,7 @@ import { UpdateAvailableBanner } from "./components/UpdateAvailableBanner";
 
 // Lazy-loaded routes — keep first paint fast on mobile.
 const NewRequest = lazy(() => import("./pages/NewRequest"));
-const RequestLibradorWizard = lazy(() => import("./pages/RequestLibradorWizard"));
+const RequestAbogadoWizard = lazy(() => import("./pages/RequestAbogadoWizard"));
 const RequestAssigned = lazy(() => import("./pages/RequestAssigned"));
 const RequestDetail = lazy(() => import("./pages/RequestDetail"));
 const Profile = lazy(() => import("./pages/Profile"));
@@ -134,7 +134,7 @@ const App = () => (
                 <Route path="/soporte" element={<SupportAgentDesk />} />
                 <Route path="/soporte/login" element={<SupportLogin />} />
                 <Route path="/request/new" element={<NewRequest />} />
-                <Route path="/request/librador" element={<RequestLibradorWizard />} />
+                <Route path="/request/abogado" element={<RequestAbogadoWizard />} />
                 <Route path="/request/:id/asignado" element={<RequestAssigned />} />
                 <Route path="/request/:id" element={<RequestDetail />} />
                 <Route path="/perfil" element={<Profile />} />
