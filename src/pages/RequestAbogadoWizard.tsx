@@ -128,7 +128,7 @@ export default function RequestAbogadoWizard({ emergency = false }: { emergency?
     <>
       <PageMeta
         title={emergency ? "Emergencia · Libra" : "Solicitar Abogado · Libra"}
-        description={emergency ? "Solicita asistencia de emergencia paso a paso." : "Pide un Librador en sitio paso a paso."}
+        description={emergency ? "Solicita asistencia de emergencia paso a paso." : "Pide un Abogado en sitio paso a paso."}
       />
       <div className="min-h-screen bg-background">
         {/* Header con progreso */}
