@@ -15,7 +15,7 @@ import {
 import { reverseGeocode, MAPBOX_TOKEN } from "@/lib/mapbox";
 import { MapSearch } from "@/components/MapSearch";
 import {
-  EMPTY_DRAFT, INCIDENT_OPTIONS, type LibradorDraft, type IncidentType, type ClientKind,
+  EMPTY_DRAFT, INCIDENT_OPTIONS, type AbogadoDraft, type IncidentType, type ClientKind,
   buildNotes, INCIDENT_LABEL,
 } from "@/lib/abogado";
 import { quote } from "@/lib/services";
