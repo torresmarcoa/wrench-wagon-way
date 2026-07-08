@@ -133,7 +133,7 @@ function Row({ label, value, highlight }: { label: string; value: string; highli
 
 function labelService(type?: string) {
   switch (type) {
-    case "librador": return "Librador";
+    case "librador": return "Abogado";
     case "grua": return "Grúa";
     case "ambulancia": return "Ambulancia";
     default: return type ?? "—";

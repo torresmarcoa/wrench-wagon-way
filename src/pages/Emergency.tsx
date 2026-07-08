@@ -176,7 +176,7 @@ export default function Emergency() {
             </div>
             <AlertDialogTitle className="text-center">¿Activar emergencia?</AlertDialogTitle>
             <AlertDialogDescription className="text-center">
-              Vamos a abrir el flujo guiado para enviar tu ubicación, tipo de incidente y evidencia al librador más cercano.
+              Vamos a abrir el flujo guiado para enviar tu ubicación, tipo de incidente y evidencia al abogado más cercano.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="sm:justify-center gap-2">
