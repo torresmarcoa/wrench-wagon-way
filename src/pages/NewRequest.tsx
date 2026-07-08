@@ -148,7 +148,7 @@ export default function NewRequest() {
       }).select().single();
       if (error) throw error;
       if (isSOS) markSosSent();
-      toast.success(isSOS ? "🚨 SOS enviado. Buscando librador..." : "Emergencia enviada. Buscando proveedor...");
+      toast.success(isSOS ? "🚨 SOS enviado. Buscando abogado..." : "Emergencia enviada. Buscando proveedor...");
 
       // If chargeable service paid by card and not covered, open the embedded checkout for stage 1.
       const sk = serviceKeyFor(snap.serviceType);
