@@ -15,7 +15,7 @@ type Stats = { assigned: number; completed: number; inProgress: number; earnings
 const SERVICE_CATALOG = [
   { key: "grua", label: "GRÚA", icon: Truck },
   { key: "ambulancia", label: "AMBULANCIA", icon: Ambulance },
-  { key: "librador", label: "LIBRADOR", icon: ClipboardCheck },
+  { key: "librador", label: "ABOGADO", icon: ClipboardCheck },
   { key: "ajustador", label: "AJUSTADOR", icon: UserCog },
   { key: "abogado", label: "ABOGADO", icon: Scale },
 ] as const;

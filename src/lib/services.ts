@@ -26,7 +26,7 @@ export type ServiceDef = {
 export const SERVICES: ServiceDef[] = [
   {
     type: "librador",
-    label: "Librador",
+    label: "Abogado",
     icon: ShieldCheck,
     description: "Asesor que protege tu economía y derechos al momento del siniestro.",
     baseFee: 350,
@@ -36,7 +36,7 @@ export const SERVICES: ServiceDef[] = [
     etaMax: 15,
     steps: [
       "Recibimos tu alerta y compartimos tu ubicación",
-      "Asignamos un Librador certificado más cercano",
+      "Asignamos un Abogado certificado más cercano",
       "Llega al sitio y te acompaña en el proceso legal y operativo",
       "Coordina los siguientes servicios necesarios (grúa, ambulancia, etc.)",
     ],

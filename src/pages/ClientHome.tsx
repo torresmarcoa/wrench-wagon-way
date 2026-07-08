@@ -167,7 +167,7 @@ export default function ClientHome() {
   const services = useMemo(
     () => [
       ...SERVICES.map((s) => ({
-        to: s.type === "librador" ? "/request/librador" : `/servicio/${s.type}`,
+        to: s.type === "librador" ? "/request/abogado" : `/servicio/${s.type}`,
         label: s.label,
         icon: s.icon,
         color: s.color,

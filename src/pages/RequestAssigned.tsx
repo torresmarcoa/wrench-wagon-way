@@ -5,7 +5,7 @@ import { ArrowLeft, Phone, MessageCircle, Star, Car, Search, Loader2 } from "luc
 import { Button } from "@/components/ui/button";
 import { PageMeta } from "@/components/PageMeta";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { folioFromId } from "@/lib/librador";
+import { folioFromId } from "@/lib/abogado";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 

@@ -20,7 +20,7 @@ const STATUS_OPTS = [
 const TYPE_OPTS = [
   { value: "grua", label: "Grúa" },
   { value: "ambulancia", label: "Ambulancia" },
-  { value: "librador", label: "Librador" },
+  { value: "librador", label: "Abogado" },
   { value: "mecanico", label: "Mecánico" },
 ];
 

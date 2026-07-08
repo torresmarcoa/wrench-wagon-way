@@ -1,4 +1,4 @@
-// Tipos y helpers del flujo guiado del Librador (abogado en sitio).
+// Tipos y helpers del flujo guiado del Abogado (abogado en sitio).
 
 export type IncidentType =
   | "choque_leve"
@@ -21,7 +21,7 @@ export const INCIDENT_LABEL: Record<IncidentType, string> = Object.fromEntries(
 
 export type ClientKind = "fisica" | "moral";
 
-export type LibradorDraft = {
+export type AbogadoDraft = {
   step: number;
   // 1 - location
   coords: { lat: number; lng: number } | null;
@@ -46,7 +46,10 @@ export type LibradorDraft = {
   acceptedTerms: boolean;
 };
 
-export const EMPTY_DRAFT: LibradorDraft = {
+/** @deprecated Use AbogadoDraft */
+export type LibradorDraft = AbogadoDraft;
+
+export const EMPTY_DRAFT: AbogadoDraft = {
   step: 1,
   coords: null,
   address: "",
@@ -60,7 +63,7 @@ export const EMPTY_DRAFT: LibradorDraft = {
 };
 
 /** Serializa los datos del wizard al campo `notes` del request para no migrar el esquema. */
-export function buildNotes(d: LibradorDraft): string {
+export function buildNotes(d: AbogadoDraft): string {
   const parts = [
     d.incident ? `Incidente: ${INCIDENT_LABEL[d.incident]}` : null,
     `Cliente: ${d.clientKind === "fisica" ? "Persona Física" : "Persona Moral"} — ${d.fullName}`,
