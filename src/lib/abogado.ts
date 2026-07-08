@@ -63,7 +63,7 @@ export const EMPTY_DRAFT: AbogadoDraft = {
 };
 
 /** Serializa los datos del wizard al campo `notes` del request para no migrar el esquema. */
-export function buildNotes(d: LibradorDraft): string {
+export function buildNotes(d: AbogadoDraft): string {
   const parts = [
     d.incident ? `Incidente: ${INCIDENT_LABEL[d.incident]}` : null,
     `Cliente: ${d.clientKind === "fisica" ? "Persona Física" : "Persona Moral"} — ${d.fullName}`,
