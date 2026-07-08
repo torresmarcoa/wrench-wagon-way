@@ -1,4 +1,4 @@
-// Tipos y helpers del flujo guiado del Librador (abogado en sitio).
+// Tipos y helpers del flujo guiado del Abogado (abogado en sitio).
 
 export type IncidentType =
   | "choque_leve"
