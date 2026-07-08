@@ -27,7 +27,7 @@ const ICON: Record<string, any> = { grua: Truck, ambulancia: Ambulance, librador
 const TITLE: Record<string, string> = {
   grua: "¡Tu grúa va en camino!",
   ambulancia: "¡La ambulancia va en camino!",
-  librador: "¡Tu Librador va en camino!",
+  librador: "¡Tu Abogado va en camino!",
 };
 const SUB: Record<string, string> = {
   grua: "Tu servicio ha sido asignado y nuestra grúa ya va en camino.",
