@@ -11,7 +11,7 @@ export default function ServiceDetail() {
   // Servicios con wizard visual dedicado: redirigir directo al flujo de las imágenes
   if (type === "grua") return <Navigate to="/request/grua" replace />;
   if (type === "ambulancia") return <Navigate to="/request/ambulancia" replace />;
-  if (type === "librador") return <Navigate to="/request/librador" replace />;
+  if (type === "librador") return <Navigate to="/request/abogado" replace />;
 
   const service = type ? getService(type as ServiceType) : null;
 
@@ -101,7 +101,7 @@ export default function ServiceDetail() {
           size="lg"
           className="w-full rounded-full h-14 text-base font-semibold shadow-elevated"
           onClick={() => nav(
-            service.type === "librador" ? "/request/librador" :
+            service.type === "librador" ? "/request/abogado" :
             service.type === "grua" ? "/request/grua" :
             service.type === "ambulancia" ? "/request/ambulancia" :
             `/request/new?type=${service.type}`
