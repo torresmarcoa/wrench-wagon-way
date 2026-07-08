@@ -30,10 +30,10 @@ import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 
 const TOTAL_STEPS = 6;
 
-export default function RequestLibradorWizard({ emergency = false }: { emergency?: boolean } = {}) {
+export default function RequestAbogadoWizard({ emergency = false }: { emergency?: boolean } = {}) {
   const { user } = useAuth();
   const nav = useNavigate();
-  const DRAFT_KEY = emergency ? "emergencia-wizard-draft" : "librador-wizard-draft";
+  const DRAFT_KEY = emergency ? "emergencia-wizard-draft" : "abogado-wizard-draft";
   const [draft, setDraft] = useState<LibradorDraft>(() => {
     try {
       const raw = sessionStorage.getItem(DRAFT_KEY);
@@ -63,7 +63,7 @@ export default function RequestLibradorWizard({ emergency = false }: { emergency
       });
   }, [user]);
 
-  function update(p: Partial<LibradorDraft>) { setDraft((d) => ({ ...d, ...p })); }
+  function update(p: Partial<AbogadoDraft>) { setDraft((d) => ({ ...d, ...p })); }
   function back() { if (draft.step === 1) nav(-1); else update({ step: draft.step - 1 }); }
   function next() { if (draft.step < TOTAL_STEPS) update({ step: draft.step + 1 }); }
 
@@ -255,7 +255,7 @@ export default function RequestLibradorWizard({ emergency = false }: { emergency
 }
 
 /* ─────────────── Paso 1: Ubicación ─────────────── */
-function StepLocation({ draft, update }: { draft: LibradorDraft; update: (p: Partial<LibradorDraft>) => void }) {
+function StepLocation({ draft, update }: { draft: AbogadoDraft; update: (p: Partial<AbogadoDraft>) => void }) {
   const [locating, setLocating] = useState(false);
 
   function detect() {
@@ -333,7 +333,7 @@ function StepLocation({ draft, update }: { draft: LibradorDraft; update: (p: Par
 }
 
 /* ─────────────── Paso 2: Incidente ─────────────── */
-function StepIncident({ draft, update }: { draft: LibradorDraft; update: (p: Partial<LibradorDraft>) => void }) {
+function StepIncident({ draft, update }: { draft: AbogadoDraft; update: (p: Partial<AbogadoDraft>) => void }) {
   return (
     <div className="space-y-4">
       <div>
@@ -373,7 +373,7 @@ function StepIncident({ draft, update }: { draft: LibradorDraft; update: (p: Par
 }
 
 /* ─────────────── Paso 3: Datos del cliente ─────────────── */
-function StepClient({ draft, update }: { draft: LibradorDraft; update: (p: Partial<LibradorDraft>) => void }) {
+function StepClient({ draft, update }: { draft: AbogadoDraft; update: (p: Partial<AbogadoDraft>) => void }) {
   return (
     <div className="space-y-5">
       <div>
@@ -440,7 +440,7 @@ function StepClient({ draft, update }: { draft: LibradorDraft; update: (p: Parti
 /* ─────────────── Paso 4: Evidencia ─────────────── */
 function StepEvidence({
   draft, update, userId,
-}: { draft: LibradorDraft; update: (p: Partial<LibradorDraft>) => void; userId: string }) {
+}: { draft: AbogadoDraft; update: (p: Partial<AbogadoDraft>) => void; userId: string }) {
   const photoRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -610,7 +610,7 @@ function EvidenceTrigger({
 }
 
 /* ─────────────── Paso 5: Resumen previo ─────────────── */
-function StepSummary({ draft }: { draft: LibradorDraft }) {
+function StepSummary({ draft }: { draft: AbogadoDraft }) {
   return (
     <div className="space-y-4">
       <div>
@@ -623,7 +623,7 @@ function StepSummary({ draft }: { draft: LibradorDraft }) {
 }
 
 /* ─────────────── Paso 6: Confirmación con términos ─────────────── */
-function StepConfirm({ draft, update }: { draft: LibradorDraft; update: (p: Partial<LibradorDraft>) => void }) {
+function StepConfirm({ draft, update }: { draft: AbogadoDraft; update: (p: Partial<AbogadoDraft>) => void }) {
   return (
     <div className="space-y-4">
       <div>
@@ -657,7 +657,7 @@ function StepConfirm({ draft, update }: { draft: LibradorDraft; update: (p: Part
   );
 }
 
-function SummaryCards({ draft }: { draft: LibradorDraft }) {
+function SummaryCards({ draft }: { draft: AbogadoDraft }) {
   const items = [
     { icon: MapPin, color: "text-primary", label: "Ubicación", value: draft.address || (draft.coords ? `${draft.coords.lat.toFixed(4)}, ${draft.coords.lng.toFixed(4)}` : "—") },
     { icon: Scale, color: "text-success", label: "Incidente", value: draft.incident ? INCIDENT_LABEL[draft.incident] : "—" },
