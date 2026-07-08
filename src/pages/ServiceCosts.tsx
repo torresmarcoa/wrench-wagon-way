@@ -14,8 +14,8 @@ const services = [
   },
   {
     icon: ClipboardCheck,
-    title: "3. Librador",
-    desc: "El servicio de librador (ajustador) se brinda de acuerdo con el tipo de incidente, la ubicación y el horario en que se solicita. Esto permite ofrecer una atención oportuna y adecuada para apoyar en la resolución del accidente de manera ágil y eficiente.",
+    title: "3. Abogado",
+    desc: "El servicio de abogado (ajustador) se brinda de acuerdo con el tipo de incidente, la ubicación y el horario en que se solicita. Esto permite ofrecer una atención oportuna y adecuada para apoyar en la resolución del accidente de manera ágil y eficiente.",
   },
   {
     icon: Scale,
