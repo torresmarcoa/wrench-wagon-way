@@ -178,10 +178,10 @@ export default function NewRequest() {
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-emergency">Modo SOS activado</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Hemos prellenado tu solicitud con prioridad máxima. Confirma para despachar al librador más cercano.
+                Hemos prellenado tu solicitud con prioridad máxima. Confirma para despachar al abogado más cercano.
               </p>
               <div className="mt-2 rounded-lg bg-card/60 border border-border/40 px-3 py-2">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Enviaremos al librador a</p>
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Enviaremos al abogado a</p>
                 <p className="text-sm font-medium text-foreground truncate">
                   {locating ? "Obteniendo tu ubicación…" : address || "Sin dirección detectada"}
                 </p>
