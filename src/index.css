@@ -65,12 +65,12 @@
     --radius: 1.5rem;
 
     /* Service category accents — controlled, slightly desaturated */
-    --svc-emergency: 358 72% 54%;   /* SOS / librador alert */
+    --svc-emergency: 358 72% 54%;   /* SOS / abogado alert */
     --svc-towing: 24 82% 52%;       /* grúa */
     --svc-mechanic: 152 48% 38%;    /* mecánico / batería */
     --svc-fuel: 40 88% 50%;         /* combustible */
     --svc-medical: 340 70% 50%;     /* ambulancia */
-    --svc-safety: 232 62% 52%;      /* librador */
+    --svc-safety: 232 62% 52%;      /* abogado */
     --svc-locksmith: 262 48% 52%;   /* cerrajería */
     --svc-shop: 200 60% 42%;        /* taller */
     --svc-history: 220 12% 46%;     /* neutral */
