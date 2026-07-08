@@ -21,7 +21,7 @@ export const INCIDENT_LABEL: Record<IncidentType, string> = Object.fromEntries(
 
 export type ClientKind = "fisica" | "moral";
 
-export type LibradorDraft = {
+export type AbogadoDraft = {
   step: number;
   // 1 - location
   coords: { lat: number; lng: number } | null;
@@ -46,7 +46,10 @@ export type LibradorDraft = {
   acceptedTerms: boolean;
 };
 
-export const EMPTY_DRAFT: LibradorDraft = {
+/** @deprecated Use AbogadoDraft */
+export type LibradorDraft = AbogadoDraft;
+
+export const EMPTY_DRAFT: AbogadoDraft = {
   step: 1,
   coords: null,
   address: "",
