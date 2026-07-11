@@ -12,6 +12,7 @@ import type {
 } from "./types";
 import {
   LOCATION_OPTIONS,
+  FAST_LOCATION_OPTIONS,
   WATCH_OPTIONS,
   createPoiMarkerElement,
   createUserMarkerElement,
