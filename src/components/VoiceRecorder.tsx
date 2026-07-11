@@ -6,14 +6,18 @@ import { toast } from "sonner";
 
 type Props = {
   disabled?: boolean;
+  /** Duración máxima permitida en segundos. Default: 20 min (1200s). */
+  maxSeconds?: number;
   onComplete: (file: File, durationSeconds: number) => Promise<void> | void;
 };
 
 /**
  * Grabador de notas de voz en tiempo real con MediaRecorder.
  * Muestra cronómetro y un medidor de amplitud (visual) mientras se graba.
+ * Se detiene automáticamente al alcanzar `maxSeconds` (por defecto 20 minutos).
  */
-export function VoiceRecorder({ disabled, onComplete }: Props) {
+export function VoiceRecorder({ disabled, onComplete, maxSeconds = 20 * 60 }: Props) {
+
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [level, setLevel] = useState(0);
@@ -106,8 +110,14 @@ export function VoiceRecorder({ disabled, onComplete }: Props) {
       setRecording(true);
       setSeconds(0);
       timerRef.current = window.setInterval(() => {
-        setSeconds(Math.round((Date.now() - startedAtRef.current) / 1000));
+        const elapsed = Math.round((Date.now() - startedAtRef.current) / 1000);
+        setSeconds(elapsed);
+        if (elapsed >= maxSeconds) {
+          toast.info(`Se alcanzó el máximo de ${Math.floor(maxSeconds / 60)} min. Guardando…`);
+          try { recorderRef.current?.stop(); } catch {}
+        }
       }, 250);
+
     } catch (e: any) {
       toast.error(e?.message ?? "No pudimos acceder al micrófono");
       stopAll();
@@ -159,6 +169,8 @@ export function VoiceRecorder({ disabled, onComplete }: Props) {
           <Mic className="h-5 w-5 text-accent-electric" />
         </span>
         <span className="text-xs font-semibold">Grabar nota</span>
+        <span className="text-[10px] text-muted-foreground">Hasta {Math.floor(maxSeconds / 60)} min</span>
+
       </button>
     );
   }

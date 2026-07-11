@@ -447,6 +447,34 @@ function StepEvidence({
 
   async function handleFile(file: File, kind: "photo" | "video" | "audio", durationSeconds?: number): Promise<void> {
     if (!userId) { toast.error("Inicia sesión para subir evidencia"); return; }
+
+    // Límite de almacenamiento por archivo: 500 MB (soporta ~15+ min de video/audio en calidad estándar).
+    const MAX_BYTES = 500 * 1024 * 1024;
+    if (file.size > MAX_BYTES) {
+      toast.error(`El archivo pesa ${(file.size / 1024 / 1024).toFixed(0)} MB. El máximo es 500 MB.`);
+      return;
+    }
+
+    // Para video/audio subidos desde el selector, medimos la duración cuando el navegador la expone.
+    if ((kind === "video" || kind === "audio") && durationSeconds == null) {
+      try {
+        durationSeconds = await new Promise<number>((resolve) => {
+          const el = document.createElement(kind === "video" ? "video" : "audio") as HTMLMediaElement;
+          el.preload = "metadata";
+          el.onloadedmetadata = () => {
+            const d = Number.isFinite(el.duration) ? Math.round(el.duration) : 0;
+            URL.revokeObjectURL(el.src);
+            resolve(d);
+          };
+          el.onerror = () => resolve(0);
+          el.src = URL.createObjectURL(file);
+        });
+      } catch { /* ignore */ }
+      if (durationSeconds && durationSeconds > 20 * 60) {
+        toast.info(`Duración: ${Math.floor(durationSeconds / 60)} min. Se subirá completo.`);
+      }
+    }
+
     setUploading(true);
     try {
       const ext = (file.name.split(".").pop() || "bin").toLowerCase();
@@ -506,6 +534,8 @@ function StepEvidence({
         <EvidenceTrigger label="Fotos" icon={Camera} color="text-primary" onClick={() => photoRef.current?.click()} disabled={uploading} />
         <EvidenceTrigger label="Video" icon={Video} color="text-success" onClick={() => videoRef.current?.click()} disabled={uploading} />
       </div>
+      <p className="text-[11px] text-muted-foreground -mt-1">Video y audio: hasta 15+ min (máx. 500 MB por archivo).</p>
+
 
       <VoiceRecorder
         disabled={uploading}
