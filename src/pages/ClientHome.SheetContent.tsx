@@ -1,5 +1,6 @@
 import { memo } from "react";
-import { ArrowRight, CheckCircle2, Clock, Locate, MapPin, Phone } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, Clock, Locate, MapPin, Phone } from "lucide-react";
+
 import { REQUEST_STATUS_LABEL, type ServiceType } from "@/lib/services";
 import { SUPPORT_HREF } from "@/lib/support";
 import { cn } from "@/lib/utils";
