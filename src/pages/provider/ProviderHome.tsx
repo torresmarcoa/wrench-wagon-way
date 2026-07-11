@@ -275,8 +275,10 @@ export default function ProviderHome() {
         requests={pins}
         coverageKm={Number(provider.coverage_radius_km ?? 10)}
         focusOn={incoming ? { lat: incoming.origin_lat, lng: incoming.origin_lng } : null}
+        activePickup={activePickup}
         className="absolute inset-0"
       />
+
 
       {/* dim gradient for legibility */}
       <div
