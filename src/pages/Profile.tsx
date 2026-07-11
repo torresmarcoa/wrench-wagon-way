@@ -57,7 +57,7 @@ export default function Profile() {
   return (
     <div className="min-h-screen bg-background pb-32">
       <AppHeader />
-      <main className="container max-w-2xl py-6 space-y-5">
+      <main className="container max-w-2xl py-7 space-y-6">
         {/* Profile hero */}
         <div className="flex items-center gap-4">
           <div className="h-16 w-16 rounded-full bg-gradient-primary text-primary-foreground grid place-items-center font-bold text-xl shadow-glow">
@@ -145,18 +145,19 @@ export default function Profile() {
         )}
 
         {/* Stats */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-card rounded-2xl p-4 border border-border/40 shadow-card">
-            <Clock className="h-4 w-4 text-primary mb-2" />
+        <div className="grid grid-cols-2 gap-4">
+          <div className="bg-card rounded-2xl p-5 border border-border/40 shadow-card">
+            <Clock className="h-4 w-4 text-primary mb-2.5" />
             <p className="text-2xl font-bold">{stats.completed}</p>
-            <p className="text-[11px] text-muted-foreground">Servicios completados</p>
+            <p className="text-[11px] text-muted-foreground mt-1">Servicios completados</p>
           </div>
-          <div className="bg-card rounded-2xl p-4 border border-border/40 shadow-card">
-            <Star className="h-4 w-4 text-warning mb-2 fill-warning" />
+          <div className="bg-card rounded-2xl p-5 border border-border/40 shadow-card">
+            <Star className="h-4 w-4 text-warning mb-2.5 fill-warning" />
             <p className="text-2xl font-bold">{stats.rating || "—"}</p>
-            <p className="text-[11px] text-muted-foreground">Calificación promedio</p>
+            <p className="text-[11px] text-muted-foreground mt-1">Calificación promedio</p>
           </div>
         </div>
+
 
         {/* Become a provider CTA */}
         {providerStatus !== null && (providerStatus === "none" || (isProvider && providerStatus !== "approved")) && (
@@ -184,8 +185,8 @@ export default function Profile() {
         {/* Menu */}
         <div className="bg-card rounded-2xl border border-border/40 shadow-card overflow-hidden divide-y divide-border/40">
           {items.map((it) => (
-            <Link key={it.to} to={it.to} className="flex items-center gap-3 px-4 py-3.5 hover:bg-accent/50 transition-smooth">
-              <div className="h-9 w-9 rounded-xl bg-primary-soft grid place-items-center">
+            <Link key={it.to} to={it.to} className="flex items-center gap-3.5 px-4 py-4 hover:bg-accent/50 transition-smooth">
+              <div className="h-10 w-10 rounded-xl bg-primary-soft grid place-items-center shrink-0">
                 <it.icon className="h-4 w-4 text-primary" />
               </div>
               <span className="flex-1 font-medium text-sm">{it.label}</span>
@@ -193,6 +194,7 @@ export default function Profile() {
             </Link>
           ))}
         </div>
+
 
         <Button
           variant="ghost"
