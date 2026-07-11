@@ -1504,6 +1504,7 @@ export type Database = {
         | "combustible"
         | "bateria"
         | "cerrajeria"
+        | "funeraria"
       request_status:
         | "pending"
         | "matched"
@@ -1666,6 +1667,7 @@ export const Constants = {
         "combustible",
         "bateria",
         "cerrajeria",
+        "funeraria",
       ],
       request_status: [
         "pending",
