@@ -110,8 +110,14 @@ export function VoiceRecorder({ disabled, onComplete, maxSeconds = 20 * 60 }: Pr
       setRecording(true);
       setSeconds(0);
       timerRef.current = window.setInterval(() => {
-        setSeconds(Math.round((Date.now() - startedAtRef.current) / 1000));
+        const elapsed = Math.round((Date.now() - startedAtRef.current) / 1000);
+        setSeconds(elapsed);
+        if (elapsed >= maxSeconds) {
+          toast.info(`Se alcanzó el máximo de ${Math.floor(maxSeconds / 60)} min. Guardando…`);
+          try { recorderRef.current?.stop(); } catch {}
+        }
       }, 250);
+
     } catch (e: any) {
       toast.error(e?.message ?? "No pudimos acceder al micrófono");
       stopAll();
