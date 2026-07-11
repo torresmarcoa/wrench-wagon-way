@@ -723,10 +723,18 @@ function LiveMapImpl({
   function recenter() {
     const map = mapRef.current;
     if (!userCoords) {
+      // Activa follow para que en cuanto llegue el primer fix, se centre.
+      followModeRef.current = true;
+      setFollowMode(true);
       retryLocation();
       return;
     }
     if (!map) return;
+    // Un tap = centrar + activar "seguir". Si ya está activo, un segundo tap lo apaga.
+    const nextFollow = !followModeRef.current;
+    followModeRef.current = nextFollow;
+    setFollowMode(nextFollow);
+    userGestureRef.current = false;
     map.flyTo({
       center: [userCoords.lng, userCoords.lat],
       zoom: 16,
