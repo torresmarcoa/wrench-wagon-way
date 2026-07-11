@@ -906,6 +906,7 @@ export type Database = {
           created_at: string
           full_name: string | null
           id: string
+          ine_url: string | null
           phone: string | null
           stripe_customer_id: string | null
           updated_at: string
@@ -915,6 +916,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id: string
+          ine_url?: string | null
           phone?: string | null
           stripe_customer_id?: string | null
           updated_at?: string
@@ -924,6 +926,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id?: string
+          ine_url?: string | null
           phone?: string | null
           stripe_customer_id?: string | null
           updated_at?: string
@@ -1468,6 +1471,15 @@ export type Database = {
     Functions: {
       compute_loyalty_tier: { Args: { _points: number }; Returns: string }
       find_user_id_by_email: { Args: { _email: string }; Returns: string }
+      get_request_client_info: {
+        Args: { _request_id: string }
+        Returns: {
+          client_id: string
+          full_name: string
+          ine_url: string
+          phone: string
+        }[]
+      }
       has_active_membership: {
         Args: { _env?: string; _user_id: string }
         Returns: boolean

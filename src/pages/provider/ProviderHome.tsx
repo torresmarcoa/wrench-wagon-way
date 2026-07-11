@@ -15,6 +15,8 @@ import {
   type IncomingRequest,
 } from "@/components/provider/IncomingRequestOverlay";
 import { ProviderShell } from "@/components/provider/ProviderShell";
+import { ClientInfoCard } from "@/components/provider/ClientInfoCard";
+
 import {
   distanceKm,
   estimatePayout,
@@ -598,6 +600,9 @@ function ActiveServicePanel({
         ))}
       </ul>
 
+      {/* Client identity (name, phone, INE) */}
+      <ClientInfoCard requestId={req.id} />
+
       {/* Inline evidence capture (until completed) */}
       {req.status !== "completed" && (
         <ActiveEvidenceCapture requestId={req.id} userId={userId} />
@@ -616,21 +621,16 @@ function ActiveServicePanel({
           </button>
         )}
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button onClick={onEvidence} className="op-action op-action--ghost text-[12px]">
             <Camera className="h-4 w-4" />Evidencia
           </button>
           <button onClick={onDetail} className="op-action op-action--ghost text-[12px]">
             <MapPin className="h-4 w-4" />Detalle
           </button>
-          <a
-            href="tel:"
-            className="op-action op-action--amber text-[12px]"
-          >
-            <Phone className="h-4 w-4" />Cliente
-          </a>
         </div>
       </div>
+
     </div>
   );
 }

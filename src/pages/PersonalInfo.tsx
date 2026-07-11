@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Mail, Phone, User, BadgeCheck, AlertCircle } from "lucide-react";
+import { ArrowLeft, Mail, Phone, User, BadgeCheck, AlertCircle, IdCard, Upload, Eye } from "lucide-react";
 import { toast } from "sonner";
 
 const schema = z.object({
@@ -21,14 +21,46 @@ export default function PersonalInfo() {
   const { user } = useAuth();
   const nav = useNavigate();
   const [form, setForm] = useState({ full_name: "", phone: "" });
+  const [ineUrl, setIneUrl] = useState<string | null>(null);
+  const [inePreview, setInePreview] = useState<string | null>(null);
+  const [uploadingIne, setUploadingIne] = useState(false);
   const [busy, setBusy] = useState(false);
   const verified = !!user?.email_confirmed_at;
 
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle()
-      .then(({ data }) => setForm({ full_name: data?.full_name ?? "", phone: data?.phone ?? "" }));
+    supabase.from("profiles").select("full_name, phone, ine_url").eq("id", user.id).maybeSingle()
+      .then(({ data }) => {
+        setForm({ full_name: data?.full_name ?? "", phone: data?.phone ?? "" });
+        setIneUrl((data as any)?.ine_url ?? null);
+      });
   }, [user]);
+
+  useEffect(() => {
+    if (!ineUrl) { setInePreview(null); return; }
+    supabase.storage.from("client-docs").createSignedUrl(ineUrl, 300)
+      .then(({ data }) => setInePreview(data?.signedUrl ?? null));
+  }, [ineUrl]);
+
+  async function uploadIne(file: File) {
+    if (!user) return;
+    if (file.size > 8 * 1024 * 1024) { toast.error("Máx. 8 MB"); return; }
+    setUploadingIne(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `${user.id}/ine-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("client-docs")
+        .upload(path, file, { upsert: true, contentType: file.type });
+      if (upErr) throw upErr;
+      const { error: dbErr } = await supabase.from("profiles").update({ ine_url: path } as any).eq("id", user.id);
+      if (dbErr) throw dbErr;
+      setIneUrl(path);
+      toast.success("INE cargada correctamente");
+    } catch (e: any) {
+      toast.error(e.message ?? "Error al subir INE");
+    } finally { setUploadingIne(false); }
+  }
+
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -95,7 +127,40 @@ export default function PersonalInfo() {
             <Button type="submit" className="w-full" disabled={busy}>Guardar cambios</Button>
           </form>
         </Card>
+
+        <Card className="p-5 shadow-card">
+          <h2 className="font-semibold flex items-center gap-2 mb-1"><IdCard className="h-4 w-4 text-primary" /> Identificación (INE)</h2>
+          <p className="text-xs text-muted-foreground mb-3">
+            Sube una foto clara de tu INE. Solo el proveedor asignado a un servicio activo podrá verla durante la asistencia.
+          </p>
+          {inePreview ? (
+            <div className="space-y-3">
+              <img src={inePreview} alt="INE" className="w-full max-h-56 object-contain rounded-lg border bg-muted" />
+              <div className="flex gap-2">
+                <a href={inePreview} target="_blank" rel="noreferrer" className="flex-1">
+                  <Button type="button" variant="outline" className="w-full"><Eye className="h-4 w-4 mr-2" />Ver</Button>
+                </a>
+                <label className="flex-1">
+                  <input type="file" accept="image/*,application/pdf" className="hidden"
+                    onChange={(e) => e.target.files?.[0] && uploadIne(e.target.files[0])} />
+                  <Button type="button" variant="outline" className="w-full" disabled={uploadingIne} asChild>
+                    <span><Upload className="h-4 w-4 mr-2" />{uploadingIne ? "Subiendo…" : "Reemplazar"}</span>
+                  </Button>
+                </label>
+              </div>
+            </div>
+          ) : (
+            <label className="block">
+              <input type="file" accept="image/*,application/pdf" className="hidden"
+                onChange={(e) => e.target.files?.[0] && uploadIne(e.target.files[0])} />
+              <Button type="button" className="w-full" disabled={uploadingIne} asChild>
+                <span><Upload className="h-4 w-4 mr-2" />{uploadingIne ? "Subiendo…" : "Subir INE"}</span>
+              </Button>
+            </label>
+          )}
+        </Card>
       </main>
+
       <BottomNav />
     </div>
   );
