@@ -1,16 +1,25 @@
 import { MAP_STYLE_DARK, MAP_STYLE_LIGHT } from "@/lib/mapbox";
 import type { GeoErrorInfo, LocationFix } from "./types";
 
+// Primer intento rápido: permite caché reciente y baja precisión para pintar
+// la ubicación cuanto antes (útil en desktop/Wi-Fi y en móviles sin fix GPS previo).
+export const FAST_LOCATION_OPTIONS: PositionOptions = {
+  enableHighAccuracy: false,
+  timeout: 8000,
+  maximumAge: 60_000,
+};
+
+// Intento de alta precisión: se lanza después del fix rápido para refinar.
 export const LOCATION_OPTIONS: PositionOptions = {
   enableHighAccuracy: true,
-  timeout: 15000,
-  maximumAge: 0,
+  timeout: 20000,
+  maximumAge: 10_000,
 };
 
 export const WATCH_OPTIONS: PositionOptions = {
   enableHighAccuracy: true,
-  timeout: 20000,
-  maximumAge: 0,
+  timeout: 30000,
+  maximumAge: 5_000,
 };
 
 export function getPreferredStyle() {
