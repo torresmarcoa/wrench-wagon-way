@@ -84,7 +84,8 @@ Estado: ${policy.status.toUpperCase()}
 
   return (
     <div className="min-h-[100dvh] bg-background pb-10">
-      <PageMeta title="Mi póliza LIBRA" description="Tu póliza de asistencia vial LIBRA." />
+      <PageMeta title="Mi plan LIBRA" description="Tu plan de asistencia vial LIBRA." />
+
 
       <header className="sticky top-0 z-30 bg-card/95 backdrop-blur border-b border-border">
         <div className="max-w-xl mx-auto flex items-center gap-3 px-4 py-3">
