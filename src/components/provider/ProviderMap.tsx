@@ -90,8 +90,27 @@ function ProviderMapImpl({
           "line-dasharray": [2, 2],
         },
       });
+      // route line (provider → pickup)
+      map.addSource("pickup-route", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      map.addLayer({
+        id: "pickup-route-line",
+        type: "line",
+        source: "pickup-route",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": "#f59e0b",
+          "line-width": 4,
+          "line-opacity": 0.9,
+          "line-dasharray": [1.5, 1.5],
+        },
+      });
       drawCoverage();
+      drawPickupRoute();
     });
+
 
     const ro = new ResizeObserver(() => map.resize());
     ro.observe(containerRef.current);
