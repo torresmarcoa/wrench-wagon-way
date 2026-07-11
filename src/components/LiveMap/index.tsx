@@ -137,11 +137,14 @@ function LiveMapImpl({
 
   function syncCameraToUser(fix: LocationFix, immediate = false) {
     const map = mapRef.current;
-    if (!autoCenterOnUser || !map || !mapReadyRef.current || centerRef.current) return;
+    if (!map || !mapReadyRef.current) return;
+    // Cuando el usuario fijó un centro externo (búsqueda), no interferimos salvo follow activo.
+    if (centerRef.current && !followModeRef.current) return;
+    if (!autoCenterOnUser && !followModeRef.current) return;
 
     const movedEnough =
       !lastCameraFixRef.current || distanceMeters(lastCameraFixRef.current, fix) > 7;
-    if (!immediate && !movedEnough) return;
+    if (!immediate && !movedEnough && !followModeRef.current) return;
 
     if (recenterTimerRef.current) window.clearTimeout(recenterTimerRef.current);
     const animate = () => {
