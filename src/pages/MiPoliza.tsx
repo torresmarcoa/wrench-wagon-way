@@ -92,7 +92,7 @@ Estado: ${policy.status.toUpperCase()}
           <button onClick={() => nav("/")} className="h-9 w-9 rounded-full grid place-items-center bg-secondary">
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <h1 className="font-semibold text-[15px]">Mi póliza</h1>
+          <h1 className="font-semibold text-[15px]">Mi plan</h1>
         </div>
       </header>
 
