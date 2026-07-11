@@ -507,6 +507,17 @@ function StepEvidence({
           { id: row.id, path, url: signed.signedUrl, type: file.type, kind, durationSeconds },
         ],
       });
+
+      const kindLabel = kind === "photo" ? "Foto" : kind === "video" ? "Video" : "Audio";
+      const sizeMb = file.size / 1024 / 1024;
+      const sizeStr = sizeMb >= 1 ? `${sizeMb.toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+      const durStr =
+        durationSeconds && durationSeconds > 0
+          ? ` · ${Math.floor(durationSeconds / 60)}:${String(durationSeconds % 60).padStart(2, "0")} min`
+          : "";
+      toast.success(`${kindLabel} adjuntada correctamente`, {
+        description: `${file.name} · ${sizeStr}${durStr}`,
+      });
     } catch (e: any) {
       toast.error(e.message ?? "No se pudo subir el archivo");
     } finally {
