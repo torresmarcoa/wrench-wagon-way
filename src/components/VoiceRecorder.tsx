@@ -169,6 +169,8 @@ export function VoiceRecorder({ disabled, onComplete, maxSeconds = 20 * 60 }: Pr
           <Mic className="h-5 w-5 text-accent-electric" />
         </span>
         <span className="text-xs font-semibold">Grabar nota</span>
+        <span className="text-[10px] text-muted-foreground">Hasta {Math.floor(maxSeconds / 60)} min</span>
+
       </button>
     );
   }
