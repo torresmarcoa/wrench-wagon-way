@@ -77,9 +77,10 @@ export default function RequestFuneraria() {
   const [submitting, setSubmitting] = useState(false);
   const [checkoutId, setCheckoutId] = useState<string | null>(null);
 
-  const memberDiscount = membership.active
-    ? (membership.tier === "oro" ? 0.15 : 0.10)
+  const memberDiscount = membership.isActive
+    ? ((membership.plan?.tier ?? 0) >= 2 ? 0.15 : 0.10)
     : 0;
+
 
   const result = useMemo(() => {
     if (!assist) return null;
