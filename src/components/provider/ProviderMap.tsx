@@ -42,13 +42,16 @@ function ProviderMapImpl({
   requests = [],
   coverageKm = 10,
   focusOn,
+  activePickup,
   className,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const meMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const reqMarkersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
+  const pickupMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const { resolved } = useTheme();
+
 
   // init map once
   useEffect(() => {
