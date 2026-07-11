@@ -255,6 +255,8 @@ export default function ClientHome() {
         onActive={goToActiveRequest}
         onRequestLocation={requestLocation}
         onToggleExpand={toggleExpand}
+        onCollapse={useCallback(() => setSheetSnap("collapsed"), []) as unknown as () => void}
+
       />
     ),
     [
