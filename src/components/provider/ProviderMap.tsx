@@ -159,8 +159,28 @@ function ProviderMapImpl({
           },
         });
       }
+      if (!map.getSource("pickup-route")) {
+        map.addSource("pickup-route", {
+          type: "geojson",
+          data: { type: "FeatureCollection", features: [] },
+        });
+        map.addLayer({
+          id: "pickup-route-line",
+          type: "line",
+          source: "pickup-route",
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": "#f59e0b",
+            "line-width": 4,
+            "line-opacity": 0.9,
+            "line-dasharray": [1.5, 1.5],
+          },
+        });
+      }
       drawCoverage();
+      drawPickupRoute();
     });
+
   }, [resolved]);
 
   // me marker + coverage updates when location changes
