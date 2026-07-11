@@ -13,13 +13,22 @@ export type RequestPin = {
   highlight?: boolean;
 };
 
+export type ActivePickup = {
+  lat: number;
+  lng: number;
+  serviceType?: string;
+  address?: string | null;
+};
+
 interface Props {
   providerLocation: { lat: number; lng: number } | null;
   requests?: RequestPin[];
   coverageKm?: number;
   focusOn?: { lat: number; lng: number } | null;
+  activePickup?: ActivePickup | null;
   className?: string;
 }
+
 
 /**
  * Map dedicated to the provider operational view.
