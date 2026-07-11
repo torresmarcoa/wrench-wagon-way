@@ -127,7 +127,40 @@ export default function PersonalInfo() {
             <Button type="submit" className="w-full" disabled={busy}>Guardar cambios</Button>
           </form>
         </Card>
+
+        <Card className="p-5 shadow-card">
+          <h2 className="font-semibold flex items-center gap-2 mb-1"><IdCard className="h-4 w-4 text-primary" /> Identificación (INE)</h2>
+          <p className="text-xs text-muted-foreground mb-3">
+            Sube una foto clara de tu INE. Solo el proveedor asignado a un servicio activo podrá verla durante la asistencia.
+          </p>
+          {inePreview ? (
+            <div className="space-y-3">
+              <img src={inePreview} alt="INE" className="w-full max-h-56 object-contain rounded-lg border bg-muted" />
+              <div className="flex gap-2">
+                <a href={inePreview} target="_blank" rel="noreferrer" className="flex-1">
+                  <Button type="button" variant="outline" className="w-full"><Eye className="h-4 w-4 mr-2" />Ver</Button>
+                </a>
+                <label className="flex-1">
+                  <input type="file" accept="image/*,application/pdf" className="hidden"
+                    onChange={(e) => e.target.files?.[0] && uploadIne(e.target.files[0])} />
+                  <Button type="button" variant="outline" className="w-full" disabled={uploadingIne} asChild>
+                    <span><Upload className="h-4 w-4 mr-2" />{uploadingIne ? "Subiendo…" : "Reemplazar"}</span>
+                  </Button>
+                </label>
+              </div>
+            </div>
+          ) : (
+            <label className="block">
+              <input type="file" accept="image/*,application/pdf" className="hidden"
+                onChange={(e) => e.target.files?.[0] && uploadIne(e.target.files[0])} />
+              <Button type="button" className="w-full" disabled={uploadingIne} asChild>
+                <span><Upload className="h-4 w-4 mr-2" />{uploadingIne ? "Subiendo…" : "Subir INE"}</span>
+              </Button>
+            </label>
+          )}
+        </Card>
       </main>
+
       <BottomNav />
     </div>
   );
