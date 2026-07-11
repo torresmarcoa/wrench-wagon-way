@@ -163,6 +163,8 @@ export default function ClientHome() {
     () => setSheetSnap((s) => (s === "expanded" ? "collapsed" : "expanded")),
     []
   );
+  const collapseSheet = useCallback(() => setSheetSnap("collapsed"), []);
+
 
   const services = useMemo(
     () => [
@@ -255,6 +257,9 @@ export default function ClientHome() {
         onActive={goToActiveRequest}
         onRequestLocation={requestLocation}
         onToggleExpand={toggleExpand}
+        onCollapse={collapseSheet}
+
+
       />
     ),
     [
@@ -271,6 +276,8 @@ export default function ClientHome() {
       goToActiveRequest,
       requestLocation,
       toggleExpand,
+      collapseSheet,
+
     ]
   );
 
