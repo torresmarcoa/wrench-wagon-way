@@ -43,22 +43,22 @@ export default function History() {
           <p className="text-sm text-muted-foreground mt-0.5">Tus servicios anteriores</p>
         </div>
 
-        {/* Stats card */}
+        {/* Stats card (sin total gastado a la vista) */}
         <div className="bg-gradient-primary text-primary-foreground rounded-3xl p-6 shadow-glow relative overflow-hidden">
           <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
-          <p className="text-xs uppercase tracking-wider opacity-80 font-semibold">Total gastado</p>
-          <p className="text-4xl font-bold mt-1">${stats.total.toLocaleString()} <span className="text-base font-normal opacity-70">MXN</span></p>
-          <div className="grid grid-cols-2 gap-4 mt-5 pt-5 border-t border-white/15">
+          <p className="text-xs uppercase tracking-wider opacity-80 font-semibold">Resumen</p>
+          <div className="grid grid-cols-2 gap-4 mt-3">
             <div>
-              <p className="text-2xl font-bold">{stats.count}</p>
-              <p className="text-[11px] opacity-80">Servicios</p>
+              <p className="text-3xl font-bold">{stats.count}</p>
+              <p className="text-[11px] opacity-80 mt-0.5">Servicios completados</p>
             </div>
             <div>
-              <p className="text-2xl font-bold">{stats.rating || "—"}</p>
-              <p className="text-[11px] opacity-80">Calificación</p>
+              <p className="text-3xl font-bold">{stats.rating || "—"}</p>
+              <p className="text-[11px] opacity-80 mt-0.5">Calificación promedio</p>
             </div>
           </div>
         </div>
+
 
         <button
           onClick={() => nav("/historial/evidencia")}
