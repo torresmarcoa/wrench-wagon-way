@@ -121,9 +121,12 @@ function ProviderMapImpl({
       reqMarkersRef.current.clear();
       meMarkerRef.current?.remove();
       meMarkerRef.current = null;
+      pickupMarkerRef.current?.remove();
+      pickupMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
     };
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
