@@ -185,8 +185,8 @@ export default function Profile() {
         {/* Menu */}
         <div className="bg-card rounded-2xl border border-border/40 shadow-card overflow-hidden divide-y divide-border/40">
           {items.map((it) => (
-            <Link key={it.to} to={it.to} className="flex items-center gap-3 px-4 py-3.5 hover:bg-accent/50 transition-smooth">
-              <div className="h-9 w-9 rounded-xl bg-primary-soft grid place-items-center">
+            <Link key={it.to} to={it.to} className="flex items-center gap-3.5 px-4 py-4 hover:bg-accent/50 transition-smooth">
+              <div className="h-10 w-10 rounded-xl bg-primary-soft grid place-items-center shrink-0">
                 <it.icon className="h-4 w-4 text-primary" />
               </div>
               <span className="flex-1 font-medium text-sm">{it.label}</span>
@@ -194,6 +194,7 @@ export default function Profile() {
             </Link>
           ))}
         </div>
+
 
         <Button
           variant="ghost"
