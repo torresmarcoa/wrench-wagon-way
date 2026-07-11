@@ -201,6 +201,8 @@ function ProviderMapImpl({
       meMarkerRef.current.setLngLat([lng, lat]);
     }
     drawCoverage();
+    drawPickupRoute();
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [providerLocation?.lat, providerLocation?.lng]);
 
