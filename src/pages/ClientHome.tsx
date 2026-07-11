@@ -276,6 +276,8 @@ export default function ClientHome() {
       goToActiveRequest,
       requestLocation,
       toggleExpand,
+      collapseSheet,
+
     ]
   );
 
