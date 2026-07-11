@@ -159,10 +159,20 @@ function ClientSheetContentImpl({
 
       <div className="flex items-center justify-between mb-3 mt-1 px-1">
         <h3 className="font-semibold text-sm text-foreground/85 tracking-wide">Servicios</h3>
-        <button onClick={onToggleExpand} className="text-xs font-medium text-accent-electric">
-          {isExpanded ? "Ocultar" : "Ver todos"}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button onClick={onToggleExpand} className="text-xs font-medium text-accent-electric px-2 py-1 rounded-full active:scale-95 transition-transform">
+            {isExpanded ? "Ocultar" : "Ver todos"}
+          </button>
+          <button
+            onClick={onCollapse}
+            aria-label="Ocultar panel"
+            className="h-8 w-8 grid place-items-center rounded-full bg-muted/60 hover:bg-muted text-foreground/70 active:scale-95 transition-all touch-manipulation"
+          >
+            <ChevronDown className="h-4 w-4" strokeWidth={2.4} />
+          </button>
+        </div>
       </div>
+
 
       <div className="grid grid-cols-4 gap-x-3 gap-y-4">
         {services.map((s) => (
