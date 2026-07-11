@@ -69,6 +69,9 @@ function LiveMapImpl({
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [attempt, setAttempt] = useState(0);
   const [iosRetryOpen, setIosRetryOpen] = useState(false);
+  const [followMode, setFollowMode] = useState<boolean>(autoCenterOnUser);
+  const followModeRef = useRef<boolean>(autoCenterOnUser);
+  const userGestureRef = useRef(false);
 
   const [debug, setDebug] = useState(false);
   const [debugInfo, setDebugInfo] = useState({
@@ -134,11 +137,14 @@ function LiveMapImpl({
 
   function syncCameraToUser(fix: LocationFix, immediate = false) {
     const map = mapRef.current;
-    if (!autoCenterOnUser || !map || !mapReadyRef.current || centerRef.current) return;
+    if (!map || !mapReadyRef.current) return;
+    // Cuando el usuario fijó un centro externo (búsqueda), no interferimos salvo follow activo.
+    if (centerRef.current && !followModeRef.current) return;
+    if (!autoCenterOnUser && !followModeRef.current) return;
 
     const movedEnough =
       !lastCameraFixRef.current || distanceMeters(lastCameraFixRef.current, fix) > 7;
-    if (!immediate && !movedEnough) return;
+    if (!immediate && !movedEnough && !followModeRef.current) return;
 
     if (recenterTimerRef.current) window.clearTimeout(recenterTimerRef.current);
     const animate = () => {
@@ -288,6 +294,39 @@ function LiveMapImpl({
     map.on("click", (e) => {
       onManualLocationSelect?.({ lng: e.lngLat.lng, lat: e.lngLat.lat });
     });
+
+    // Cualquier interacción manual del usuario desactiva el modo "seguir".
+    const disableFollowOnUserGesture = () => {
+      if (!userGestureRef.current) return;
+      if (followModeRef.current) {
+        followModeRef.current = false;
+        setFollowMode(false);
+      }
+    };
+    const markUserGesture = () => {
+      userGestureRef.current = true;
+    };
+    const clearUserGesture = () => {
+      userGestureRef.current = false;
+    };
+    map.on("dragstart", () => {
+      markUserGesture();
+      disableFollowOnUserGesture();
+    });
+    map.on("rotatestart", () => {
+      markUserGesture();
+      disableFollowOnUserGesture();
+    });
+    map.on("pitchstart", () => {
+      markUserGesture();
+      disableFollowOnUserGesture();
+    });
+    map.on("wheel", () => {
+      markUserGesture();
+      disableFollowOnUserGesture();
+    });
+    map.on("touchstart", markUserGesture);
+    map.on("moveend", clearUserGesture);
 
     const mql = window.matchMedia("(prefers-color-scheme: dark)");
     const onTheme = () => map.setStyle(getPreferredStyle());
@@ -684,10 +723,18 @@ function LiveMapImpl({
   function recenter() {
     const map = mapRef.current;
     if (!userCoords) {
+      // Activa follow para que en cuanto llegue el primer fix, se centre.
+      followModeRef.current = true;
+      setFollowMode(true);
       retryLocation();
       return;
     }
     if (!map) return;
+    // Un tap = centrar + activar "seguir". Si ya está activo, un segundo tap lo apaga.
+    const nextFollow = !followModeRef.current;
+    followModeRef.current = nextFollow;
+    setFollowMode(nextFollow);
+    userGestureRef.current = false;
     map.flyTo({
       center: [userCoords.lng, userCoords.lat],
       zoom: 16,
@@ -728,7 +775,7 @@ function LiveMapImpl({
         <GeoErrorBanner error={geoError} onRetry={retryLocation} />
       )}
 
-      {showRecenter && <RecenterFab onClick={recenter} />}
+      {showRecenter && <RecenterFab onClick={recenter} following={followMode} />}
 
       {debug && (
         <DebugPanel
