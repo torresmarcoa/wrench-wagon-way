@@ -84,14 +84,15 @@ Estado: ${policy.status.toUpperCase()}
 
   return (
     <div className="min-h-[100dvh] bg-background pb-10">
-      <PageMeta title="Mi póliza LIBRA" description="Tu póliza de asistencia vial LIBRA." />
+      <PageMeta title="Mi plan LIBRA" description="Tu plan de asistencia vial LIBRA." />
+
 
       <header className="sticky top-0 z-30 bg-card/95 backdrop-blur border-b border-border">
         <div className="max-w-xl mx-auto flex items-center gap-3 px-4 py-3">
           <button onClick={() => nav("/")} className="h-9 w-9 rounded-full grid place-items-center bg-secondary">
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <h1 className="font-semibold text-[15px]">Mi póliza</h1>
+          <h1 className="font-semibold text-[15px]">Mi plan</h1>
         </div>
       </header>
 
