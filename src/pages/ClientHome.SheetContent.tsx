@@ -38,7 +38,9 @@ export interface ClientSheetContentProps {
   onActive: () => void;
   onRequestLocation: () => void;
   onToggleExpand: () => void;
+  onCollapse: () => void;
 }
+
 
 function ClientSheetContentImpl({
   services,
