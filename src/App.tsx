@@ -66,6 +66,8 @@ const RateService = lazy(() => import("./pages/RateService"));
 const FeedbackThanks = lazy(() => import("./pages/FeedbackThanks"));
 const RequestGruaWizard = lazy(() => import("./pages/RequestGruaWizard"));
 const RequestAmbulanciaWizard = lazy(() => import("./pages/RequestAmbulanciaWizard"));
+const RequestFuneraria = lazy(() => import("./pages/RequestFuneraria"));
+
 const ServiceTracking = lazy(() => import("./pages/ServiceTracking"));
 const ProviderGate = lazy(() => import("./components/provider/ProviderGate"));
 const ProviderRegistration = lazy(() => import("./pages/provider/ProviderRegistration"));
@@ -171,6 +173,8 @@ const App = () => (
                 <Route path="/feedback/gracias" element={<FeedbackThanks />} />
                 <Route path="/request/grua" element={<RequestGruaWizard />} />
                 <Route path="/request/ambulancia" element={<RequestAmbulanciaWizard />} />
+                <Route path="/request/funeraria" element={<RequestFuneraria />} />
+
                 <Route path="/seguimiento/:requestId" element={<ServiceTracking />} />
                 <Route path="/proveedor" element={<RoleProtected allow={["proveedor"]}><ProviderGate /></RoleProtected>} />
                 <Route path="/proveedor/registro" element={<RoleProtected allow={["proveedor"]}><ProviderRegistration /></RoleProtected>} />

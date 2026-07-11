@@ -12,6 +12,8 @@ export default function ServiceDetail() {
   if (type === "grua") return <Navigate to="/request/grua" replace />;
   if (type === "ambulancia") return <Navigate to="/request/ambulancia" replace />;
   if (type === "librador") return <Navigate to="/request/abogado" replace />;
+  if (type === "funeraria") return <Navigate to="/request/funeraria" replace />;
+
 
   const service = type ? getService(type as ServiceType) : null;
 
@@ -104,6 +106,8 @@ export default function ServiceDetail() {
             service.type === "librador" ? "/request/abogado" :
             service.type === "grua" ? "/request/grua" :
             service.type === "ambulancia" ? "/request/ambulancia" :
+            service.type === "funeraria" ? "/request/funeraria" :
+
             `/request/new?type=${service.type}`
           )}
         >

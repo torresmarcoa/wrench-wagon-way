@@ -1,4 +1,4 @@
-import { Wrench, Truck, Ambulance, ShieldCheck, Hammer, Fuel, Battery, Key } from "lucide-react";
+import { Wrench, Truck, Ambulance, ShieldCheck, Hammer, Fuel, Battery, Key, Church } from "lucide-react";
 
 export type ServiceType =
   | "librador"
@@ -7,8 +7,10 @@ export type ServiceType =
   | "mecanico"
   | "taller"
   | "combustible"
+  | "funeraria"
   | "bateria"
   | "cerrajeria";
+
 
 export type ServiceDef = {
   type: ServiceType;
@@ -127,7 +129,25 @@ export const SERVICES: ServiceDef[] = [
     ],
   },
   {
+    type: "funeraria",
+    label: "Funeraria",
+    icon: Church,
+    description: "Asistencia funeraria 24/7: traslado, paquetes y trámites con acompañamiento.",
+    baseFee: 1500,
+    perKm: 22,
+    color: "bg-svc-funeral",
+    etaMin: 15,
+    etaMax: 40,
+    steps: [
+      "Un asesor te contacta y evalúa la asistencia requerida",
+      "Coordinamos el traslado y/o el paquete funerario elegido",
+      "Te acompañamos en trámites (acta, permisos, traslados)",
+      "Servicio completo con seguimiento hasta el cierre",
+    ],
+  },
+  {
     type: "bateria",
+
     label: "Batería",
     icon: Battery,
     description: "Arranque con cables o cambio de batería en el lugar.",
@@ -188,6 +208,8 @@ export function serviceKeyFor(type: ServiceType): string | null {
     case "librador":   return "librador_crucero";
     case "grua":       return "grua_basica";
     case "ambulancia": return "ambulancia_basica";
+    case "funeraria":  return "funeraria_basica";
+
     default:           return null;
   }
 }

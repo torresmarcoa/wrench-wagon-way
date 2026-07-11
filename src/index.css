@@ -72,6 +72,8 @@
     --svc-medical: 340 70% 50%;     /* ambulancia */
     --svc-safety: 232 62% 52%;      /* abogado */
     --svc-locksmith: 262 48% 52%;   /* cerrajería */
+    --svc-funeral: 250 20% 42%;     /* funeraria: gris-morado sobrio */
+
     --svc-shop: 200 60% 42%;        /* taller */
     --svc-history: 220 12% 46%;     /* neutral */
     --svc-coverage: 188 65% 42%;    /* teal */
