@@ -56,6 +56,8 @@ function ClientSheetContentImpl({
   onActive,
   onRequestLocation,
   onToggleExpand,
+  onCollapse,
+
 }: ClientSheetContentProps) {
   return (
     <>
