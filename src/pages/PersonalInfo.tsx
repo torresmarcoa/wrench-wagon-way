@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Mail, Phone, User, BadgeCheck, AlertCircle } from "lucide-react";
+import { ArrowLeft, Mail, Phone, User, BadgeCheck, AlertCircle, IdCard, Upload, Eye } from "lucide-react";
 import { toast } from "sonner";
 
 const schema = z.object({
