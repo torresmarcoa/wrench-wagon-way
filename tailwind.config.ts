@@ -68,6 +68,8 @@ export default {
           medical: "hsl(var(--svc-medical))",
           safety: "hsl(var(--svc-safety))",
           locksmith: "hsl(var(--svc-locksmith))",
+          funeral: "hsl(var(--svc-funeral))",
+
           shop: "hsl(var(--svc-shop))",
           history: "hsl(var(--svc-history))",
           coverage: "hsl(var(--svc-coverage))",
