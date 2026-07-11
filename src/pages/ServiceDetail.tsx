@@ -106,6 +106,8 @@ export default function ServiceDetail() {
             service.type === "librador" ? "/request/abogado" :
             service.type === "grua" ? "/request/grua" :
             service.type === "ambulancia" ? "/request/ambulancia" :
+            service.type === "funeraria" ? "/request/funeraria" :
+
             `/request/new?type=${service.type}`
           )}
         >
