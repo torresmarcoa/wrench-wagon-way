@@ -34,7 +34,7 @@ export function InfoPage({ title, subtitle, icon: Icon, back = "/perfil", update
           </div>
         </div>
       </header>
-      <main className="container max-w-2xl py-6 space-y-4">{children}</main>
+      <main className="container max-w-2xl py-7 space-y-5">{children}</main>
       <BottomNav />
     </div>
   );
@@ -42,14 +42,15 @@ export function InfoPage({ title, subtitle, icon: Icon, back = "/perfil", update
 
 export function Section({ n, title, children }: { n?: number; title: string; children: ReactNode }) {
   return (
-    <section className="bg-card rounded-3xl p-5 shadow-card border border-border/30">
-      <h2 className="font-bold text-base flex items-center gap-2 mb-2">
+    <section className="bg-card rounded-3xl p-6 shadow-card border border-border/30">
+      <h2 className="font-bold text-base flex items-center gap-2.5 mb-3">
         {n !== undefined && (
           <span className="h-7 w-7 rounded-full bg-primary-soft text-primary text-xs grid place-items-center font-bold">{n}</span>
         )}
         {title}
       </h2>
-      <div className="text-sm text-muted-foreground leading-relaxed space-y-2">{children}</div>
+      <div className="text-sm text-muted-foreground leading-relaxed space-y-3">{children}</div>
     </section>
   );
 }
+
