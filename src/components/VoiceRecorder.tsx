@@ -6,14 +6,18 @@ import { toast } from "sonner";
 
 type Props = {
   disabled?: boolean;
+  /** Duración máxima permitida en segundos. Default: 20 min (1200s). */
+  maxSeconds?: number;
   onComplete: (file: File, durationSeconds: number) => Promise<void> | void;
 };
 
 /**
  * Grabador de notas de voz en tiempo real con MediaRecorder.
  * Muestra cronómetro y un medidor de amplitud (visual) mientras se graba.
+ * Se detiene automáticamente al alcanzar `maxSeconds` (por defecto 20 minutos).
  */
-export function VoiceRecorder({ disabled, onComplete }: Props) {
+export function VoiceRecorder({ disabled, onComplete, maxSeconds = 20 * 60 }: Props) {
+
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [level, setLevel] = useState(0);
