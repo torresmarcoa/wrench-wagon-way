@@ -12,6 +12,7 @@ import type {
 } from "./types";
 import {
   LOCATION_OPTIONS,
+  FAST_LOCATION_OPTIONS,
   WATCH_OPTIONS,
   createPoiMarkerElement,
   createUserMarkerElement,
@@ -505,6 +506,8 @@ function LiveMapImpl({
       setLocating(true);
       setGeoError(null);
 
+      let gotAnyFix = false;
+
       const silentWatchdog = window.setTimeout(() => {
         if (!mounted || reqId !== currentRequestId || latestFixRef.current) return;
         const ios = isIOS();
@@ -515,28 +518,72 @@ function LiveMapImpl({
             ? "iOS no entregó ubicación. Verifica Ajustes > Privacidad > Servicios de localización (activos) y Ajustes > Safari > Ubicación = Permitir, luego reintenta."
             : "El navegador no devolvió tu ubicación. Reintenta o selecciona la ubicación manualmente.",
         });
-      }, (LOCATION_OPTIONS.timeout ?? 15000) + 3000);
+      }, (LOCATION_OPTIONS.timeout ?? 20000) + 3000);
 
+      // Etapa 2: alta precisión + iniciar watch
+      const requestHighAccuracy = () => {
+        if (!mounted || reqId !== currentRequestId) return;
+        try {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              window.clearTimeout(silentWatchdog);
+              if (!mounted || reqId !== currentRequestId) return;
+              handlePosition(pos, !gotAnyFix);
+              gotAnyFix = true;
+              startWatch();
+            },
+            (err) => {
+              if (!mounted || reqId !== currentRequestId) return;
+              const info = getGeoErrorInfo(err);
+              console.warn("[LiveMap] high-accuracy getCurrentPosition error", err);
+              if (gotAnyFix) {
+                // Ya tenemos un fix rápido; iniciamos watch de todas formas.
+                startWatch();
+              } else {
+                window.clearTimeout(silentWatchdog);
+                fail(info, err);
+                if (info.kind !== "denied" && info.kind !== "insecure") startWatch();
+              }
+            },
+            LOCATION_OPTIONS
+          );
+        } catch (e) {
+          if (!gotAnyFix) {
+            window.clearTimeout(silentWatchdog);
+            fail(getGeoErrorInfo(e), e);
+          }
+        }
+      };
+
+      // Etapa 1: fix rápido (cacheado / baja precisión) para pintar cuanto antes
       try {
         navigator.geolocation.getCurrentPosition(
           (pos) => {
-            window.clearTimeout(silentWatchdog);
             if (!mounted || reqId !== currentRequestId) return;
+            window.clearTimeout(silentWatchdog);
             handlePosition(pos, true);
-            startWatch();
+            gotAnyFix = true;
+            // Refinar con alta precisión + iniciar watch
+            requestHighAccuracy();
           },
           (err) => {
-            window.clearTimeout(silentWatchdog);
             if (!mounted || reqId !== currentRequestId) return;
             const info = getGeoErrorInfo(err);
-            fail(info, err);
-            if (info.kind !== "denied" && info.kind !== "insecure") startWatch();
+            console.warn("[LiveMap] fast getCurrentPosition error", err);
+            // Si el usuario denegó permisos, no seguimos.
+            if (info.kind === "denied" || info.kind === "insecure") {
+              window.clearTimeout(silentWatchdog);
+              fail(info, err);
+              return;
+            }
+            // Timeout o posición no disponible → intentar alta precisión directamente
+            requestHighAccuracy();
           },
-          LOCATION_OPTIONS
+          FAST_LOCATION_OPTIONS
         );
       } catch (e) {
-        window.clearTimeout(silentWatchdog);
-        fail(getGeoErrorInfo(e), e);
+        // Fallback directo si getCurrentPosition lanza
+        requestHighAccuracy();
       }
     };
 
