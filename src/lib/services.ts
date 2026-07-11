@@ -145,8 +145,9 @@ export const SERVICES: ServiceDef[] = [
       "Servicio completo con seguimiento hasta el cierre",
     ],
   },
-
+  {
     type: "bateria",
+
     label: "Batería",
     icon: Battery,
     description: "Arranque con cables o cambio de batería en el lugar.",
