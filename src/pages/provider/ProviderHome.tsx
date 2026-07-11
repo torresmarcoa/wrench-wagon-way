@@ -15,6 +15,8 @@ import {
   type IncomingRequest,
 } from "@/components/provider/IncomingRequestOverlay";
 import { ProviderShell } from "@/components/provider/ProviderShell";
+import { ClientInfoCard } from "@/components/provider/ClientInfoCard";
+
 import {
   distanceKm,
   estimatePayout,
