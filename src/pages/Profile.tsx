@@ -145,18 +145,19 @@ export default function Profile() {
         )}
 
         {/* Stats */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-card rounded-2xl p-4 border border-border/40 shadow-card">
-            <Clock className="h-4 w-4 text-primary mb-2" />
+        <div className="grid grid-cols-2 gap-4">
+          <div className="bg-card rounded-2xl p-5 border border-border/40 shadow-card">
+            <Clock className="h-4 w-4 text-primary mb-2.5" />
             <p className="text-2xl font-bold">{stats.completed}</p>
-            <p className="text-[11px] text-muted-foreground">Servicios completados</p>
+            <p className="text-[11px] text-muted-foreground mt-1">Servicios completados</p>
           </div>
-          <div className="bg-card rounded-2xl p-4 border border-border/40 shadow-card">
-            <Star className="h-4 w-4 text-warning mb-2 fill-warning" />
+          <div className="bg-card rounded-2xl p-5 border border-border/40 shadow-card">
+            <Star className="h-4 w-4 text-warning mb-2.5 fill-warning" />
             <p className="text-2xl font-bold">{stats.rating || "—"}</p>
-            <p className="text-[11px] text-muted-foreground">Calificación promedio</p>
+            <p className="text-[11px] text-muted-foreground mt-1">Calificación promedio</p>
           </div>
         </div>
+
 
         {/* Become a provider CTA */}
         {providerStatus !== null && (providerStatus === "none" || (isProvider && providerStatus !== "approved")) && (
