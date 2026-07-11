@@ -175,7 +175,7 @@ export default function ClientHome() {
         color: s.color,
       })),
       { to: "/cotizar", label: "Cotizar plan", icon: FileText, color: "bg-accent-electric" },
-      { to: "/mi-poliza", label: "Mi póliza", icon: ShieldCheck, color: "bg-primary" },
+      { to: "/mi-poliza", label: "Mi plan", icon: ShieldCheck, color: "bg-primary" },
       { to: "/vehiculos", label: "Vehículos", icon: Car, color: "bg-svc-towing" },
       { to: "/historial", label: "Historial", icon: Clock, color: "bg-svc-history" },
       { to: "/cobertura", label: "Cobertura", icon: MapPin, color: "bg-svc-coverage" },
