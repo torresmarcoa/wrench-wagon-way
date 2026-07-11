@@ -69,6 +69,9 @@ function LiveMapImpl({
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [attempt, setAttempt] = useState(0);
   const [iosRetryOpen, setIosRetryOpen] = useState(false);
+  const [followMode, setFollowMode] = useState<boolean>(autoCenterOnUser);
+  const followModeRef = useRef<boolean>(autoCenterOnUser);
+  const userGestureRef = useRef(false);
 
   const [debug, setDebug] = useState(false);
   const [debugInfo, setDebugInfo] = useState({
