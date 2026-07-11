@@ -21,14 +21,46 @@ export default function PersonalInfo() {
   const { user } = useAuth();
   const nav = useNavigate();
   const [form, setForm] = useState({ full_name: "", phone: "" });
+  const [ineUrl, setIneUrl] = useState<string | null>(null);
+  const [inePreview, setInePreview] = useState<string | null>(null);
+  const [uploadingIne, setUploadingIne] = useState(false);
   const [busy, setBusy] = useState(false);
   const verified = !!user?.email_confirmed_at;
 
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle()
-      .then(({ data }) => setForm({ full_name: data?.full_name ?? "", phone: data?.phone ?? "" }));
+    supabase.from("profiles").select("full_name, phone, ine_url").eq("id", user.id).maybeSingle()
+      .then(({ data }) => {
+        setForm({ full_name: data?.full_name ?? "", phone: data?.phone ?? "" });
+        setIneUrl((data as any)?.ine_url ?? null);
+      });
   }, [user]);
+
+  useEffect(() => {
+    if (!ineUrl) { setInePreview(null); return; }
+    supabase.storage.from("client-docs").createSignedUrl(ineUrl, 300)
+      .then(({ data }) => setInePreview(data?.signedUrl ?? null));
+  }, [ineUrl]);
+
+  async function uploadIne(file: File) {
+    if (!user) return;
+    if (file.size > 8 * 1024 * 1024) { toast.error("Máx. 8 MB"); return; }
+    setUploadingIne(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `${user.id}/ine-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("client-docs")
+        .upload(path, file, { upsert: true, contentType: file.type });
+      if (upErr) throw upErr;
+      const { error: dbErr } = await supabase.from("profiles").update({ ine_url: path } as any).eq("id", user.id);
+      if (dbErr) throw dbErr;
+      setIneUrl(path);
+      toast.success("INE cargada correctamente");
+    } catch (e: any) {
+      toast.error(e.message ?? "Error al subir INE");
+    } finally { setUploadingIne(false); }
+  }
+
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
