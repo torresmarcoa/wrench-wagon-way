@@ -295,6 +295,39 @@ function LiveMapImpl({
       onManualLocationSelect?.({ lng: e.lngLat.lng, lat: e.lngLat.lat });
     });
 
+    // Cualquier interacción manual del usuario desactiva el modo "seguir".
+    const disableFollowOnUserGesture = () => {
+      if (!userGestureRef.current) return;
+      if (followModeRef.current) {
+        followModeRef.current = false;
+        setFollowMode(false);
+      }
+    };
+    const markUserGesture = () => {
+      userGestureRef.current = true;
+    };
+    const clearUserGesture = () => {
+      userGestureRef.current = false;
+    };
+    map.on("dragstart", () => {
+      markUserGesture();
+      disableFollowOnUserGesture();
+    });
+    map.on("rotatestart", () => {
+      markUserGesture();
+      disableFollowOnUserGesture();
+    });
+    map.on("pitchstart", () => {
+      markUserGesture();
+      disableFollowOnUserGesture();
+    });
+    map.on("wheel", () => {
+      markUserGesture();
+      disableFollowOnUserGesture();
+    });
+    map.on("touchstart", markUserGesture);
+    map.on("moveend", clearUserGesture);
+
     const mql = window.matchMedia("(prefers-color-scheme: dark)");
     const onTheme = () => map.setStyle(getPreferredStyle());
     mql.addEventListener("change", onTheme);
