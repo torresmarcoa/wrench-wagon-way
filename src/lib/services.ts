@@ -1,4 +1,4 @@
-import { Wrench, Truck, Ambulance, ShieldCheck, Hammer, Fuel, Battery, Key } from "lucide-react";
+import { Wrench, Truck, Ambulance, ShieldCheck, Hammer, Fuel, Battery, Key, Church } from "lucide-react";
 
 export type ServiceType =
   | "librador"
@@ -7,8 +7,10 @@ export type ServiceType =
   | "mecanico"
   | "taller"
   | "combustible"
+  | "funeraria"
   | "bateria"
   | "cerrajeria";
+
 
 export type ServiceDef = {
   type: ServiceType;
