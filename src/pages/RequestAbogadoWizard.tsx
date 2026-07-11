@@ -534,6 +534,8 @@ function StepEvidence({
         <EvidenceTrigger label="Fotos" icon={Camera} color="text-primary" onClick={() => photoRef.current?.click()} disabled={uploading} />
         <EvidenceTrigger label="Video" icon={Video} color="text-success" onClick={() => videoRef.current?.click()} disabled={uploading} />
       </div>
+      <p className="text-[11px] text-muted-foreground -mt-1">Video y audio: hasta 15+ min (máx. 500 MB por archivo).</p>
+
 
       <VoiceRecorder
         disabled={uploading}
