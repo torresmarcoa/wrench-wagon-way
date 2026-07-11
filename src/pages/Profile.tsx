@@ -57,7 +57,7 @@ export default function Profile() {
   return (
     <div className="min-h-screen bg-background pb-32">
       <AppHeader />
-      <main className="container max-w-2xl py-6 space-y-5">
+      <main className="container max-w-2xl py-7 space-y-6">
         {/* Profile hero */}
         <div className="flex items-center gap-4">
           <div className="h-16 w-16 rounded-full bg-gradient-primary text-primary-foreground grid place-items-center font-bold text-xl shadow-glow">
