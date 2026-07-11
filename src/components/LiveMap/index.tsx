@@ -775,7 +775,7 @@ function LiveMapImpl({
         <GeoErrorBanner error={geoError} onRetry={retryLocation} />
       )}
 
-      {showRecenter && <RecenterFab onClick={recenter} />}
+      {showRecenter && <RecenterFab onClick={recenter} following={followMode} />}
 
       {debug && (
         <DebugPanel
