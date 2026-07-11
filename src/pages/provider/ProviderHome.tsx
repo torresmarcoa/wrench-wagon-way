@@ -175,15 +175,24 @@ export default function ProviderHome() {
 
   const pins: RequestPin[] = useMemo(() => {
     const out: RequestPin[] = [];
-    if (activeReq) {
-      out.push({ id: activeReq.id, lat: activeReq.origin_lat, lng: activeReq.origin_lng, highlight: true });
-    } else {
+    // When there's an active job, hide the generic pin — the pickup marker takes over.
+    if (!activeReq) {
       eligible.slice(0, 12).forEach((r) =>
         out.push({ id: r.id, lat: r.origin_lat, lng: r.origin_lng, highlight: incoming?.id === r.id }),
       );
     }
     return out;
   }, [eligible, activeReq, incoming]);
+
+  const activePickup = activeReq
+    ? {
+        lat: Number(activeReq.origin_lat),
+        lng: Number(activeReq.origin_lng),
+        serviceType: activeReq.service_type as string,
+        address: activeReq.origin_address as string | null,
+      }
+    : null;
+
 
   /* ---------- actions ---------- */
   async function toggleOnline(next: boolean) {
