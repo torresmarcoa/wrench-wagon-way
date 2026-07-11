@@ -208,6 +208,8 @@ export function serviceKeyFor(type: ServiceType): string | null {
     case "librador":   return "librador_crucero";
     case "grua":       return "grua_basica";
     case "ambulancia": return "ambulancia_basica";
+    case "funeraria":  return "funeraria_basica";
+
     default:           return null;
   }
 }
