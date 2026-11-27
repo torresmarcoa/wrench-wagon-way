@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'wrench-wagon-way',
   webDir: 'dist',
   server: {
-    url: 'https://6d5a7914-77d2-4cc5-b566-8cba1e126092.lovableproject.com?forceHideBadge=true',
+    url: 'https://wrench-wagon-way.lovable.app',
     cleartext: true,
   },
 };
